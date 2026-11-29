@@ -10298,8 +10298,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM2911SU562'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🧾 بل: صرف آج کی کم وصولی کا ایک لال ڈبہ؛ 🔁 چالان: نقد ↔ ادھار دونوں طرف بدلیں';
+const APP_BUILD_VERSION = 'FM2911SU563'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '📂 گاہک پروفائل: فون سے ہٹے پرانے بل بھی کلاؤڈ سے لا کر بل فہرست میں دکھائیں (APK ایپ)';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -30008,7 +30008,9 @@ function renderCustomerMainContent(customerId){
 
 // ---------- کسٹمر کے Bills سیکشن کا صرف وہی حصہ بنائیں/دوبارہ بنائیں جو فلٹر سے متاثر ہوتا ہے (ڈیفالٹ ویو — صرف بل) ----------
 function renderCustomerBillsSection(customerId){
-  const completedBills = invoicesData.filter(inv => inv.customer_id === customerId).map(inv => ({
+  const _pcInv = _withArch(invoicesData, 'inv'); // 📂 فون سے ہٹائے پرانے بل (کلاؤڈ میں محفوظ) بھی — کھاتے والی فہرست کی طرح
+  try{ if(typeof _archMem !== 'undefined' && _archMem.busy && !window['_pcArchRe' + customerId]){ window['_pcArchRe' + customerId] = true; _archMem.busy.then(() => { try{ renderCustomerBillsSection(customerId); }catch(e){} setTimeout(() => { window['_pcArchRe' + customerId] = false; }, 20000); }); } }catch(e){}
+  const completedBills = _pcInv.filter(inv => inv && inv.customer_id === customerId).map(inv => ({
     kind:'invoice', when: inv.created_at, inv
   }));
   const pendingForCustomer = pendingBillsData.filter(p => p.customer_id === customerId && p.status !== 'approved').map(p => ({
