@@ -10298,8 +10298,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM2811SA557'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🛒 وصولی صفحہ: منشی کے فون پر بھی کل کی خریداری / کل کا مال کلاؤڈ سے براہِ راست نظر آئے گا';
+const APP_BUILD_VERSION = 'FM2911SU558'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🧾 چالان: آمد کے ساتھ «ایک نگ کی خرید» — کل خرید اور قیمت فروخت (خرید + مزدوری) خود؛ 🛒 وصولی کارڈ: بعد کی وصولی پچھلی کم وصولی میں منہا';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -21402,11 +21402,19 @@ function renderChalanRateModal(){
           <span style="font-weight:900; color:#134e2c; background:#dcfce7; border-radius:7px; padding:2px 7px; font-family:UrduAll,Arial,Helvetica,sans-serif;">باقی: ${c.qty}</span>
           <span style="color:var(--muted); font-family:UrduAll,Arial,Helvetica,sans-serif; font-size:10.5px;">${chalanDateLabel(c.ts)}</span>${c.by ? `<span style="color:var(--muted); font-size:11px;">✍️ ${c.by}</span>` : ''}
         </div>
+        ${(() => { /* FM2911SU558 (ہیلپ ڈیسک #471، صدام — مالک کا حکم): آمد کے ساتھ «ایک نگ کی خرید» → «کل خرید» = نگ × فی نگ خود؛ کل خرید لکھیں تو فی نگ خود؛
+             قیمت فروخت (ہاتھ سے نہ لکھی ہو) = فی نگ خرید + مزدوری خود۔ محفوظ وہی پرانا فی نگ ریٹ (c.rate) — حساب / کھاتہ نہیں بدلا */
+          const q = Number(c.origQty ?? c.qty) || 0, r = Number(rateVal) || 0, tot = r && q ? Math.round(r * q * 100) / 100 : '';
+          return `<div class="chNagRow" data-key="${key}" data-qty="${q}" style="display:flex; gap:5px; margin-top:6px;">
+            ${inp('chRate_' + key, rateVal, '💰 ایک نگ کی خرید', '#b45309')}
+            <div style="flex:0 0 auto; align-self:flex-end; height:34px; display:flex; align-items:center; font-weight:900; color:#1e3a8a; font-family:UrduAll,Arial,Helvetica,sans-serif;">× ${q} =</div>
+            ${inp('chTot_' + key, tot, '📦 کل خرید', '#92400e')}
+          </div>`; })()}
         <div style="display:flex; gap:5px; margin-top:6px;">
-          ${inp('chRate_' + key, rateVal, '💰 خرید', '#b45309')}
           ${inp('chLab_' + key, laborVal, '💪 مزدوری', '#7c3aed')}
-          ${inp('chIsb_' + key, retailVal, '🏷️ قیمت فروخت', '#dc2626')}
+          ${inp('chIsb_' + key, retailVal, '🏷️ قیمت فروخت (فی نگ)', '#dc2626')}
         </div>
+        <div id="chHint_${key}" style="font-size:11px; font-weight:800; color:#b91c1c; text-align:center; margin-top:2px; min-height:0;"></div>
         <div style="display:flex; gap:6px; margin-top:6px;">
           <button type="button" id="chSrc_${key}" data-value="${srcSel}" onclick="openChSupplierPicker('${key}')" style="flex:1; min-width:0; height:40px; border:2px solid #0369a1; border-radius:10px; background:#fff; font-family:'JameelNooriNastaleeqKasheeda','Noto Nastaliq Urdu',serif; font-size:15px; color:#0c4a6e; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 8px;">${_chSrcLabel(srcSel)} ▾</button>
           ${need ? `<button type="button" onclick="openChalanSplit(${v.variant_id}, ${c.chalanNo})" title="چالان کئی بیوپاریوں میں تقسیم کریں" style="flex:0 0 46px; height:38px; border:none; border-radius:9px; background:#7c3aed; color:#fff; font-size:17px; cursor:pointer; box-shadow:0 3px 0 #4c1d95;">✂️</button>` : ''}
@@ -21493,6 +21501,24 @@ function _chAddToDailyRecord(list, dateKey, line, makeNew){
   rec.total = rec.items.reduce((sm, it) => sm + (Number(it.qty)||0) * (Number(it.cost)||0), 0);
 }
 
+/* FM2911SU558 (#471): چالان کارڈ — فی نگ ↔ کل خرید، قیمت فروخت = فی نگ + مزدوری (جب تک ہاتھ سے نہ لکھی ہو) */
+function chNagCalc(el){
+  try{
+    const row = document.querySelector('.chNagRow[data-key="' + String(el.id).replace(/^ch(Rate|Tot|Lab|Isb)_/, '') + '"]'); if(!row) return;
+    const key = row.dataset.key, q = Number(row.dataset.qty) || 0;
+    const R_ = document.getElementById('chRate_' + key), T_ = document.getElementById('chTot_' + key), L_ = document.getElementById('chLab_' + key), I_ = document.getElementById('chIsb_' + key), H_ = document.getElementById('chHint_' + key);
+    const nv = x => parseFloat(String(x && x.value || '').replace(',', '.'));
+    if(el === I_){ I_.dataset.man = String(I_.value || '').trim() ? '1' : ''; }
+    if(el === R_){ const r = nv(R_); T_.value = r > 0 && q > 0 ? String(Math.round(r * q * 100) / 100) : ''; }
+    if(el === T_){ const t = nv(T_); R_.value = t > 0 && q > 0 ? String(Math.round(t / q * 10000) / 10000) : ''; }
+    const r = nv(R_), l = nv(L_) || 0;
+    if(r > 0){ const sale = Math.round((r + l) * 100) / 100;
+      if(I_ && I_.dataset.man !== '1' && el !== I_) I_.value = String(sale);
+      if(H_) H_.textContent = `فی نگ خرید ${r.toLocaleString()} + مزدوری ${l.toLocaleString()} = ${sale.toLocaleString()}`; }
+    else if(H_) H_.textContent = '';
+  }catch(e){}
+}
+document.addEventListener('input', e => { const t = e.target; if(t && t.id && /^ch(Rate|Tot|Lab|Isb)_\d+_\d+$/.test(t.id) && t.closest && t.closest('#chalanRateModal, .modal-overlay, body')) chNagCalc(t); }, true);
 function saveChalanAccounting(variantId, chalanNo){
   if(!isChalanAdmin()){ alert('صرف ایڈمن حساب لگا سکتا ہے'); return; }
   const {p, v} = findProductAndVariant(variantId);
@@ -36584,6 +36610,20 @@ function rlHistRows(c){
   const tOld = !!zr && entryD < zr;
   const tg = tOld ? 0 : Math.round(gDay[entryD] || 0), tr = tOld ? 0 : Math.round(rDay[entryD] || 0);
   const today = { d: entryD, g: tg, r: tr, s: tg > 0 ? Math.max(0, tg - tr) : 0 };
+  /* FM2911SU558 (ہیلپ ڈیسک #471، صدام — مالک کی اجازت): بعد کی وصولی پچھلی کم وصولی میں منہا — پہلے ہر دن کا «کم وصولی» صرف اسی دن کی وصولی گنتا تھا
+     (کل 8,666 کا مال، آج 9,000 وصولی — کل کا لال ڈبہ پھر بھی 8,666)؛ اب جس دن خریداری سے زیادہ وصولی ہو وہ زائد رقم سب سے پرانی کم وصولی سے پوری کرتی ہے (آج تک)۔
+     صرف دکھانے کا ڈبہ — بل کا لال ڈبہ (custShortThrough) / کھاتے کا حساب نہیں بدلا */
+  try{
+    const all = Object.keys(gDay).concat(Object.keys(rDay)).filter((d, i, a) => a.indexOf(d) === i && d <= entryD && !(zr && d < zr)).sort();
+    const q = [], left = {}, cov = {}, used = {};
+    all.forEach(d => { const g = Math.round(gDay[d] || 0), r = Math.round(rDay[d] || 0);
+      if(g > 0 && g > r){ left[d] = g - r; q.push(d); }
+      let ex = r - (g > 0 ? g : 0); if(ex <= 0) return;
+      for(let k = 0; k < q.length && ex > 0; k++){ const od = q[k]; if(od >= d || !left[od]) continue; const t = Math.min(ex, left[od]); left[od] -= t; ex -= t; cov[od] = (cov[od] || 0) + t; used[d] = (used[d] || 0) + t; }
+    });
+    rows.forEach(x => { if(cov[x.d]){ x.s0 = x.s; x.cov = Math.min(cov[x.d], x.s); x.s = Math.max(0, x.s - x.cov); } });
+    if(used[entryD]){ today.used = used[entryD]; today.extra = Math.max(0, tr - (tg > 0 ? tg : 0) - used[entryD]); }
+  }catch(e){}
   return { prev, rows, today };
 }
 function rlHistBodyHtml(c, sel, z, numF){
@@ -36605,7 +36645,10 @@ function rlHistBodyHtml(c, sel, z, numF){
     return `<div style="margin-top:3px; background:#fff; border:1px dashed #86efac; border-radius:7px; padding:2px 5px; font-size:${z(10.5)}px; line-height:1.7;">` + L.map((r, i) => {
       const t = new Date(r.createdAt); const tm = isNaN(t) ? '' : t.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
       return `<div style="display:flex; justify-content:space-between; gap:4px;"><span>وصولی ${i + 1}${tm ? ' — ' + tm : ''}: ${escRlHtml(recoverySplitLabel(r))}</span><b style="${numF} direction:ltr;">Rs. ${(Number(r.amount) || 0).toLocaleString()}</b></div>`; }).join('') + `</div>`; };
-  return { todayLbl, todayVals, todayRec: _recLines(T.d), rec: _recLines(row.d), lbl, vals: cell('خریداری', row.g, '#fff7ed', '#c2410c', '#fdba74') + cell('وصولی', row.r, '#f0fdf4', '#15803d', '#86efac') + cell('کم وصولی', row.s, row.s > 0 ? '#fef2f2' : '#f8fafc', row.s > 0 ? '#b91c1c' : '#64748b', row.s > 0 ? '#fca5a5' : '#e2e8f0'), rows: H.rows, sel: row.d };
+  /* FM2911SU558 (#471): بعد کی وصولی سے پوری ہوئی کم وصولی کی وضاحت */
+  const _covNote = row.cov ? `<div style="margin-top:3px; background:#f0fdf4; border:1px solid #86efac; border-radius:7px; padding:2px 6px; font-size:${z(10.5)}px; font-weight:800; color:#15803d; line-height:1.7;">✅ بعد کی وصولی سے <b style="${numF} direction:ltr;">Rs. ${row.cov.toLocaleString()}</b> پورے ہوئے (اصل کم وصولی <b style="${numF} direction:ltr;">Rs. ${(row.s0 || 0).toLocaleString()}</b>)</div>` : '';
+  const _usedNote = T.used ? `<div style="margin-top:3px; background:#f0fdf4; border:1px solid #86efac; border-radius:7px; padding:2px 6px; font-size:${z(10.5)}px; font-weight:800; color:#15803d; line-height:1.7;">🔁 اس وصولی سے پچھلی کم وصولی <b style="${numF} direction:ltr;">Rs. ${T.used.toLocaleString()}</b> پوری ہوئی${T.extra ? ` · باقی <b style="${numF} direction:ltr;">Rs. ${T.extra.toLocaleString()}</b> پرانے بقایا میں` : ''}</div>` : '';
+  return { todayLbl, todayVals, todayRec: _recLines(T.d) + _usedNote, rec: _recLines(row.d) + _covNote, lbl, vals: cell('خریداری', row.g, '#fff7ed', '#c2410c', '#fdba74') + cell('وصولی', row.r, '#f0fdf4', '#15803d', '#86efac') + cell('کم وصولی', row.s, row.s > 0 ? '#fef2f2' : '#f8fafc', row.s > 0 ? '#b91c1c' : '#64748b', row.s > 0 ? '#fca5a5' : '#e2e8f0'), rows: H.rows, sel: row.d };
 }
 // ---------- 🥬 FM0311TU497 (ہیلپ ڈیسک #41، صدام): وصولی والا گاہک کے سامنے اس دن کا مال (کون سی سبزی / فروٹ، نگ، ریٹ، رقم) دیکھ سکے —
 //   پہلے صرف ادھار رقم کے خانے تھے (نقد بل ہو تو «خریداری 0»)۔ صرف دیکھنے کے لیے، کسی حساب میں نہیں ----------
@@ -57754,7 +57797,7 @@ function chEditAll(variantId, chalanNo){
     if(nq < sold){ alert('⚠️ اس چالان سے ' + sold + ' پہلے ہی بک چکا ہے — آمد ' + sold + ' سے کم نہیں ہو سکتی'); g('ceaQty').focus(); return; }
     if(!g('chRate_' + key)){ alert('⚠️ کارڈ نہیں ملا — صفحہ دوبارہ کھولیں'); return; }
     /* پہلے کارڈ کے خانوں میں نئی قیمتیں (saveChalanAccounting انہی سے پڑھتا ہے اور خالی / غلط پر روکتا ہے) */
-    g('chRate_' + key).value = g('ceaRate').value; g('chLab_' + key).value = g('ceaLab').value; g('chIsb_' + key).value = g('ceaIsb').value;
+    g('chRate_' + key).value = g('ceaRate').value; g('chLab_' + key).value = g('ceaLab').value; g('chIsb_' + key).value = g('ceaIsb').value; try{ g('chIsb_' + key).dataset.man = '1'; chNagCalc(g('chRate_' + key)); }catch(e){}
     const rate = parseFloat(String(g('ceaRate').value).replace(',', '.')), isb = parseFloat(String(g('ceaIsb').value).replace(',', '.'));
     const src = (g('chSrc_' + key) || {}).dataset ? g('chSrc_' + key).dataset.value : '';
     if(!(rate > 0)){ alert('⚠️ خرید قیمت لکھیں'); g('ceaRate').focus(); return; }
