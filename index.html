@@ -10298,8 +10298,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM2911SU558'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🧾 چالان: آمد کے ساتھ «ایک نگ کی خرید» — کل خرید اور قیمت فروخت (خرید + مزدوری) خود؛ 🛒 وصولی کارڈ: بعد کی وصولی پچھلی کم وصولی میں منہا';
+const APP_BUILD_VERSION = 'FM2911SU559'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '📅 چالان حساب: تاریخ چنیں تو «تمام چالان» میں اس دن کے سب چالان (بک چکے / حساب شدہ بھی) — چیک کریں اور ایڈٹ کر کے ✅';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -21354,7 +21354,7 @@ function renderChalanRateModal(){
     rows = getPendingRateChalans();
   } else {
     productsData.slice().sort((a,b) => (a.serial_no||0) - (b.serial_no||0)).forEach(p => (p.variants || []).forEach(v => {
-      ensureVariantChalans(v).forEach(c => { if(!isLegacyChalan(c) && ((Number(c.qty) || 0) > 0 || chalanNeedsAccounting(c) || (chalanCashOnly && (c.isCash || c.source === 'نقد خریداری')))) rows.push({p, v, c}); });
+      ensureVariantChalans(v).forEach(c => { if(!isLegacyChalan(c) && ((Number(c.qty) || 0) > 0 || chalanNeedsAccounting(c) || (typeof window._chRateOn === 'function' && window._chRateOn()) || (chalanCashOnly && (c.isCash || c.source === 'نقد خریداری')))) rows.push({p, v, c}); });   // FM2911SU559: تاریخ چنی ہو تو اس دن کے سب چالان (بک چکے / حساب شدہ بھی) — چیک اور ایڈٹ کے لیے
     }));
   }
   if(q) rows = rows.filter(r => r.p.name.toLowerCase().includes(q) || String(r.p.serial_no ?? '') === q);
@@ -57076,12 +57076,16 @@ window.openHelpDesk = openHelpDesk;
 
   // ---------- 4) چالانوں کا حساب — سب / دن / ہفتہ ----------
   let CR = null;
+  window._chRateOn = function(){ return !!CR; };   /* FM2911SU559 (مالک کا حکم، صدام): تاریخ چنی ہو تو «📋 تمام چالان» میں اس دن کے سب چالان */
   window._chRateIn = function(c){ if(!CR) return true; const k = _chTodayKey(c && c.ts); return k >= CR.from && k <= CR.to; };
   window.fmChRateGo = function(f, t){ CR = f ? { from: f, to: t || f } : null; try{ renderChalanRateModal(); }catch(e){} };
   const _rcr = renderChalanRateModal;
   window.renderChalanRateModal = renderChalanRateModal = function(){
     _rcr.apply(this, arguments);
     try{ const el = document.getElementById('chRateDBar'); if(el) el.innerHTML = fmDBar('fmChRateGo', CR, { week: true, all: true }); }catch(e){}
+    try{ /* FM2911SU559: تاریخ چنی ہو تو اوپر واضح پٹی + «حساب باقی» میں اس دن کچھ نہ ہو تو «تمام چالان» کا راستہ */
+      const w = document.getElementById('chalanRateList'); if(w && CR){ const all = chalanRateModalTab !== 'pending', d = CR.from === CR.to ? bizFmt(CR.from) : bizFmt(CR.from) + ' سے ' + bizFmt(CR.to);
+        w.insertAdjacentHTML('afterbegin', `<div style="background:#eff6ff; color:#1e3a8a; border:1.5px solid #93c5fd; border-radius:10px; padding:7px 9px; margin-bottom:8px; font-size:13px; font-weight:800; line-height:1.8; text-align:center;">📅 ${d} — ${all ? 'اس تاریخ کے سب چالان (بک چکے اور حساب شدہ بھی)۔ کوئی بھی خانہ بدل کر ✅ دبائیں — حساب خود درست ہو جائے گا' : 'صرف حساب باقی والے'}${all ? '' : ` <button type="button" onclick="setChalanRateTab('all')" style="margin-inline-start:6px; padding:4px 10px; border:none; border-radius:8px; background:#134e2c; color:#fff; font-family:inherit; font-weight:800; cursor:pointer;">📋 اس تاریخ کے تمام چالان</button>`}</div>`); } }catch(e){}
   };
 })();
 </script>
