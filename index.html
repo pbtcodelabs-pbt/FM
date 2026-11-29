@@ -9537,7 +9537,23 @@ function checkScheduledAutoBackup(){
 setTimeout(checkScheduledAutoBackup, 8000);
 setInterval(checkScheduledAutoBackup, 10 * 60 * 1000);
 
+// FM3011MO566 (ہیلپ ڈیسک #480): APK ایپ (ویب ویو) میں گوگل اپنا سائن اِن چلنے ہی نہیں دیتا («400 malformed» / «Could not load Google services») —
+// اس لیے APK میں ڈرائیو کی جگہ صاف اردو رہنمائی + «📁 بیک اپ فائل» (شیئر سے واٹس ایپ / فائلز میں محفوظ)؛ ویب سائٹ (Chrome) پر ڈرائیو ویسا
+function _fmIsApk(){ try{ return /;\s*wv\)/.test(navigator.userAgent) || !!(window.PBTApp || window.PBTAppNative || window.Android); }catch(e){ return false; } }
+async function _fmApkBackupFile(){
+  try{
+    const backup = buildBackupObject(), fileName = generateBackupFileName();
+    const f = new File([JSON.stringify(backup)], fileName, { type: 'application/json' });
+    if(navigator.canShare && navigator.canShare({ files: [f] })){ await navigator.share({ files: [f], title: fileName }); AppState.settings.lastBackupFileName = fileName; AppState.settings.lastBackupAt = new Date().toISOString(); AppState.settings.lastGDriveBackupAt = new Date().toISOString(); persistAllData(); try{ renderHomeLastBackupLine(); renderDriveBackupReminder(); }catch(e){} return; }
+  }catch(e){ if(e && e.name === 'AbortError') return; }
+  exportBackupData();
+}
+function _fmApkDriveMsg(){
+  const go = confirm('📱 اس APK ایپ کے اندر گوگل ڈرائیو کا سائن اِن گوگل خود نہیں چلنے دیتا۔\n\n✅ آپ کا سارا ڈیٹا کلاؤڈ میں بھی محفوظ ہے۔\n☁️ گوگل ڈرائیو بیک اپ کے لیے یہی ایپ Chrome میں کھولیں: fm-saddam-mandi.web.app\n\n📁 ابھی بیک اپ فائل بنا کر واٹس ایپ / فائلز میں محفوظ کریں؟');
+  if(go) _fmApkBackupFile();
+}
 async function backupToGoogleDrive(silent){
+  if(_fmIsApk()){ if(!silent) _fmApkDriveMsg(); return; }   /* FM3011MO566 (#480) */
   const btn = document.getElementById('gdriveBackupBtn');
   let client = getGDriveTokenClient();
   if(!client){ try{ if(btn){ btn.disabled = true; btn.textContent = '⏳ Google...'; } await _gdriveLoadGsi(); }catch(e){} if(btn){ btn.disabled = false; btn.textContent = '☁️ Backup to Google Drive'; } client = getGDriveTokenClient(); }
@@ -9634,6 +9650,7 @@ async function backupToGoogleDrive(silent){
 // import-confirm پاپ اپ کے ذریعے بحال کریں (بالکل جیسے مقامی فائل سے بحال کرتے ہیں) ----------
 async function restoreFromGoogleDrive(){
   const btn = document.getElementById('gdriveRestoreBtn');
+  if(_fmIsApk()){ alert('📱 APK ایپ کے اندر گوگل ڈرائیو کا سائن اِن گوگل نہیں چلنے دیتا — ڈرائیو سے واپسی کے لیے یہی ایپ Chrome میں کھولیں: fm-saddam-mandi.web.app (یا «بیک اپ فائل» سے واپس لائیں)'); return; }   /* FM3011MO566 (#480) */
   const RESTORE_BTN_DEFAULT = btn ? btn.innerHTML : ''; // ---------- اصل SVG+متن محفوظ کر لیں، بعد میں دوبارہ لگانے کے لیے ----------
   let client = getGDriveTokenClient();
   if(!client){ try{ await _gdriveLoadGsi(); }catch(e){} client = getGDriveTokenClient(); }
@@ -10319,8 +10336,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM2911SU565'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '✏️ بل میں ترمیم: رکشہ / ریڑھی کا اضافی چارجز اب بدل سکتے ہیں؛ گوگل ڈرائیو بیک اپ میں گوگل سروس دوبارہ لوڈ ہونے کی کوشش';
+const APP_BUILD_VERSION = 'FM3011MO566'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '📱 APK ایپ: گوگل ڈرائیو کی جگہ «📁 بیک اپ فائل» (واٹس ایپ / فائلز میں محفوظ) — اور صاف اردو رہنمائی؛ ڈرائیو بیک اپ Chrome میں ویسا';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -42706,8 +42723,8 @@ function renderDriveBackupReminder(){
   if(!el){ el = document.createElement('div'); el.id = 'driveBackupReminder'; home.insertBefore(el, home.firstChild); }
   const days = last ? Math.floor((Date.now() - last) / 86400000) : null;
   el.innerHTML = `<div dir="rtl" style="margin:6px 0 10px; background:#fff7ed; border:2px solid #fb923c; border-radius:12px; padding:8px 10px; display:flex; align-items:center; gap:8px; justify-content:space-between;">
-    <span style="font-weight:800; color:#9a3412; font-size:14px;">📂 گوگل ڈرائیو بیک اپ ${days === null ? 'ابھی تک نہیں ہوا' : days + ' دن سے نہیں ہوا'}</span>
-    <button type="button" onclick="backupToGoogleDrive(false)" style="border:none; border-radius:10px; background:#ea580c; color:#fff; font-weight:800; padding:7px 12px; cursor:pointer; font-family:inherit;">ابھی لیں</button></div>`;
+    <span style="font-weight:800; color:#9a3412; font-size:14px;">${_fmIsApk() ? '📁 بیک اپ فائل' : '📂 گوگل ڈرائیو بیک اپ'} ${days === null ? 'ابھی تک نہیں ہوا' : days + ' دن سے نہیں ہوا'}</span>
+    <button type="button" onclick="_fmIsApk() ? _fmApkBackupFile() : backupToGoogleDrive(false)" style="border:none; border-radius:10px; background:#ea580c; color:#fff; font-weight:800; padding:7px 12px; cursor:pointer; font-family:inherit;">ابھی لیں</button></div>`;
 }
 setInterval(() => { try{ renderDriveBackupReminder(); }catch(e){} }, 60 * 1000);
 
