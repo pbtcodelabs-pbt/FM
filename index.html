@@ -9397,6 +9397,25 @@ async function ensureGDriveBackupFolder(){
   return AppState.settings.gdriveFolderId;
 }
 
+// FM2911SU565 (#480): APK میں گوگل کی سکرپٹ وقت پر لوڈ نہ ہو تو بیک اپ بند ہو جاتا تھا — اب پہلے انتظار، پھر سکرپٹ دوبارہ لگا کر کوشش
+function _gdriveLoadGsi(){
+  return new Promise(res => {
+    const ready = () => !!(window.google && google.accounts && google.accounts.oauth2);
+    if(ready()) return res(true);
+    let n = 0, injected = false;
+    const tick = () => {
+      if(ready()) return res(true);
+      n++;
+      if(n === 12 && !injected){
+        injected = true;
+        try{ const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client?r=' + Date.now(); s.async = true; document.head.appendChild(s); }catch(e){}
+      }
+      if(n > 52) return res(false);
+      setTimeout(tick, 250);
+    };
+    tick();
+  });
+}
 function getGDriveTokenClient(){
   if(gDriveTokenClient) return gDriveTokenClient;
   if(!window.google || !google.accounts || !google.accounts.oauth2){
@@ -9520,7 +9539,8 @@ setInterval(checkScheduledAutoBackup, 10 * 60 * 1000);
 
 async function backupToGoogleDrive(silent){
   const btn = document.getElementById('gdriveBackupBtn');
-  const client = getGDriveTokenClient();
+  let client = getGDriveTokenClient();
+  if(!client){ try{ if(btn){ btn.disabled = true; btn.textContent = '⏳ Google...'; } await _gdriveLoadGsi(); }catch(e){} if(btn){ btn.disabled = false; btn.textContent = '☁️ Backup to Google Drive'; } client = getGDriveTokenClient(); }
   if(!client){
     if(!silent) alert('Could not load Google services — please check your internet connection and try again.');
     return;
@@ -9615,7 +9635,8 @@ async function backupToGoogleDrive(silent){
 async function restoreFromGoogleDrive(){
   const btn = document.getElementById('gdriveRestoreBtn');
   const RESTORE_BTN_DEFAULT = btn ? btn.innerHTML : ''; // ---------- اصل SVG+متن محفوظ کر لیں، بعد میں دوبارہ لگانے کے لیے ----------
-  const client = getGDriveTokenClient();
+  let client = getGDriveTokenClient();
+  if(!client){ try{ await _gdriveLoadGsi(); }catch(e){} client = getGDriveTokenClient(); }
   if(!client){
     alert('Could not load Google services — please check your internet connection and try again.');
     return;
@@ -10298,8 +10319,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM2911SU564'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🏷️ چالان حساب: اپنی لکھی ہوئی قیمت فروخت اب خود نہیں بدلتی (خرید یا مزدوری بدلنے پر بھی)';
+const APP_BUILD_VERSION = 'FM2911SU565'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '✏️ بل میں ترمیم: رکشہ / ریڑھی کا اضافی چارجز اب بدل سکتے ہیں؛ گوگل ڈرائیو بیک اپ میں گوگل سروس دوبارہ لوڈ ہونے کی کوشش';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -46463,7 +46484,7 @@ function openBillEdit(invoiceId){
   if(AppState.currentRole !== 'admin'){ alert('🔒 بل میں ترمیم صرف ایڈمن کر سکتا ہے'); return; }
   const inv = (invoicesData || []).find(i => i.invoice_id === invoiceId); if(!inv) return;
   if(inv.status === 'voided'){ alert('یہ بل مٹایا جا چکا ہے'); return; }
-  window.__be = { id: invoiceId, rows: (inv.items || []).map((it, idx) => ({ idx, vid: it.variant_id, name: it.name || '', qty: Number(it.qty) || 0, price: Number(it.unitPrice) || 0, labor: Number(it.laborPerUnit) || 0, locked: !!it.returned, removed: false, isNew: false })) };
+  window.__be = { id: invoiceId, disc: Number(inv.discount) || 0, dtype: inv.discount_type || '', rows: (inv.items || []).map((it, idx) => ({ idx, vid: it.variant_id, name: it.name || '', qty: Number(it.qty) || 0, price: Number(it.unitPrice) || 0, labor: Number(it.laborPerUnit) || 0, locked: !!it.returned, removed: false, isNew: false })) };
   let ov = document.getElementById('beOverlay');
   if(!ov){ ov = document.createElement('div'); ov.id = 'beOverlay'; ov.style.cssText = 'position:fixed; inset:0; z-index:10075; background:rgba(15,23,42,.6); display:flex; align-items:center; justify-content:center; padding:8px;'; document.body.appendChild(ov); }
   ov.style.display = 'flex';
@@ -46475,7 +46496,15 @@ function _beTotals(inv){
   const tax = Math.round(sub * (Number(inv.tax_percent) || 0) / 100);
   // 🛠️ (28 اکتوبر، حساب کی جانچ): واپس ہوئی لائن (تالا لگی) کی واپسی رقم بل کے ٹوٹل سے پہلے ہی کٹ چکی — ترمیم پر دوبارہ نہ جڑے
   const ret = rows.reduce((a, r) => { const o = (inv.items || [])[r.idx]; return a + ((!r.isNew && r.locked && o && o.returned) ? (Number(o.returnAmount) || 0) : 0); }, 0);
-  return { grand: _beRound(sub + lab + (Number(inv.discount) || 0) + tax - ret), tax };
+  return { grand: _beRound(sub + lab + ((window.__be && window.__be.disc != null) ? (Number(window.__be.disc) || 0) : (Number(inv.discount) || 0)) + tax - ret), tax };
+}
+// FM2911SU565 (#479): پرانے بل کی ترمیم میں اضافی چارجز (رکشہ / ریڑھی...) کی قسم کی فہرست — بلنگ والی فہرست سے، ورنہ طے شدہ
+function _beExOpts(cur){
+  let list = [];
+  try{ list = Array.from(document.querySelectorAll('#extraChargeTypeSelect option')).map(o => String(o.value || '').trim()).filter(Boolean); }catch(e){}
+  if(!list.length) list = ['ریڑھی', 'رکشہ', 'بائیک', 'کوچ'];
+  cur = String(cur || ''); if(cur && list.indexOf(cur) < 0) list.unshift(cur);
+  return '<option value="">— قسم —</option>' + list.map(x => `<option value="${x.replace(/"/g, '&quot;')}"${x === cur ? ' selected' : ''}>${x.replace(/</g, '&lt;')}</option>`).join('');
 }
 function beRender(){
   const ov = document.getElementById('beOverlay'), st = window.__be; if(!ov || !st) return;
@@ -46497,6 +46526,12 @@ function beRender(){
       <button type="button" onclick="document.getElementById('beOverlay').style.display='none'" style="width:36px; height:36px; border:none; border-radius:50%; background:rgba(255,255,255,.2); color:#fff; font-size:17px; cursor:pointer;">✖</button></div>
     <div style="overflow:auto; flex:1; padding:6px 8px;">
       <table style="width:100%; border-collapse:collapse;"><thead><tr style="background:#f1f5f9; font-size:13px;"><th style="padding:5px; text-align:right;">چیز</th><th>تعداد</th><th>ریٹ</th><th>مزدوری</th><th></th></tr></thead><tbody>${rowsHtml}</tbody></table>
+      <div style="margin-top:10px; padding:8px; border:2px solid #f59e0b; border-radius:12px; background:#fffbeb;">
+        <div style="font-size:15px; font-weight:800; line-height:1.8;">➕ اضافی چارجز (رکشہ / ریڑھی)</div>
+        <div style="display:flex; gap:6px; margin-top:4px; align-items:center;">
+          <select id="beExType" onchange="window.__be.dtype=this.value" style="flex:1.4; min-width:0; height:38px; border:1.5px solid #fcd34d; border-radius:9px; font-size:15px; font-family:inherit; background:#fff;">${_beExOpts(st.dtype)}</select>
+          <input type="number" id="beExAmt" inputmode="decimal" value="${st.disc || ''}" placeholder="رقم" oninput="window.__be.disc=Math.max(0,parseFloat(this.value)||0); beUpdTotal()" style="${inp} flex:1;">
+        </div></div>
       <div style="margin-top:10px; padding:8px; border:2px dashed #16a34a; border-radius:12px; background:#f0fdf4;">
         <div style="font-size:15px; font-weight:800; line-height:1.8;">➕ نئی چیز ڈالیں</div>
         <input type="text" id="beSearch" placeholder="🔍 نام یا سیریل" oninput="beFilter()" style="width:100%; box-sizing:border-box; height:38px; margin:3px 0; border:1.5px solid #86efac; border-radius:9px; padding:0 8px; font-size:15px;">
@@ -46559,6 +46594,8 @@ async function beSave(){
     if(r.removed || !(r.qty > 0)) changes.push(`✖ ${r.name} ہٹائی (${o.qty})`);
     else if(r.qty !== Number(o.qty) || r.price !== Number(o.unitPrice) || r.labor !== (Number(o.laborPerUnit) || 0)) changes.push(`✏️ ${r.name}: ${o.qty} × ${o.unitPrice} → ${r.qty} × ${r.price}${r.labor !== (Number(o.laborPerUnit) || 0) ? ' (مزدوری ' + (o.laborPerUnit || 0) + ' → ' + r.labor + ')' : ''}`);
   });
+  { const _od = Number(inv.discount) || 0, _nd = Number(st.disc) || 0, _ot = String(inv.discount_type || ''), _nt = String(st.dtype || ''); // FM2911SU565 (#479)
+    if(_od !== _nd || (_nd > 0 && _ot !== _nt)) changes.push(`➕ اضافی چارجز${_nt ? ' (' + _nt + ')' : ''}: ${_od} → ${_nd}`); }
   if(!changes.length){ alert('کوئی تبدیلی نہیں کی گئی'); return; }
   const T = _beTotals(inv), oldGrand = Number(inv.grand_total) || 0, delta = _beRound(T.grand - oldGrand);
   const f = n => Math.round(Number(n) || 0).toLocaleString('en-US');
@@ -46591,6 +46628,7 @@ async function beSave(){
     }
   });
   inv.items = newItems; inv.tax_amount = T.tax; inv.grand_total = T.grand;
+  inv.discount = Number(st.disc) || 0; inv.discount_type = inv.discount > 0 ? String(st.dtype || '') : ''; // FM2911SU565 (#479): اضافی چارجز
   const c = inv.customer_id != null ? (customersData || []).find(x => x && x.customer_id === inv.customer_id) : null;
   if(c){
     const due = getInvoiceAmountDue(inv), nd = _beRound(due + delta);
