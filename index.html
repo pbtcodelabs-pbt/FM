@@ -10298,8 +10298,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM2911SU563'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '📂 گاہک پروفائل: فون سے ہٹے پرانے بل بھی کلاؤڈ سے لا کر بل فہرست میں دکھائیں (APK ایپ)';
+const APP_BUILD_VERSION = 'FM2911SU564'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🏷️ چالان حساب: اپنی لکھی ہوئی قیمت فروخت اب خود نہیں بدلتی (خرید یا مزدوری بدلنے پر بھی)';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -21405,7 +21405,7 @@ function renderChalanRateModal(){
         ${(() => { /* FM2911SU558 (ہیلپ ڈیسک #471، صدام — مالک کا حکم): آمد کے ساتھ «ایک نگ کی خرید» → «کل خرید» = نگ × فی نگ خود؛ کل خرید لکھیں تو فی نگ خود؛
              قیمت فروخت (ہاتھ سے نہ لکھی ہو) = فی نگ خرید + مزدوری خود۔ محفوظ وہی پرانا فی نگ ریٹ (c.rate) — حساب / کھاتہ نہیں بدلا */
           const q = Number(c.origQty ?? c.qty) || 0, r = Number(rateVal) || 0, tot = r && q ? Math.round(r * q * 100) / 100 : '';
-          return `<div class="chNagRow" data-key="${key}" data-qty="${q}" style="display:flex; gap:5px; margin-top:6px;">
+          return `<div class="chNagRow" data-key="${key}" data-qty="${q}" data-savedret="${(Number(c.retail) > 0 && Math.abs(Number(c.retail) - ((Number(c.rate) || 0) + (Number(c.sellLabor) || 0))) > 0.005) ? '1' : ''}" style="display:flex; gap:5px; margin-top:6px;">
             ${inp('chRate_' + key, rateVal, '💰 ایک نگ کی خرید', '#b45309')}
             <div style="flex:0 0 auto; align-self:flex-end; height:34px; display:flex; align-items:center; font-weight:900; color:#1e3a8a; font-family:UrduAll,Arial,Helvetica,sans-serif;">× ${q} =</div>
             ${inp('chTot_' + key, tot, '📦 کل خرید', '#92400e')}
@@ -21508,6 +21508,7 @@ function chNagCalc(el){
     const key = row.dataset.key, q = Number(row.dataset.qty) || 0;
     const R_ = document.getElementById('chRate_' + key), T_ = document.getElementById('chTot_' + key), L_ = document.getElementById('chLab_' + key), I_ = document.getElementById('chIsb_' + key), H_ = document.getElementById('chHint_' + key);
     const nv = x => parseFloat(String(x && x.value || '').replace(',', '.'));
+    if(I_ && I_.dataset.man === undefined && row.dataset.savedret === '1') I_.dataset.man = '1'; // FM2911SU564 (#482): پہلے سے محفوظ ہاتھ کی لکھی قیمت فروخت خودکار نہ بدلے
     if(el === I_){ I_.dataset.man = String(I_.value || '').trim() ? '1' : ''; }
     if(el === R_){ const r = nv(R_); T_.value = r > 0 && q > 0 ? String(Math.round(r * q * 100) / 100) : ''; }
     if(el === T_){ const t = nv(T_); R_.value = t > 0 && q > 0 ? String(Math.round(t / q * 10000) / 10000) : ''; }
