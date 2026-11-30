@@ -12,6 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Extract zip
         id: unzip
@@ -36,6 +38,7 @@ jobs:
             fi
             unzip -o "$z" -x '.github/*' -d . && rm -f "$z"
           done
+          python3 .github/zipguard.py || touch /tmp/zg_fail   # 🛡️ زپ کا چوکیدار: پرانی زپ main کا نیا کام نہ مٹائے + جانچ
           git add -A
           git commit -m unzip-upload && git push
           echo found=1 >> "$GITHUB_OUTPUT"
@@ -48,3 +51,9 @@ jobs:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_FM_SADDAM_MANDI }}
           projectId: fm-saddam-mandi
           channelId: live
+
+      - name: 🛡️ زپ کا چوکیدار — نتیجہ
+        if: always()
+        run: |
+          if [ -f /tmp/zg_fail ]; then echo "::error::❌ زپ کی جانچ ناکام — کوئی فائل نہیں لگی؛ درست زپ دوبارہ اپلوڈ کریں (تفصیل اوپر)"; exit 1; fi
+          echo "✅ زپ کا چوکیدار: سب ٹھیک"
