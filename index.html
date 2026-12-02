@@ -10336,8 +10336,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM3011MO566'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '📱 APK ایپ: گوگل ڈرائیو کی جگہ «📁 بیک اپ فائل» (واٹس ایپ / فائلز میں محفوظ) — اور صاف اردو رہنمائی؛ ڈرائیو بیک اپ Chrome میں ویسا';
+const APP_BUILD_VERSION = 'FM0212WE567'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '📦 FM ID کارڈ میں «پیکج منگوائیں» — پیکج اور مدت چنیں، درخواست سیدھی ہیلپ ڈیسک میں، رقم ملتے ہی یہ فون خود چالو (کوئی کوڈ / واٹس ایپ نہیں)';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -57716,6 +57716,7 @@ window.openHelpDesk = openHelpDesk;
       + '<b style="font:900 18px/1.3 Arial,sans-serif;letter-spacing:1px;direction:ltr;color:#15803d">' + E(m.id) + '</b>'
       + '<button type="button" onclick="fmIdCopy(this)" style="' + bt + ';border:0;background:#15803d!important;color:#fff!important">📋</button>'
       + '<button type="button" onclick="fmIdRefresh(this)" style="' + bt + ';border:1.5px solid #15803d;background:#fff!important;color:#15803d!important">🔄</button></div>'
+      + '<button type="button" onclick="fmWantOpen()" style="' + bt + ';display:block;margin:4px auto 2px!important;border:0;background:#f59e0b!important;color:#fff!important">📦 پیکج منگوائیں</button>'
       + (stTxt ? '<div style="font-size:12px;color:#166534;font-weight:800">' + E(stTxt) + '</div>' : '') + '</div>';
   }
   function paint(){
@@ -57769,6 +57770,52 @@ window.openHelpDesk = openHelpDesk;
     }catch(e){}
     busy = false; paint();
   }
+  /* 📩 FM0212WE567 (مالک کا حکم — سبزی منڈی SM2411TU317 جیسا): «📦 پیکج منگوائیں» — پیکج (صرف مالک / +1 / +2 / +3 ملازم) × مدت (1 / 3 / 6 مہینے، 1 سال) چنیں →
+     رقم (ایپ کی اپنی پلان قیمت × فون) → «✅ یہ پیکج منگوائیں» → سرور (/aioid op want اسی FM ID پر) → ہیلپ ڈیسک «فروٹ منڈی» ٹیب میں «📩 گاہک نے مانگا»؛
+     مالک پیسے وصول کر کے چالو کرے → یہ فون خود چالو + 🎉۔ صرف مالک (ایڈمن) کا فون۔ کوئی واٹس ایپ / کوڈ نہیں۔ */
+  window.fmWantOpen = function(){
+    try{
+      const m0 = me(); if(!ownerPhone()){ alert('یہ صرف مالک (ایڈمن) کے فون پر ہے'); return; }
+      const PS = [['p1', 'صرف مالک', 1], ['p1p1', 'مالک + 1 ملازم', 2], ['p1p2', 'مالک + 2 ملازم', 3], ['p1p3', 'مالک + 3 ملازم', 4]];
+      const MS = [['1m', '1 مہینہ', 30], ['3m', '3 مہینے', 90], ['6m', '6 مہینے', 180], ['1y', '1 سال', 365]];
+      const plans = (st().subscriptionPlans && st().subscriptionPlans.length ? st().subscriptionPlans : [{ days: 30, price: 1000 }, { days: 90, price: 3000 }, { days: 180, price: 6000 }, { days: 365, price: 11000 }]);
+      const priceOf = d => { const p = plans.find(x => Number(x.days) === d); if(p && Number(p.price) > 0) return Number(p.price); return Math.round((Number(st().perDayRate) || 33.33) * d); };
+      let sp = 'p1', sm = '1m';
+      const amt = () => priceOf(MS.find(x => x[0] === sm)[2]) * PS.find(x => x[0] === sp)[2];
+      const fmt = n => Number(n || 0).toLocaleString('en-US');
+      const chip = on => 'padding:7px 4px;border-radius:10px;font-weight:800;font-size:14px;border:2px solid ' + (on ? '#b45309;background:#fef3c7;color:#7c2d12' : '#e2e8f0;background:#fff;color:#334155') + ';' + K;
+      const o0 = document.getElementById('fmWantOv'); if(o0) o0.remove();
+      const o = document.createElement('div'); o.id = 'fmWantOv';
+      o.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:rgba(3,37,25,.7);display:flex;align-items:center;justify-content:center;padding:14px';
+      const draw = msg => {
+        const w0 = me().want;
+        o.innerHTML = '<div dir="rtl" style="background:#fffbeb;border:2px solid #f59e0b;border-radius:18px;max-width:400px;width:100%;padding:14px 12px;' + K + '">'
+          + '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:19px;color:#7c2d12">📦 پیکج منگوائیں</b><button type="button" data-x="1" style="width:auto!important;padding:2px 10px!important;border:0;background:#e2e8f0!important;border-radius:8px!important;font-size:16px">✕</button></div>'
+          + '<div style="font-size:13px;color:#475569;margin:2px 0 6px">🆔 FM ID: <b style="font-family:Arial,sans-serif">' + E(m0.id || '—') + '</b></div>'
+          + '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:5px">' + PS.map(p => '<button type="button" data-wp="' + p[0] + '" style="' + chip(sp === p[0]) + '">' + p[1] + '</button>').join('') + '</div>'
+          + '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:5px">' + MS.map(x => '<button type="button" data-wm="' + x[0] + '" style="' + chip(sm === x[0]) + '">' + x[1] + '</button>').join('') + '</div>'
+          + '<div style="margin-top:8px;font-weight:900;font-size:19px;color:#047857">💰 رقم: <span style="font-family:Arial,sans-serif">Rs ' + fmt(amt()) + '</span></div>'
+          + '<button type="button" id="fmWantGo" style="margin-top:8px;width:100%!important;padding:10px!important;border:0;border-radius:12px!important;background:#16a34a!important;color:#fff!important;font-size:17px;font-weight:900;' + K + '">✅ یہ پیکج منگوائیں</button>'
+          + (msg ? '<div style="margin-top:8px;font-size:14px;line-height:1.9">' + msg + '</div>' : w0 && w0.pkg ? '<div style="margin-top:8px;font-size:13px;color:#475569">📨 پچھلی درخواست بھیجی جا چکی ہے — رقم کی تصدیق کے بعد یہ فون خود چالو ہو جائے گا۔</div>' : '')
+          + '</div>';
+        o.querySelector('[data-x]').onclick = () => o.remove();
+        o.querySelectorAll('[data-wp]').forEach(b => b.onclick = () => { sp = b.dataset.wp; draw(); });
+        o.querySelectorAll('[data-wm]').forEach(b => b.onclick = () => { sm = b.dataset.wm; draw(); });
+        o.querySelector('#fmWantGo').onclick = async () => {
+          const m = me();
+          if(!m.id || !m.dev){ draw('📶 ابھی آپ کی FM ID نہیں بنی — انٹرنیٹ چالو کر کے «🔄» دبائیں، پھر دوبارہ'); return; }
+          const pkg = 'fm-' + sp + '-' + sm, a = amt(), b = o.querySelector('#fmWantGo'); b.disabled = true; b.textContent = '⏳ بھیجا جا رہا ہے…';
+          try{
+            const r = await post('/aioid', { op: 'want', id: m.id, dev: m.dev, pkg, amt: a });
+            if(r && r.ok){ const m2 = me(); m2.want = { pkg, at: Date.now(), amt: a }; save(m2);
+              draw('✅ <b>آپ کا پیکج منظوری کے لیے بھیج دیا گیا ہے</b><br>📦 ' + PS.find(x => x[0] === sp)[1] + ' — ' + MS.find(x => x[0] === sm)[1] + ' · <b style="font-family:Arial,sans-serif">Rs ' + fmt(a) + '</b><br>رقم کی تصدیق ہوتے ہی یہ فون خود چالو ہو جائے گا۔'); }
+            else draw('⚠️ نہیں جا سکا — دوبارہ کوشش کریں');
+          }catch(e){ draw('📶 انٹرنیٹ نہیں — انٹرنیٹ چالو کر کے دوبارہ دبائیں'); }
+        };
+      };
+      draw(); document.body.appendChild(o);
+    }catch(e){}
+  };
   window.fmIdCheck = check; window.fmIdMe = me;
   try{ const r0 = window.renderLoginLicenseInfo; if(typeof r0 === 'function') window.renderLoginLicenseInfo = renderLoginLicenseInfo = function(){ const x = r0.apply(this, arguments); paint(); return x; }; }catch(e){}
   setTimeout(() => { reg(); check(true); paint(); }, 4000);
