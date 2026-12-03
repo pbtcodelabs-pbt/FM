@@ -2,8 +2,16 @@
 // یہ نمبر HTML فائل کے APP_BUILD_VERSION جیسا نہیں ہوتا (وہ اردو میں ہے، یہ ہمیشہ انگریزی/ASCII میں رہے گا) —
 // صرف کیش کا نام بدلنے کے لیے استعمال ہوتا ہے تاکہ پرانی فائلیں خودکار صاف ہو کر نئی لوڈ ہو جائیں۔
 // ہر نئی ڈیلیوری پر یہ نمبر لازمی بدلیں (فائل کے نام جیسا ہی رکھیں) ----------
-const CACHE_VERSION = 'FM0212WE568';
+const CACHE_VERSION = 'FM0312TH569';
 const CACHE_NAME = 'saddam-fruit-mandi-' + CACHE_VERSION;
+/* 🌐 0312TH (مالک کا حکم — نئے پتے پر «This site can't be reached / ERR_FAILED»): Cloudflare Pages پر index.html → «/» موڑ (308)؛
+   موڑا ہوا جواب صفحہ کھولنے (navigate) میں کروم رد کر دیتا ہے۔ یہاں ہر navigate جواب صاف (موڑ کے بغیر) اور خالی ہو تو سیدھا نیٹ — کبھی ERR_FAILED نہیں۔ */
+try { (function () { const o = FetchEvent.prototype.respondWith; if (o.__pbtNav) return;
+  const w = function (p) { const req = this.request; if (!req || req.mode !== 'navigate') return o.call(this, p);
+    return o.call(this, Promise.resolve(p).then(async (r) => { if (!r) return fetch(req);
+      if (r.redirected) return new Response(await r.blob(), { status: r.status, statusText: r.statusText, headers: r.headers }); return r; }, () => fetch(req))); };
+  w.__pbtNav = 1; FetchEvent.prototype.respondWith = w; })(); } catch (e) {}
+
 
 // ---------- 🔒🆕 صدام کی ہدایت (FM21SEPMO03): آف لائن نہ چلنے کی اصل جڑ یہاں ملی — پہلے تمام فائلیں
 // ایک ہی فہرست میں تھیں اور ہر ایک کی precache ناکامی خاموشی سے نظرانداز (صرف console.warn) ہو جاتی تھی۔
