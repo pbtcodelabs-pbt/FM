@@ -9283,20 +9283,23 @@ async function autoLocalBackupNow(){
 async function renderAutoLocalBackupList(){
   const el = document.getElementById('autoLocalBackupList'); if(!el) return;
   let rows = [];
-  try{ const db = await _albOpen(); rows = ((await _albReq(db, 'readonly', st => st.getAll())) || []).sort((a, b) => String(b.day).localeCompare(String(a.day))); }catch(e){}
+  try{ const db = await _albOpen(); rows = ((await _albReq(db, 'readonly', st => st.getAll())) || []).sort((a, b) => (Number(b.size) || 0) - (Number(a.size) || 0) || String(b.day).localeCompare(String(a.day)))  /* FM0512SA574 (#556): سب سے زیادہ ریکارڈ (بڑی فائل) سب سے اوپر */; }catch(e){}
   if(!rows.length){ el.innerHTML = '<div style="font-size:13px; color:#64748b;">ابھی کوئی خودکار بیک اپ نہیں — چند منٹ میں پہلا بن جائے گا</div>'; return; }
   const b = 'border:none; border-radius:999px; padding:6px 12px; font-weight:800; font-size:13px; cursor:pointer; font-family:inherit;';
-  el.innerHTML = rows.map(r => `<div dir="rtl" style="display:flex; align-items:center; gap:6px; padding:7px 10px; margin-bottom:5px; border:1.5px solid #bbf7d0; border-radius:999px; background:#f0fdf4;">
-    <span style="flex:1; font-weight:900; font-size:14px;">📅 ${bizFmt(r.day)} <small style="color:#64748b; font-weight:700;">${new Date(r.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} • ${Math.round((r.size || 0) / 1024)} KB</small></span>
+  el.innerHTML = rows.map((r, _ri) => `<div dir="rtl" style="display:flex; align-items:center; gap:6px; padding:7px 10px; margin-bottom:5px; border:1.5px solid #bbf7d0; border-radius:999px; background:#f0fdf4;">
+    <span style="flex:1; font-weight:900; font-size:14px;">📅 ${bizFmt(r.day)} <small style="color:#64748b; font-weight:700;">${new Date(r.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} • ${Math.round((r.size || 0) / 1024)} KB</small>${_ri === 0 && rows.length > 1 ? '<span style="color:#b45309; font-size:12px; font-weight:900;"> 🏆 سب سے زیادہ ریکارڈ</span>' : ''}</span>
     <button type="button" onclick="autoLocalBackupDownload('${r.day}')" style="${b} background:#16a34a; color:#fff;">⬇️ فائل</button>
     <button type="button" onclick="autoLocalBackupRestore('${r.day}')" style="${b} background:#fff7ed; color:#9a3412; border:1.5px solid #fdba74;">↩️ واپس لائیں</button></div>`).join('');
 }
 async function _albGet(day){ try{ const db = await _albOpen(); return await _albReq(db, 'readonly', st => st.get(day)); }catch(e){ return null; } }
 async function autoLocalBackupDownload(day){
-  const r = await _albGet(day); if(!r) return;
+  rsProg(20, '💾 خودکار بیک اپ نکالا جا رہا ہے…');
+  const r = await _albGet(day); if(!r){ rsProgEnd(false, '❌ بیک اپ نہیں ملا'); return; }
+  rsProg(70, '⬇️ فائل محفوظ ہو رہی ہے…');
   const blob = new Blob([r.json], { type: 'application/json' }), url = URL.createObjectURL(blob), a = document.createElement('a');
   a.href = url; a.download = generateBackupFileName().replace(/\.json$/i, '') + '-auto-' + day + '.json';
   document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(() => URL.revokeObjectURL(url), 4000);
+  rsProgEnd(true, '✅ فائل محفوظ — 100%');
 }
 async function autoLocalBackupRestore(day){
   const r = await _albGet(day); if(!r) return;
@@ -9311,29 +9314,41 @@ setTimeout(() => { try{ autoLocalBackupNow(); }catch(e){} }, 60000);
 setInterval(() => { try{ autoLocalBackupNow(); }catch(e){} }, 2 * 3600 * 1000);
 setTimeout(() => { try{ renderAutoLocalBackupList(); }catch(e){} }, 5000);
 
-function exportBackupData(){
-  const backup = buildBackupObject();
-  // ---------- مختصر (compact) فارمیٹ — کوئی اضافی خالی جگہ/لائن بریک نہیں، فائل چھوٹی اور سادہ ----------
-  const blob = new Blob([JSON.stringify(backup)], {type:'application/json'});
-  const url = URL.createObjectURL(blob);
-  const fileName = generateBackupFileName();
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+async function exportBackupData(){
+  /* FM0512SA574 (#556): فائل بیک اپ لیتے وقت بھی اوپر صاف پراگرس پٹی — 100% پر ✅ */
+  try{
+    rsProg(8, '💾 بیک اپ تیار ہو رہا ہے…'); await rsTick();
+    const backup = buildBackupObject();
+    rsProg(35, '📦 ڈیٹا جمع ہو رہا ہے…'); await rsTick();
+    // ---------- مختصر (compact) فارمیٹ — کوئی اضافی خالی جگہ/لائن بریک نہیں، فائل چھوٹی اور سادہ ----------
+    const json = JSON.stringify(backup);
+    rsProg(60, '📝 فائل بن رہی ہے…'); await rsTick();
+    const blob = new Blob([json], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const fileName = generateBackupFileName();
+    rsProg(80, '⬇️ فائل محفوظ ہو رہی ہے…'); await rsTick();
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
 
-  // ---------- آخری بیک اپ کب اور کس نام سے لیا گیا — Settings اور Home کارڈ دونوں جگہ ہمیشہ صاف نظر آئے تاکہ صحیح فائل پہچاننا آسان ہو ----------
-  AppState.settings.lastBackupFileName = fileName;
-  AppState.settings.lastBackupAt = new Date().toISOString();
-  persistAllData();
-  renderHomeLastBackupLine();
+    // ---------- آخری بیک اپ کب اور کس نام سے لیا گیا — Settings اور Home کارڈ دونوں جگہ ہمیشہ صاف نظر آئے تاکہ صحیح فائل پہچاننا آسان ہو ----------
+    AppState.settings.lastBackupFileName = fileName;
+    AppState.settings.lastBackupAt = new Date().toISOString();
+    persistAllData();
+    renderHomeLastBackupLine();
+    rsProgEnd(true, '✅ بیک اپ مکمل — 100% — ' + fileName);
 
-  showBackupConfirmModal('export', fileName, {
-    products: productsData.length, customers: customersData.length, invoices: invoicesData.length
-  });
+    showBackupConfirmModal('export', fileName, {
+      products: productsData.length, customers: customersData.length, invoices: invoicesData.length
+    });
+  }catch(err){
+    rsProgEnd(false, '❌ بیک اپ نہیں ہو سکا');
+    try{ showBackupConfirmModal('error', '', {message: (err && err.message) || String(err)}); }catch(e){}
+  }
 }
 
 // ---------- ☁️ Google Drive Backup — Google Identity Services (GIS) کے ذریعے، صرف
@@ -9520,27 +9535,84 @@ function checkScheduledAutoBackup(){
   const today = todayDateKey();
   let state = loadFromStorage('autoBackupSlotState', { date: today, done: [] });
   if(state.date !== today){ state = { date: today, done: [] }; }
+  // FM0512SA574 (#556): پچھلی کوشش دیر سے (45 سیکنڈ بعد) کامیاب ہوئی ہو تو اس سلاٹ کو «ہو گیا» مان لیں، دوبارہ بیک اپ نہ کریں
+  if(state.lastTryAt && state.lastSlot != null && !state.done.includes(state.lastSlot) && (Date.parse(AppState.settings.lastGDriveBackupAt || '') || 0) >= state.lastTryAt){
+    state.done.push(state.lastSlot); saveToStorage('autoBackupSlotState', state);
+  }
   const nowHour = new Date().getHours();
   // ---------- آج کے وہ سلاٹ جن کا وقت آ چکا ہے مگر ابھی نہیں ہوئے — سب سے پہلے (سب سے پرانا) پکڑیں ----------
   const pending = AUTO_BACKUP_SLOTS.filter(h => nowHour >= h && !state.done.includes(h));
   if(pending.length === 0) return;
   const slot = pending[0];
+  /* FM0512SA574 (#556): پہلے سلاٹ فوراً «ہو گیا» لکھ دیا جاتا تھا چاہے بیک اپ ناکام ہو — اب صرف کامیابی پر؛ ناکام ہو تو 10 منٹ بعد دوبارہ (زیادہ سے زیادہ 3 بار)،
+     پھر بھی نہ ہو تو یاد دہانی؛ اور ہر سلاٹ پر فون کی اپنی خودکار کاپی بھی ضرور بنتی ہے */
+  state.tries = state.tries || {};
+  if((state.tries[slot] || 0) >= 3){
+    if(!state.done.includes(slot)){ state.done.push(slot); saveToStorage('autoBackupSlotState', state);
+      try{ const sp = document.querySelector('#backupReminderToast span'); if(sp) sp.textContent = '💾 خودکار بیک اپ نہیں ہو سکا — ابھی خود بیک اپ لے لیں'; document.getElementById('backupReminderToast')?.classList.add('show'); }catch(e){}
+    }
+    return;
+  }
   autoBackupCheckLock = true;
-  state.done.push(slot);
+  state.tries[slot] = (state.tries[slot] || 0) + 1;
+  state.lastTryAt = Date.now(); state.lastSlot = slot;
   saveToStorage('autoBackupSlotState', state);
-  try{
-    backupToGoogleDrive(true);
-  }catch(e){ console.warn('scheduled auto-backup failed', e); }
-  setTimeout(() => { autoBackupCheckLock = false; }, 5000);
+  const _before = String(AppState.settings.lastGDriveBackupAt || '');
+  try{ backupToGoogleDrive(true); }catch(e){ console.warn('scheduled auto-backup failed', e); }
+  try{ autoLocalBackupNow(); }catch(e){}
+  setTimeout(() => {
+    try{
+      if(String(AppState.settings.lastGDriveBackupAt || '') !== _before){
+        let s2 = loadFromStorage('autoBackupSlotState', { date: today, done: [] });
+        if(s2.date !== today) s2 = { date: today, done: [] };
+        if(!s2.done.includes(slot)) s2.done.push(slot);
+        saveToStorage('autoBackupSlotState', s2);
+      }
+    }catch(e){}
+    autoBackupCheckLock = false;
+  }, 45000);
 }
 // ---------- ایپ کھلتے ہی ایک بار، پھر ہر 10 منٹ بعد دوبارہ چیک (تاکہ لمبی سیشن میں اگلا سلاٹ بھی وقت پر پکڑا جائے) ---------- -->
 setTimeout(checkScheduledAutoBackup, 8000);
 setInterval(checkScheduledAutoBackup, 10 * 60 * 1000);
 
+/* FM0512SA574 (#556): آج کسی نے بل بنایا / بدلا / وصولی لی ہو اور اس کے بعد بیک اپ نہ لیا ہو تو ایڈمن کو بیک اپ کی یاد دہانی (ہر 2 گھنٹے میں ایک بار) */
+function fmLatestWorkAt(){
+  let t = 0;
+  try{
+    (invoicesData || []).forEach(inv => {
+      if(!inv) return;
+      const c = Date.parse(inv.created_at) || 0; if(c > t) t = c;
+      (inv.edits || []).forEach(e => { const x = Date.parse(e && e.at) || 0; if(x > t) t = x; });
+    });
+    (paymentsData || []).forEach(p => { const x = Date.parse(p && p.created_at) || 0; if(x > t) t = x; });
+  }catch(e){}
+  return t;
+}
+function fmWorkBackupReminder(){
+  try{
+    if(AppState.currentRole !== 'admin') return;
+    const t = fmLatestWorkAt(); if(!t) return;
+    if(new Date(t).toDateString() !== new Date().toDateString()) return;   // آج کا کام
+    if(Date.now() - t < 10 * 60 * 1000) return;                              // ابھی کام چل رہا ہے
+    const lb = Date.parse(AppState.settings.lastBackupAt || '') || 0;
+    if(lb >= t) return;                                                      // کام کے بعد بیک اپ ہو چکا
+    let last = 0; try{ last = +localStorage.getItem('fm_workBkRemindAt') || 0; }catch(e){}
+    if(Date.now() - last < 2 * 3600 * 1000) return;
+    try{ localStorage.setItem('fm_workBkRemindAt', String(Date.now())); }catch(e){}
+    const sp = document.querySelector('#backupReminderToast span');
+    if(sp) sp.textContent = '💾 آج ایپ میں کام ہوا ہے مگر بیک اپ نہیں لیا — ابھی بیک اپ کر لیں؟';
+    document.getElementById('backupReminderToast')?.classList.add('show');
+  }catch(e){}
+}
+setTimeout(fmWorkBackupReminder, 20000);
+setInterval(fmWorkBackupReminder, 5 * 60 * 1000);
+
 // FM3011MO566 (ہیلپ ڈیسک #480): APK ایپ (ویب ویو) میں گوگل اپنا سائن اِن چلنے ہی نہیں دیتا («400 malformed» / «Could not load Google services») —
 // اس لیے APK میں ڈرائیو کی جگہ صاف اردو رہنمائی + «📁 بیک اپ فائل» (شیئر سے واٹس ایپ / فائلز میں محفوظ)؛ ویب سائٹ (Chrome) پر ڈرائیو ویسا
 function _fmIsApk(){ try{ return /;\s*wv\)/.test(navigator.userAgent) || !!(window.PBTApp || window.PBTAppNative || window.Android); }catch(e){ return false; } }
 async function _fmApkBackupFile(){
+  try{ fmLockPause(120000); }catch(e){}
   try{
     const backup = buildBackupObject(), fileName = generateBackupFileName();
     const f = new File([JSON.stringify(backup)], fileName, { type: 'application/json' });
@@ -9552,7 +9624,20 @@ function _fmApkDriveMsg(){
   const go = confirm('📱 اس APK ایپ کے اندر گوگل ڈرائیو کا سائن اِن گوگل خود نہیں چلنے دیتا۔\n\n✅ آپ کا سارا ڈیٹا کلاؤڈ میں بھی محفوظ ہے۔\n☁️ گوگل ڈرائیو بیک اپ کے لیے یہی ایپ Chrome میں کھولیں: fm-saddam-mandi.web.app\n\n📁 ابھی بیک اپ فائل بنا کر واٹس ایپ / فائلز میں محفوظ کریں؟');
   if(go) _fmApkBackupFile();
 }
+// FM0512SA574 (#556): ڈرائیو پر اپلوڈ کی اصل فیصد پراگرس (fetch میں اپلوڈ پراگرس نہیں ملتی، اس لیے XHR)
+function _fmXhrPost(url, headers, body, onProg){
+  return new Promise((res, rej) => {
+    const x = new XMLHttpRequest(); x.open('POST', url);
+    Object.keys(headers).forEach(k => x.setRequestHeader(k, headers[k]));
+    if(x.upload) x.upload.onprogress = (e) => { try{ if(e.lengthComputable) onProg(e.loaded / e.total); }catch(_){} };
+    x.onload = () => res({ ok: x.status >= 200 && x.status < 300, status: x.status, text: x.responseText });
+    x.onerror = () => rej(new Error('Network error'));
+    x.ontimeout = () => rej(new Error('Timeout'));
+    x.send(body);
+  });
+}
 async function backupToGoogleDrive(silent){
+  if(!silent){ try{ fmLockPause(120000); }catch(e){} }
   if(_fmIsApk()){ if(!silent) _fmApkDriveMsg(); return; }   /* FM3011MO566 (#480) */
   const btn = document.getElementById('gdriveBackupBtn');
   let client = getGDriveTokenClient();
@@ -9567,6 +9652,7 @@ async function backupToGoogleDrive(silent){
     if(resp.error){
       if(btn){ btn.disabled = false; btn.textContent = '☁️ Backup to Google Drive'; }
       hideGDriveProgress();
+      try{ if(silent){ const _pb = document.getElementById('rsProgBar'); if(_pb) _pb.remove(); } else rsProgEnd(false, '❌ گوگل کی اجازت نہیں ملی'); }catch(e){}
       if(!silent) alert('Google Drive permission was not granted: ' + resp.error);
       return;
     }
@@ -9575,7 +9661,9 @@ async function backupToGoogleDrive(silent){
     try{
       if(btn) btn.textContent = '⏳ Uploading...';
       updateGDriveProgress('⏳ Uploading backup...');
+      rsProg(8, '☁️ گوگل ڈرائیو سے جڑ رہے ہیں…');
       const folderId = await ensureGDriveBackupFolder(); // ---------- ہمیشہ "AIO Backup" فولڈر کے اندر ہی جائے ----------
+      rsProg(18, '📁 فولڈر تیار ہے…');
       const fileName = generateBackupFileName();
       const backup = buildBackupObject();
       const fileContent = JSON.stringify(backup);
@@ -9587,19 +9675,17 @@ async function backupToGoogleDrive(silent){
         `--${boundary}\r\nContent-Type: application/json\r\n\r\n${fileContent}\r\n` +
         `--${boundary}--`;
 
-      const uploadRes = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
-        method: 'POST',
-        headers: {
-          'Authorization': 'Bearer ' + gDriveAccessToken,
-          'Content-Type': `multipart/related; boundary=${boundary}`,
-        },
-        body: multipartBody,
-      });
+      rsProg(22, '📦 بیک اپ فائل تیار…');
+      const uploadRes = await _fmXhrPost('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+        'Authorization': 'Bearer ' + gDriveAccessToken,
+        'Content-Type': `multipart/related; boundary=${boundary}`,
+      }, multipartBody, (p) => rsProg(22 + p * 70, '☁️ ڈرائیو پر اپلوڈ ہو رہا ہے…'));
 
       if(!uploadRes.ok){
-        const errText = await uploadRes.text();
+        const errText = uploadRes.text;
         throw new Error('Upload failed: ' + uploadRes.status + ' ' + errText);
       }
+      rsProg(94, '✅ اپلوڈ ہو گیا — محفوظ ہو رہا ہے…');
 
       {
         AppState.settings.lastBackupFileName = fileName;
@@ -9627,9 +9713,11 @@ async function backupToGoogleDrive(silent){
       }catch(e){ /* اگر ای میل نہ ملے تو بھی بیک اپ کامیاب ہی شمار ہوگا، صرف پیغام میں ای میل نہیں دکھے گا */ }
 
       finishGDriveProgress('✅ بیک اپ مکمل!');
+      rsProgEnd(true, '✅ بیک اپ مکمل — 100% — ' + fileName);
       try{ renderDriveBackupReminder(); }catch(e){}
     }catch(err){
       hideGDriveProgress();
+      try{ if(silent){ const _pb = document.getElementById('rsProgBar'); if(_pb) _pb.remove(); } else rsProgEnd(false, '❌ بیک اپ نہیں ہو سکا'); }catch(e){}
       if(!silent) alert('Could not upload to Google Drive: ' + err.message);
     }finally{
       if(btn){ btn.disabled = false; btn.textContent = '☁️ Backup to Google Drive'; }
@@ -9649,6 +9737,7 @@ async function backupToGoogleDrive(silent){
 // ---------- ☁️ Google Drive سے بحال کریں — فہرست دکھائیں، منتخب فائل کو اسی موجودہ
 // import-confirm پاپ اپ کے ذریعے بحال کریں (بالکل جیسے مقامی فائل سے بحال کرتے ہیں) ----------
 async function restoreFromGoogleDrive(){
+  try{ fmLockPause(120000); }catch(e){}
   const btn = document.getElementById('gdriveRestoreBtn');
   if(_fmIsApk()){ alert('📱 APK ایپ کے اندر گوگل ڈرائیو کا سائن اِن گوگل نہیں چلنے دیتا — ڈرائیو سے واپسی کے لیے یہی ایپ Chrome میں کھولیں: fm-saddam-mandi.web.app (یا «بیک اپ فائل» سے واپس لائیں)'); return; }   /* FM3011MO566 (#480) */
   const RESTORE_BTN_DEFAULT = btn ? btn.innerHTML : ''; // ---------- اصل SVG+متن محفوظ کر لیں، بعد میں دوبارہ لگانے کے لیے ----------
@@ -9723,7 +9812,7 @@ function renderGDriveFileList(files){
   wrap.innerHTML = files.map((f, idx) => {
     const d = new Date(f.createdTime);
     const dateStr = isNaN(d) ? '' : d.toLocaleString('en-GB', {day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'});
-    return `<div onclick="selectGDriveBackupFile('${f.id}', '${f.name.replace(/'/g,"\\'")}')"
+    return `<div data-gd-row="1" onclick="selectGDriveBackupFile('${f.id}', '${f.name.replace(/'/g,"\\'")}')"
       style="display:flex; align-items:center; gap:10px; padding:12px; border:1px solid #e2e8f0; border-radius:10px; margin-bottom:8px; cursor:pointer;">
       <span style="font-size:20px;">📄</span>
       <div style="flex:1; min-width:0;">
@@ -9734,6 +9823,21 @@ function renderGDriveFileList(files){
       <span style="color:var(--primary); font-weight:700;">↻</span>
     </div>`;
   }).join('');
+  /* FM0512SA574 (#556): سب سے زیادہ ریکارڈ والی فائل سب سے اوپر — ہر فائل کی گنتی آتے ہی فہرست دوبارہ ترتیب پاتی ہے */
+  const _gdSort = () => {
+    const rows = Array.from(wrap.querySelectorAll('[data-gd-row]'));
+    rows.sort((x, y) => (Number(y.dataset.total || -1)) - (Number(x.dataset.total || -1)));
+    rows.forEach((r, i) => {
+      wrap.appendChild(r);
+      const old = r.querySelector('.gdTopTag'); if(old) old.remove();
+      if(i === 0 && rows.length > 1 && Number(r.dataset.total || -1) > 0){
+        const tag = document.createElement('div'); tag.className = 'gdTopTag';
+        tag.style.cssText = 'font-size:12.5px; font-weight:900; color:#b45309; margin-top:2px;';
+        tag.textContent = '🏆 سب سے زیادہ ریکارڈ — یہاں سے بحال کریں';
+        const box = r.querySelector('div[style*="flex:1"]'); if(box) box.appendChild(tag);
+      }
+    });
+  };
   files.forEach((f, idx) => {
     fetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`, { headers: { 'Authorization': 'Bearer ' + gDriveAccessToken } })
       .then(r => r.ok ? r.json() : null)
@@ -9741,7 +9845,10 @@ function renderGDriveFileList(files){
         const el = document.getElementById(`gdriveFileCounts-${idx}`);
         if(!el) return;
         if(!data || !data.customers){ el.textContent = '⚠️ پڑھا نہیں جا سکا'; return; }
-        el.textContent = `👥 ${(data.customers||[]).length} کسٹمر  •  🥬 ${(data.products||[]).length} پراڈکٹ  •  🚚 ${(data.suppliers||[]).length} سپلائر`;
+        el.textContent = `👥 ${(data.customers||[]).length} کسٹمر  •  🥬 ${(data.products||[]).length} پراڈکٹ  •  🚚 ${(data.suppliers||[]).length} سپلائر  •  🧾 ${(data.invoices||[]).length} بل`;
+        const row = el.closest('[data-gd-row]');
+        if(row) row.dataset.total = String((data.customers||[]).length + (data.products||[]).length + (data.suppliers||[]).length + (data.invoices||[]).length + (data.payments||[]).length + (data.expenses||[]).length);
+        _gdSort();
       })
       .catch(() => { const el = document.getElementById(`gdriveFileCounts-${idx}`); if(el) el.textContent = '⚠️ لوڈ ناکام'; });
   });
@@ -10336,8 +10443,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM0412FR573'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🧹 پرانا «UID بھیجیں / کوڈ بھیج دیں» والا واٹس ایپ پیغام ختم — سبسکرپشن کے ہر بٹن سے اب سیدھا «📦 پیکج منگوائیں» کارڈ، درخواست خود ہیلپ ڈیسک میں';
+const APP_BUILD_VERSION = 'FM0512SA574'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '👆 ہر بار فنگر پرنٹ، 💾 بیک اپ/ریسٹور کی پٹی اور یاد دہانی، ✏️ بل ایڈٹ میں وصولی، موٹے ہندسے، اپڈیٹ جانچ کی خرابی ٹھیک';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -14380,6 +14487,7 @@ function tryAutoLogin(){
       document.getElementById('app').style.display = 'grid';
       goTo('home'); // ---------- صدام کی حتمی ہدایت پر: ایڈمن کا ہوم اب Home اسکرین ہے (شارٹ کٹ گرڈ)، Billing کبھی نہیں ----------
       setTimeout(checkBackupReminder, 1800);
+      try{ setTimeout(() => fmLockShow('load'), 0); }catch(e){} // 🔒 FM0512SA574 (#556)
       return true;
     }
   }
@@ -14420,6 +14528,7 @@ function tryAutoLogin(){
   }
   showRoleToast(user.role, user.name);
   if(user.role === 'admin') setTimeout(checkBackupReminder, 1800); // ---------- Remember-PIN والے خودکار لاگ ان میں بھی یاد دہانی چلے — پہلے یہاں سے مسنگ تھی ----------
+  try{ setTimeout(() => fmLockShow('load'), 0); }catch(e){} // 🔒 FM0512SA574 (#556)
   return true;
 }
 
@@ -24126,6 +24235,113 @@ function renderBioSettingsCard(){
     ? `<div style="color:#15803d; font-weight:800; margin-bottom:8px;">✅ اس فون پر آن ہے (${_bkEsc(c.name || '')})</div><button type="button" class="testPrintBtn" style="background:#fee2e2; color:#b91c1c;" onclick="disableBioLogin()">بند کریں</button>`
     : `<div class="settingsHint" style="margin-top:0;">صرف ایڈمن کے لیے۔ آن کرنے کے بعد اس فون پر ایپ کھولتے ہی فنگر پرنٹ مانگے گی — کوئی اور (منشی/ملازم) ایڈمن کے طور پر نہیں کھول سکے گا۔ پن بھی ساتھ چلتا رہے گا۔</div><button type="button" class="testPrintBtn" onclick="enableBioLogin()">👆 فنگر پرنٹ لاگ اِن آن کریں</button>`;
 }
+
+/* =====================================================================
+   🔒 FM0512SA574 (#556): ایپ جتنی بار کھلے، یا فون کی سکرین بند ہو کر دوبارہ کھلے — پہلے فنگر پرنٹ مانگے۔
+   ایڈمن کا فنگر پرنٹ لگے تو ایڈمن کا صفحہ، منشی/ملازم کا لگے تو اسی کا صفحہ۔
+   (فنگر پرنٹ صرف اسی صورت میں مانگا جاتا ہے جب اس فون پر کسی کا فنگر پرنٹ لاگ اِن آن ہو۔ پن بھی ساتھ چلتا ہے)
+   ===================================================================== */
+let _fmLockOn = false, _fmLockBusy = false, _fmLockHiddenAt = 0, _fmLockPauseUntil = 0;
+function fmLockPause(ms){ _fmLockPauseUntil = Math.max(_fmLockPauseUntil, Date.now() + (ms || 60000)); }
+function _fmLockCreds(){
+  const out = [];
+  try{ const a = getBioCred(), au = _bioAdminUser(); if(a && au) out.push({ id: a.id, user: au }); }catch(e){}
+  try{
+    const s = JSON.parse(localStorage.getItem('fm_bioStaff') || 'null');
+    if(s && s.id){
+      const su = (usersData || []).find(u => u.role === 'salesman' && u.is_active !== false && String(u.user_id) === String(s.userId));
+      if(su) out.push({ id: s.id, user: su });
+    }
+  }catch(e){}
+  return out;
+}
+function _fmLockLoggedIn(){
+  try{ const app = document.getElementById('app'); return !!(AppState && AppState.currentUser && AppState.currentRole && app && app.style.display !== 'none'); }catch(e){ return false; }
+}
+function _fmLockSet(msg, showPin){
+  const m = document.getElementById('fmLockMsg'); if(m) m.textContent = msg || '';
+  const p = document.getElementById('fmLockPin'); if(p) p.style.display = showPin ? 'inline-block' : 'none';
+}
+function fmLockShow(why){
+  if(_fmLockOn) return;
+  if(!_fmLockLoggedIn()) return;
+  if(!_fmLockCreds().length) return;
+  _fmLockOn = true;
+  let ov = document.getElementById('fmLockOv');
+  if(!ov){
+    ov = document.createElement('div'); ov.id = 'fmLockOv'; ov.dir = 'rtl';
+    ov.style.cssText = 'position:fixed; inset:0; z-index:2147483646; background:linear-gradient(160deg,#052e16,#14532d 55%,#0f172a); color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:24px; text-align:center;';
+    const bs = 'border:none; border-radius:14px; padding:13px 26px; font-family:inherit; font-size:18px; font-weight:800; cursor:pointer;';
+    ov.innerHTML = '<div style="font-size:72px; line-height:1;">👆</div>'
+      + '<div style="font-size:24px; font-weight:900;">فنگر پرنٹ لگائیں</div>'
+      + '<div id="fmLockMsg" style="font-size:15px; min-height:24px; color:#fde68a;"></div>'
+      + '<button type="button" onclick="fmLockAsk()" style="' + bs + ' background:#22c55e; color:#fff;">👆 فنگر پرنٹ</button>'
+      + '<button type="button" id="fmLockPin" onclick="fmLockUsePin()" style="' + bs + ' background:rgba(255,255,255,.18); color:#fff; display:none;">🔑 پن سے کھولیں</button>';
+    document.body.appendChild(ov);
+  }
+  ov.style.display = 'flex';
+  _fmLockSet('', false);
+  setTimeout(() => { try{ fmLockAsk(); }catch(e){} }, 250);
+}
+function _fmLockHide(){
+  _fmLockOn = false;
+  const ov = document.getElementById('fmLockOv'); if(ov) ov.style.display = 'none';
+  fmLockPause(2500); // فنگر پرنٹ والی شیٹ بند ہوتے وقت دوبارہ تالا نہ لگے
+}
+async function fmLockAsk(){
+  if(_fmLockBusy || !_fmLockOn) return;
+  const creds = _fmLockCreds();
+  if(!creds.length){ _fmLockHide(); return; }
+  _fmLockBusy = true; _fmLockSet('', false);
+  try{
+    const a = await navigator.credentials.get({ publicKey: {
+      challenge: crypto.getRandomValues(new Uint8Array(32)),
+      allowCredentials: creds.map(c => ({ type: 'public-key', id: _bioUnB64(c.id) })),
+      userVerification: 'required', timeout: 60000
+    }});
+    if(a){
+      let gotId = ''; try{ gotId = _bioB64(a.rawId); }catch(e){}
+      const hit = creds.find(c => c.id === gotId) || creds[0];
+      window.__bioVerified = true; try{ sessionStorage.setItem('fm_bioSessionOk', '1'); }catch(e){}
+      _fmLockBusy = false;
+      _fmLockHide();
+      const cu = AppState.currentUser;
+      const same = cu && cu.name === hit.user.name && AppState.currentRole === hit.user.role;
+      if(!same){ try{ finishLogin(hit.user, true); }catch(e){ console.warn('lock switch user', e); } }
+      return;
+    }
+  }catch(e){
+    if(e && e.name === 'NotAllowedError') _fmLockSet('❌ فنگر پرنٹ نہیں لگا — دوبارہ کوشش کریں', true);
+    else _fmLockSet('❌ اس فون میں فنگر پرنٹ نہیں ملا — پن سے کھولیں', true);
+  }
+  _fmLockBusy = false;
+}
+function fmLockUsePin(){
+  // پن سے داخلہ: لاگ اِن صفحے پر واپس (پن وہیں مانگا جاتا ہے)
+  _fmLockOn = false; _fmLockBusy = false;
+  const ov = document.getElementById('fmLockOv'); if(ov) ov.style.display = 'none';
+  try{
+    AppState.currentUser = null; AppState.currentRole = null; AppState.currentCustomerId = null;
+    document.body.classList.remove('role-admin','role-salesman','role-customer');
+    document.getElementById('pinInput').value = '';
+    saveToStorage('rememberedSession', null);
+    try{ sessionStorage.removeItem('fm_bioSessionOk'); }catch(e){}
+    document.getElementById('app').style.display = 'none';
+    document.getElementById('loginScreen').style.display = 'flex';
+    if(typeof switchLoginMode === 'function') switchLoginMode('staff');
+  }catch(e){ console.warn('lock pin', e); }
+}
+document.addEventListener('visibilitychange', () => {
+  try{
+    if(document.visibilityState === 'hidden'){ if(!_fmLockOn && !_fmLockHiddenAt) _fmLockHiddenAt = Date.now(); }
+    else {
+      const was = _fmLockHiddenAt; _fmLockHiddenAt = 0;
+      if(was && Date.now() - was >= 1500 && Date.now() > _fmLockPauseUntil) fmLockShow('resume');
+    }
+  }catch(e){}
+});
+window.addEventListener('pageshow', (e) => { try{ if(e && e.persisted && Date.now() > _fmLockPauseUntil) fmLockShow('pageshow'); }catch(x){} });
+document.addEventListener('click', (e) => { try{ if(e.target && e.target.type === 'file') fmLockPause(120000); }catch(x){} }, true); // فائل چننے کی کھڑکی سے واپسی پر تالا نہ لگے
 
 let activeBatchesProductId = null;
 let activeBatchesVariantId = null;
@@ -36761,7 +36977,7 @@ function buildRlEmployeeCard(c, dr){
   const rows = rlSplitMap[cid] || [];
   const lastEntry = todayEntries.slice().sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt))[0];
   const noteVal = isDone ? ((lastEntry && lastEntry.note) || '') : (rlNoteMap[cid] || '');
-  const numF = `font-family:UrduAll,'Arial Black',Arial,sans-serif; font-weight:900;`;
+  const numF = `font-family:UrduAll,'Arial Black',Arial,sans-serif; font-weight:900; -webkit-text-stroke:0.6px currentColor; paint-order:stroke fill; letter-spacing:.2px;`;
   const iconBtn = (href, bg, col, ic, extra) => `<a href="${href}" ${extra||''} style="flex:0 0 auto; width:${z(24)}px; height:${z(24)}px; display:flex; align-items:center; justify-content:center; background:${bg}; color:${col}; border-radius:50%; font-size:${z(11)}px; text-decoration:none;">${ic}</a>`;
 
   // ---------- رقم کی قطاریں (ہر قطار: رقم + طریقہ) — "➕ دوسرا طریقہ" سے مزید قطار ----------
@@ -37724,7 +37940,7 @@ function renderDailyRecoveryScreen(){
   const sumGoods = allRows.reduce((a, r) => a + r.todayGoods, 0);
   const shortRows = allRows.filter(r => r.shortfall > 0);
   const sumShort = shortRows.reduce((a, r) => a + r.shortfall, 0);
-  const numF = "font-family:UrduAll,'Arial Black',Arial,sans-serif; font-weight:900;";
+  const numF = "font-family:UrduAll,'Arial Black',Arial,sans-serif; font-weight:900; -webkit-text-stroke:0.6px currentColor; paint-order:stroke fill; letter-spacing:.2px;";
   const sumBox = (bg, bd, fg, label, val) => `<div style="flex:1; min-width:0; background:${bg}; border:1px solid ${bd}; border-radius:8px; padding:2px 3px; text-align:center; line-height:1.15;">
       <div style="font-size:10.5px; font-weight:800; color:${fg}; white-space:nowrap;">${label}</div>
       <div style="${numF} font-size:clamp(14px,4.7vw,21px); color:${fg}; direction:ltr; white-space:nowrap;">${Math.round(val).toLocaleString('en-US')}</div></div>`;
@@ -46506,7 +46722,7 @@ function openBillEdit(invoiceId){
   if(AppState.currentRole !== 'admin'){ alert('🔒 بل میں ترمیم صرف ایڈمن کر سکتا ہے'); return; }
   const inv = (invoicesData || []).find(i => i.invoice_id === invoiceId); if(!inv) return;
   if(inv.status === 'voided'){ alert('یہ بل مٹایا جا چکا ہے'); return; }
-  window.__be = { id: invoiceId, disc: Number(inv.discount) || 0, dtype: inv.discount_type || '', rows: (inv.items || []).map((it, idx) => ({ idx, vid: it.variant_id, name: it.name || '', qty: Number(it.qty) || 0, price: Number(it.unitPrice) || 0, labor: Number(it.laborPerUnit) || 0, locked: !!it.returned, removed: false, isNew: false })) };
+  window.__be = { id: invoiceId, recv: 0, disc: Number(inv.discount) || 0, dtype: inv.discount_type || '', rows: (inv.items || []).map((it, idx) => ({ idx, vid: it.variant_id, name: it.name || '', qty: Number(it.qty) || 0, price: Number(it.unitPrice) || 0, labor: Number(it.laborPerUnit) || 0, locked: !!it.returned, removed: false, isNew: false })) };
   let ov = document.getElementById('beOverlay');
   if(!ov){ ov = document.createElement('div'); ov.id = 'beOverlay'; ov.style.cssText = 'position:fixed; inset:0; z-index:10075; background:rgba(15,23,42,.6); display:flex; align-items:center; justify-content:center; padding:8px;'; document.body.appendChild(ov); }
   ov.style.display = 'flex';
@@ -46554,6 +46770,9 @@ function beRender(){
           <select id="beExType" onchange="window.__be.dtype=this.value" style="flex:1.4; min-width:0; height:38px; border:1.5px solid #fcd34d; border-radius:9px; font-size:15px; font-family:inherit; background:#fff;">${_beExOpts(st.dtype)}</select>
           <input type="number" id="beExAmt" inputmode="decimal" value="${st.disc || ''}" placeholder="رقم" oninput="window.__be.disc=Math.max(0,parseFloat(this.value)||0); beUpdTotal()" style="${inp} flex:1;">
         </div></div>
+      ${inv.customer_id != null ? `<div style="margin-top:10px; padding:8px; border:2px solid #16a34a; border-radius:12px; background:#ecfdf5;">
+        <div style="font-size:15px; font-weight:800; line-height:1.8;">💵 وصولی (گاہک سے ملی رقم)</div>
+        <input type="number" id="beRecv" inputmode="decimal" value="${st.recv || ''}" placeholder="رقم" oninput="window.__be.recv=Math.max(0,parseFloat(this.value)||0)" style="${inp} font-size:18px;"></div>` : ''}
       <div style="margin-top:10px; padding:8px; border:2px dashed #16a34a; border-radius:12px; background:#f0fdf4;">
         <div style="font-size:15px; font-weight:800; line-height:1.8;">➕ نئی چیز ڈالیں</div>
         <input type="text" id="beSearch" placeholder="🔍 نام یا سیریل" oninput="beFilter()" style="width:100%; box-sizing:border-box; height:38px; margin:3px 0; border:1.5px solid #86efac; border-radius:9px; padding:0 8px; font-size:15px;">
@@ -46618,13 +46837,14 @@ async function beSave(){
   });
   { const _od = Number(inv.discount) || 0, _nd = Number(st.disc) || 0, _ot = String(inv.discount_type || ''), _nt = String(st.dtype || ''); // FM2911SU565 (#479)
     if(_od !== _nd || (_nd > 0 && _ot !== _nt)) changes.push(`➕ اضافی چارجز${_nt ? ' (' + _nt + ')' : ''}: ${_od} → ${_nd}`); }
+  { const _rv0 = (inv.customer_id != null) ? (Number(st.recv) || 0) : 0; if(_rv0 > 0) changes.push(`💵 وصولی: Rs. ${Math.round(_rv0).toLocaleString('en-US')}`); } // FM0512SA574 (#556)
   if(!changes.length){ alert('کوئی تبدیلی نہیں کی گئی'); return; }
   const T = _beTotals(inv), oldGrand = Number(inv.grand_total) || 0, delta = _beRound(T.grand - oldGrand);
   const f = n => Math.round(Number(n) || 0).toLocaleString('en-US');
   const esc = x => String(x == null ? '' : x).replace(/</g, '&lt;');
   const ok = await uDialog({ title: '⚠️ بل میں ترمیم کریں؟', tone: 'red', okText: 'ہاں، آگے', cancelText: '✖ واپس',
     message: `<div style="text-align:right; font-size:14px; line-height:1.9;">${changes.map(esc).join('<br>')}</div><div style="margin-top:6px; font-weight:800;">سٹاک اور ${inv.customer_id != null ? 'گاہک کا بقایا' : 'کیش'} بھی اسی حساب سے بدلیں گے۔</div>`,
-    rows: [{ label: 'پہلے بل', value: 'Rs. ' + f(oldGrand) }, { label: 'اب بل', value: 'Rs. ' + f(T.grand), big: true }, { label: 'فرق', value: (delta > 0 ? '+' : '') + f(delta), bg: delta > 0 ? '#fee2e2' : '#dcfce7', fg: delta > 0 ? '#7f1d1d' : '#14532d' }] });
+    rows: [{ label: 'پہلے بل', value: 'Rs. ' + f(oldGrand) }, { label: 'اب بل', value: 'Rs. ' + f(T.grand), big: true }, { label: 'فرق', value: (delta > 0 ? '+' : '') + f(delta), bg: delta > 0 ? '#fee2e2' : '#dcfce7', fg: delta > 0 ? '#7f1d1d' : '#14532d' }].concat((inv.customer_id != null && Number(st.recv) > 0) ? [{ label: '💵 وصولی', value: 'Rs. ' + f(st.recv) }] : []) });
   if(!ok) return;
   if(!(await _askAdminPinForSerialMaster('بل ' + (inv.invoice_no || '') + ' میں ترمیم'))) return;
   try{ pauseCloudPolling(15000); }catch(e){}
@@ -46665,6 +46885,23 @@ async function beSave(){
   } else {
     financeDummy.cashInHand = (Number(financeDummy.cashInHand) || 0) + delta;
   }
+  // 💵 FM0512SA574 (#556): ترمیم کے وقت گاہک نے جو وصولی دی وہ بھی اسی وقت کھاتے میں — بقایا کم، پرانے بل پہلے صاف، زائد رقم والٹ میں، کیش میں اضافہ، ادائیگیوں کی فہرست میں اندراج
+  let _recvDone = 0;
+  { const _rv = (c && Number(st.recv) > 0) ? _beRound(Number(st.recv)) : 0;
+    if(_rv > 0){
+      const bal0 = Number(c.total_receivable) || 0;
+      const sp = calcCollectSplit(c, _rv, 'cash');
+      c.total_receivable = sp.remaining;
+      _pmDueApply(c, sp.toDue, false);
+      financeDummy.cashInHand = (Number(financeDummy.cashInHand) || 0) + _rv;
+      c.wallet_balance = _beRound((Number(c.wallet_balance) || 0) + sp.toWallet);
+      const _day = bizDateKey(), _cur = (typeof bizCurrentDate === 'function') ? bizCurrentDate() : _day;
+      c.walletHistory = c.walletHistory || [];
+      if(sp.toDue > 0) c.walletHistory.unshift({ type: 'receivable_collected', amount: sp.toDue, via: 'cash', date: _day, note: `✏️ بل ${inv.invoice_no} کی ترمیم میں وصولی` });
+      if(sp.toWallet > 0) c.walletHistory.unshift({ type: 'deposit', amount: sp.toWallet, via: 'cash', date: _day, note: 'اضافی وصولی — والٹ (ایڈوانس) میں جمع' });
+      try{ recordPaymentEntry({ direction: 'in', party_type: 'customer', party_id: c.customer_id, party_name: c.name, amount: _rv, balance_before: bal0, balance_after: c.total_receivable, wallet_added: sp.toWallet, wallet_after: c.wallet_balance, method: 'Cash', cash_amount: _rv, note: `✏️ بل ${inv.invoice_no} کی ترمیم میں وصولی`, biz_date: _day, cash_day: _cur }); }catch(e){ console.warn('edit recv payment entry', e); }
+      _recvDone = _rv;
+    } }
   inv.paid_now = Math.max(0, _beRound(inv.grand_total - (Number(inv.amount_due) || 0)));
   inv.edited = true;
   inv.edits = (inv.edits || []).concat([{ at: new Date().toISOString(), by, from: oldGrand, to: T.grand, changes, before }]);
@@ -46673,10 +46910,11 @@ async function beSave(){
   try{ pushInvoicesToCloud(); }catch(e){}
   try{ pushProductsToCloud(); }catch(e){}
   try{ if(c) pushCustomersToCloud(); else pushFinanceToCloud(); }catch(e){}
+  try{ if(_recvDone > 0) pushFinanceToCloud(); }catch(e){}
   document.getElementById('beOverlay').style.display = 'none';
   try{ renderBillHistory(); }catch(e){}
   try{ if(typeof renderHomeMoneySummary === 'function') renderHomeMoneySummary(); }catch(e){}
-  await uAlert('✅ بل میں ترمیم ہو گئی', `نیا بل: Rs. ${f(T.grand)} (فرق ${delta > 0 ? '+' : ''}${f(delta)})` + (c ? `<br>${esc(c.name)} کا نیا بقایا: Rs. ${f(c.total_receivable)}` : ''), 'green');
+  await uAlert('✅ بل میں ترمیم ہو گئی', `نیا بل: Rs. ${f(T.grand)} (فرق ${delta > 0 ? '+' : ''}${f(delta)})` + (_recvDone > 0 ? `<br>💵 وصولی درج: Rs. ${f(_recvDone)}` : '') + (c ? `<br>${esc(c.name)} کا نیا بقایا: Rs. ${f(c.total_receivable)}` : ''), 'green');
   try{ openInvoicePreview(inv.invoice_id); }catch(e){} // دوبارہ پرنٹ / بھیجنے کے لیے
 }
 function adminVoidBill(invoiceId){
@@ -56440,7 +56678,14 @@ document.addEventListener('DOMContentLoaded', () => {
       });
 
       // ---------- ہر تھوڑی دیر بعد خود بخود چیک کرتے رہیں کہ نیا ورژن تو نہیں آیا ----------
-      setInterval(() => { reg.update(); }, 60 * 1000);
+      setInterval(() => {
+        /* FM #555: reg.update() ایک promise دیتا ہے — نیٹ کمزور/بند ہو تو وہ ناکام ہو کر «Unhandled promise» بن جاتا تھا۔ اب آف لائن ہو تو چیک چھوڑ دیں اور ناکامی خاموشی سے پکڑ لیں */
+        try{
+          if(navigator.onLine === false) return;
+          const up = reg.update();
+          if(up && typeof up.catch === 'function') up.catch(() => {});
+        }catch(e){}
+      }, 60 * 1000);
 
     }).catch((err) => console.warn('Service worker registration failed:', err));
   });
