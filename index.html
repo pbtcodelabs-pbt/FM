@@ -10336,8 +10336,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM0412FR571'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🔔 پیکج ختم ہونے کی یاد دہانی میں اب پیلا «Help Desk» بٹن بھی — مدد / رہنمائی ایک ٹچ میں';
+const APP_BUILD_VERSION = 'FM0412FR572'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '📦 «پیکج منگوائیں» اب چلتے پیکج میں بھی — ہوم پر پیکج کی پٹی کے نیچے اور لاگ اِن ← مزید آپشنز میں؛ باقی دن ضائع نہیں، نئے پیکج میں جمع';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -57723,7 +57723,10 @@ window.openHelpDesk = openHelpDesk;
   }
   function paint(){
     try{
-      if(!ownerPhone()){ document.querySelectorAll('.fmIdCard').forEach(x => x.remove()); return; }
+      if(!ownerPhone() && !me().id){ document.querySelectorAll('.fmIdCard,#fmWantHome').forEach(x => x.remove()); return; }   /* FM0412FR572: لاگ اِن صفحے پر (ابھی ایڈمن نہیں) بھی اسی فون کی FM ID + «📦 پیکج منگوائیں» */
+      try{ const sr = document.getElementById('subBoxRow'); let hb = document.getElementById('fmWantHome');
+        if(sr && ownerPhone() && me().id && sr.style.display !== 'none'){ if(!hb){ hb = document.createElement('button'); hb.type = 'button'; hb.id = 'fmWantHome'; hb.onclick = () => window.fmWantOpen(); hb.textContent = '📦 پیکج منگوائیں — چلتے پیکج میں بھی (باقی دن جمع ہوں گے)'; hb.style.cssText = 'display:block;width:auto!important;margin:6px auto 4px!important;padding:7px 16px!important;border:0!important;border-radius:999px!important;background:#f59e0b!important;color:#fff!important;font-size:14px!important;font-weight:900;box-shadow:0 2px 6px rgba(180,83,9,.35);' + K; } if(hb.previousElementSibling !== sr) sr.insertAdjacentElement('afterend', hb); }
+        else if(hb) hb.remove(); }catch(e){}
       const h = cardHTML(false), lb = document.getElementById('loginLicenseInfoBox');
       if(lb && h){ let c = document.getElementById('fmIdLogin'); if(!c){ c = document.createElement('div'); c.id = 'fmIdLogin'; } if(c.nextElementSibling !== lb) lb.before(c); if(c.innerHTML !== h) c.innerHTML = h; }
       const g = document.getElementById('subGateStatus');
@@ -57777,7 +57780,7 @@ window.openHelpDesk = openHelpDesk;
      مالک پیسے وصول کر کے چالو کرے → یہ فون خود چالو + 🎉۔ صرف مالک (ایڈمن) کا فون۔ کوئی واٹس ایپ / کوڈ نہیں۔ */
   window.fmWantOpen = function(){
     try{
-      const m0 = me(); if(!ownerPhone()){ alert('یہ صرف مالک (ایڈمن) کے فون پر ہے'); return; }
+      const m0 = me(); if(!ownerPhone() && !m0.id){ alert('یہ صرف مالک (ایڈمن) کے فون پر ہے'); return; }
       const PS = [['p1', 'صرف مالک', 1], ['p1p1', 'مالک + 1 ملازم', 2], ['p1p2', 'مالک + 2 ملازم', 3], ['p1p3', 'مالک + 3 ملازم', 4]];
       const MS = [['1m', '1 مہینہ', 30], ['3m', '3 مہینے', 90], ['6m', '6 مہینے', 180], ['1y', '1 سال', 365]];
       const plans = (st().subscriptionPlans && st().subscriptionPlans.length ? st().subscriptionPlans : [{ days: 30, price: 1000 }, { days: 90, price: 3000 }, { days: 180, price: 6000 }, { days: 365, price: 11000 }]);
@@ -57820,6 +57823,7 @@ window.openHelpDesk = openHelpDesk;
   };
   window.fmIdCheck = check; window.fmIdMe = me;
   try{ const r0 = window.renderLoginLicenseInfo; if(typeof r0 === 'function') window.renderLoginLicenseInfo = renderLoginLicenseInfo = function(){ const x = r0.apply(this, arguments); paint(); return x; }; }catch(e){}
+  try{ const r1 = window.renderSubscriptionBanner; if(typeof r1 === 'function') window.renderSubscriptionBanner = renderSubscriptionBanner = function(){ const x = r1.apply(this, arguments); paint(); return x; }; }catch(e){}
   setTimeout(() => { reg(); check(true); paint(); }, 4000);
   setInterval(() => { reg(); check(false); paint(); }, 30e3);
   document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible'){ reg(); check(false); } });
