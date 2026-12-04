@@ -10336,8 +10336,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM0412FR572'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '📦 «پیکج منگوائیں» اب چلتے پیکج میں بھی — ہوم پر پیکج کی پٹی کے نیچے اور لاگ اِن ← مزید آپشنز میں؛ باقی دن ضائع نہیں، نئے پیکج میں جمع';
+const APP_BUILD_VERSION = 'FM0412FR573'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🧹 پرانا «UID بھیجیں / کوڈ بھیج دیں» والا واٹس ایپ پیغام ختم — سبسکرپشن کے ہر بٹن سے اب سیدھا «📦 پیکج منگوائیں» کارڈ، درخواست خود ہیلپ ڈیسک میں';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -12073,6 +12073,8 @@ function handleBusinessLogoUpload(event){
    ===================================================================== */
 let devChatContext = 'support';
 function openDevChat(context){
+  /* FM0412FR573 (مالک کا حکم — «UID بھیجیں / کوڈ بھیج دیں» والا پرانا واٹس ایپ نظام ختم): سبسکرپشن / پیکج کی بات اب سیدھی نئے پیکج کارڈ پر — درخواست ID کے ساتھ خود ہیلپ ڈیسک میں */
+  if(context === 'subscription' && typeof window.fmWantOpen === 'function'){ try{ document.getElementById('devChatPanel').classList.remove('show'); }catch(e){} return window.fmWantOpen(); }
   devChatContext = context;
   const uid = getOrCreateDeviceUID();
   document.getElementById('devChatTitle').textContent = context === 'subscription' ? '💬 Ask About Subscription' : '💬 Chat with Developer';
@@ -12134,6 +12136,7 @@ function buildDevChatMessage(){
 // تاکہ نام/ملک/مسئلہ خود بھر کر بھیج سکیں، اور آپ کو مکمل تفصیل کے ساتھ پیغام ملے —
 // ---------- یہ LOCAL فائل ہے — یہاں Device ID ضرور شامل ہوگا تاکہ ڈویلپر UID سے Activation Code بنا سکے ----------
 function sendTroubleSubscribingMessage(){
+  if(typeof window.fmWantOpen === 'function') return window.fmWantOpen();   /* پرانا UID والا پیغام ختم */
   const uid = getOrCreateDeviceUID();
   const msg = `Hi, I'm trying to subscribe to Fruit Mandi POS but I'm having trouble completing the payment.\n\n` +
     `My Name: \n` +
@@ -57723,7 +57726,7 @@ window.openHelpDesk = openHelpDesk;
   }
   function paint(){
     try{
-      if(!ownerPhone() && !me().id){ document.querySelectorAll('.fmIdCard,#fmWantHome').forEach(x => x.remove()); return; }   /* FM0412FR572: لاگ اِن صفحے پر (ابھی ایڈمن نہیں) بھی اسی فون کی FM ID + «📦 پیکج منگوائیں» */
+      if(!ownerPhone() && !me().id){ document.querySelectorAll('.fmIdCard,#fmWantHome').forEach(x => x.remove()); return; }   /* FM0412FR573: لاگ اِن صفحے پر (ابھی ایڈمن نہیں) بھی اسی فون کی FM ID + «📦 پیکج منگوائیں» */
       try{ const sr = document.getElementById('subBoxRow'); let hb = document.getElementById('fmWantHome');
         if(sr && ownerPhone() && me().id && sr.style.display !== 'none'){ if(!hb){ hb = document.createElement('button'); hb.type = 'button'; hb.id = 'fmWantHome'; hb.onclick = () => window.fmWantOpen(); hb.textContent = '📦 پیکج منگوائیں — چلتے پیکج میں بھی (باقی دن جمع ہوں گے)'; hb.style.cssText = 'display:block;width:auto!important;margin:6px auto 4px!important;padding:7px 16px!important;border:0!important;border-radius:999px!important;background:#f59e0b!important;color:#fff!important;font-size:14px!important;font-weight:900;box-shadow:0 2px 6px rgba(180,83,9,.35);' + K; } if(hb.previousElementSibling !== sr) sr.insertAdjacentElement('afterend', hb); }
         else if(hb) hb.remove(); }catch(e){}
@@ -58250,7 +58253,7 @@ html body .pbtPw686:active{transform:scale(.92)}
   function hd(){ try{ if(typeof openHelpDesk === 'function') openHelpDesk(); }catch(e){} }
   var Y = '<span class="pbthd-sos" style="display:inline-flex;align-items:center;gap:4px;background:linear-gradient(#fde047,#facc15);color:#111;border-radius:999px;padding:2px 9px;font:800 12px/1.35 Arial,sans-serif;box-shadow:0 2px 0 #ca8a04;white-space:nowrap;vertical-align:middle;direction:ltr">? Help Desk</span>';
   function fix(){
-    window.openDevChat = function(){ hd(); }; window.sendDevChat = function(){ hd(); };
+    window.openDevChat = function(ctx){ if(ctx === 'subscription' && typeof window.fmWantOpen === 'function') return window.fmWantOpen(); hd(); }; window.sendDevChat = function(){ hd(); };   /* سبسکرپشن = سیدھا «📦 پیکج منگوائیں» کارڈ، باقی سوال Help Desk */
     if(!document.getElementById('hdl570css')){ var c = document.createElement('style'); c.id = 'hdl570css';
       c.textContent = '.hdl570{position:fixed;bottom:16px;left:10px;right:10px;z-index:3500;display:flex;gap:10px;justify-content:center;pointer-events:none}'
         + '.hdl570 button{pointer-events:auto;border:0;border-radius:999px;padding:9px 16px;font:700 15px Noori,"Jameel Noori Nastaleeq",Tahoma,sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.3);display:inline-flex;align-items:center;gap:6px;cursor:pointer}'
