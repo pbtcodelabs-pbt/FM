@@ -10443,8 +10443,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM0512SA574'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '👆 ہر بار فنگر پرنٹ، 💾 بیک اپ/ریسٹور کی پٹی اور یاد دہانی، ✏️ بل ایڈٹ میں وصولی، موٹے ہندسے، اپڈیٹ جانچ کی خرابی ٹھیک';
+const APP_BUILD_VERSION = 'FM0512SA576'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🔴 کم وصولی کا لال ڈبہ: گاہک نے جتنی رقم دی وہ پوری گنی جائے (زائد رقم والٹ میں گئی ہو تب بھی)، 👆 فنگر پرنٹ ہر بار کھلتے وقت';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -24178,7 +24178,7 @@ async function bioLogin(){
       allowCredentials: [{ type: 'public-key', id: _bioUnB64(c.id), transports: ['internal'] }],
       userVerification: 'required', timeout: 60000
     }});
-    if(a){ window.__bioVerified = true; try{ sessionStorage.setItem('fm_bioSessionOk','1'); }catch(e){} _bioBusy = false; finishLogin(admin, true); return; }
+    if(a){ window.__bioVerified = true; try{ sessionStorage.setItem('fm_bioSessionOk','1'); }catch(e){} try{ fmLockPause(3000); }catch(x){} _bioBusy = false; finishLogin(admin, true); return; }
   }catch(e){
     // 🔑 FM2710TU454: فون میں یہ فنگر پرنٹ تالا (passkey) ہی نہ رہا ہو تو فون "No passkeys available" دکھاتا ہے — یاد رکھیں، پن سے اندر آتے ہی دوبارہ لگانے کا کہیں
     try{ localStorage.setItem('fm_bioFailed', String(Date.now())); }catch(x){}
@@ -24336,11 +24336,14 @@ document.addEventListener('visibilitychange', () => {
     if(document.visibilityState === 'hidden'){ if(!_fmLockOn && !_fmLockHiddenAt) _fmLockHiddenAt = Date.now(); }
     else {
       const was = _fmLockHiddenAt; _fmLockHiddenAt = 0;
-      if(was && Date.now() - was >= 1500 && Date.now() > _fmLockPauseUntil) fmLockShow('resume');
+      if(was && Date.now() - was >= 700 && Date.now() > _fmLockPauseUntil) fmLockShow('resume'); // 👆 #563: پہلے 1.5 سیکنڈ تھا
     }
   }catch(e){}
 });
 window.addEventListener('pageshow', (e) => { try{ if(e && e.persisted && Date.now() > _fmLockPauseUntil) fmLockShow('pageshow'); }catch(x){} });
+// 👆 #563: کچھ اینڈرائیڈ ویب ویو میں ایپ بدلنے پر visibilitychange نہیں آتا — فریز/ریزیوم سے بھی تالا لگے
+document.addEventListener('freeze', () => { try{ if(!_fmLockOn && !_fmLockHiddenAt) _fmLockHiddenAt = Date.now(); }catch(x){} });
+document.addEventListener('resume', () => { try{ const was = _fmLockHiddenAt; _fmLockHiddenAt = 0; if(was && Date.now() - was >= 700 && Date.now() > _fmLockPauseUntil) fmLockShow('resume'); }catch(x){} });
 document.addEventListener('click', (e) => { try{ if(e.target && e.target.type === 'file') fmLockPause(120000); }catch(x){} }, true); // فائل چننے کی کھڑکی سے واپسی پر تالا نہ لگے
 
 let activeBatchesProductId = null;
@@ -36862,8 +36865,8 @@ function rlHistRows(c){
   // 🛒 FM0311TU497 (ہیلپ ڈیسک #41، صدام): «خریداری» = اس دن کے بلوں کی پوری رقم (پہلے صرف ادھار والا حصہ — بل پر نقد دیا ہو تو 0 دکھتا)؛
   //   بل پر ادا رقم «وصولی» میں — اس لیے «کم وصولی» وہی رہتی ہے
   let _inv = invoicesData; try{ _inv = rlInvAll(); }catch(e){} /* FM2811SA557 (#444) */
-  _inv.forEach(inv => { if(inv && inv.customer_id === c.customer_id && inv.status !== 'voided'){ const g = Number(inv.grand_total) || 0; add(gDay, invDay(inv), g); add(rDay, invDay(inv), g - _drGoodsOrig(inv)); } });
-  (c.walletHistory || []).forEach(h => { if(!h) return; if(h.type === 'cash_given') add(gDay, h.date, h.amount); else if(h.type === 'receivable_collected') add(rDay, h.date, h.amount); });
+  _inv.forEach(inv => { if(inv && inv.customer_id === c.customer_id && inv.status !== 'voided'){ const g = Number(inv.grand_total) || 0; add(gDay, invDay(inv), g); add(rDay, invDay(inv), g - _drGoodsOrig(inv)); const _bc = Math.max(0, (Number(inv.paid_now) || 0) - (Number(inv.wallet_applied) || 0)); add(rDay, invDay(inv), Math.max(0, (Number(inv.cash_received_now) || 0) - _bc)); /* 🔴 #557: بل کے ساتھ پرانے بقایا میں دی نقد بھی وصولی — لال ڈبے والے حساب جیسا */ } });
+  (c.walletHistory || []).forEach(h => { if(!h) return; if(h.type === 'cash_given') add(gDay, h.date, h.amount); else if(h.type === 'receivable_collected' && !(h.via === 'wallet' && /^Auto-applied/.test(String(h.note || '')))) add(rDay, h.date, h.amount); else if(_isExtraCollectDeposit(h)) add(rDay, h.date, h.amount); /* 🔴 #557: والٹ سے خودکار کٹوتی دوبارہ نہ گنیں (بل پر ادا پہلے ہی گنا گیا)؛ زائد وصولی گنیں */ });
   recoveryListData.forEach(e => { if(e.customer_id === c.customer_id && e.status === 'pending') add(rDay, recDay(e), e.amount); });
   const dt = new Date(entryD + 'T12:00:00'); dt.setDate(dt.getDate() - 1);
   const prev = localDateKey(dt);
@@ -37465,6 +37468,8 @@ async function editBillShort(){
   try{ rerenderInvoicePreview(); }catch(e){}
   uAlert('✅ لال ڈبہ درست', `<bdi dir="auto">${escRlHtml(c.name)}</bdi> — ${bizFmt(D)} تک ٹوٹل کم وصولی اب ${f(custShortThrough(c, D, D))}`, 'green');
 }
+// 🔴 FM0512SA576 (#557): وصولی کی وہ زائد رقم جو والٹ میں «اضافی رقم / اضافی وصولی» لکھ کر گئی — گاہک نے دی تو وہ بھی وصولی ہے، ورنہ لال ڈبہ باقی رہتا تھا
+function _isExtraCollectDeposit(h){ return !!(h && h.type === 'deposit' && /^\s*اضافی\s*(رقم|وصولی)/.test(String(h.note || ''))); }
 function _custGoodsOn(c, d){ // اس دن کا ادھار مال (بل + نقد دیا) — لال ڈبے کی پکی رقم کے بعد اسی دن کا مال
   let g = 0;
   (invoicesData || []).forEach(inv => { if(inv && inv.customer_id === c.customer_id && inv.status !== 'voided' && invDay(inv) === d) g += _drGoodsOrig(inv); });
@@ -37474,7 +37479,7 @@ function _custGoodsOn(c, d){ // اس دن کا ادھار مال (بل + نقد 
 function _custRecOn(c, d){ // FM2511WE549 (#423): اس دن کی وصولی — بالکل custShortThrough والے rD کا ایک دن
   let r = 0;
   (invoicesData || []).forEach(inv => { if(!inv || inv.customer_id !== c.customer_id || inv.status === 'voided' || invDay(inv) !== d) return; const billCash = Math.max(0, (Number(inv.paid_now) || 0) - (Number(inv.wallet_applied) || 0)); r += Math.max(0, (Number(inv.cash_received_now) || 0) - billCash); });
-  (c.walletHistory || []).forEach(h => { if(h && h.type === 'receivable_collected' && h.date === d && !(h.via === 'wallet' && /^Auto-applied/.test(String(h.note || '')))) r += Number(h.amount) || 0; });
+  (c.walletHistory || []).forEach(h => { if(h && h.type === 'receivable_collected' && h.date === d && !(h.via === 'wallet' && /^Auto-applied/.test(String(h.note || '')))) r += Number(h.amount) || 0; else if(h && h.date === d && _isExtraCollectDeposit(h)) r += Number(h.amount) || 0; });
   (recoveryListData || []).forEach(e => { if(e && e.customer_id === c.customer_id && e.status === 'pending' && recDay(e) === d) r += Number(e.amount) || 0; });
   return r;
 }
@@ -37494,6 +37499,7 @@ function custShortThrough(c, D, noGoodsDay){ // noGoodsDay: اس دن کا ما�
     if(!h) return;
     if(h.type === 'cash_given'){ if(h.date !== noGoodsDay) ad(gD, h.date, h.amount); }
     else if(h.type === 'receivable_collected' && !(h.via === 'wallet' && /^Auto-applied/.test(String(h.note || '')))) ad(rD, h.date, h.amount);
+    else if(_isExtraCollectDeposit(h)) ad(rD, h.date, h.amount); // 🔴 #557
   });
   (recoveryListData || []).forEach(e => { if(e && e.customer_id === c.customer_id && e.status === 'pending') ad(rD, recDay(e), e.amount); });
   // ✏️ FM0311TU498 (ہیلپ ڈیسک #46): لال ڈبے کی ہاتھ سے لکھی رقم = اس دن (اس دن کے مال کے بغیر، اس دن کی وصولی کے بعد) کی پکی کم وصولی —
@@ -58336,7 +58342,7 @@ function chEditAll(variantId, chalanNo){
     _sb = true;
     try{
       const a = await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{ type: 'public-key', id: _bioUnB64(c.id) }], userVerification: 'required', timeout: 60000 } });
-      if(a){ window.__bioVerified = true; _sb = false; finishLogin(u, true); return; }
+      if(a){ window.__bioVerified = true; try{ fmLockPause(3000); }catch(x){} _sb = false; finishLogin(u, true); return; }
     }catch(e){
       if(!(e && e.name === 'NotAllowedError')){ try{ localStorage.removeItem(SK); }catch(x){} staffIcon(); alert('❌ اس فون میں فنگر پرنٹ کی چابی نہیں ملی — PIN سے داخل ہوں، پھر مینو سے «👆 فنگر پرنٹ لاگ اِن» دوبارہ آن کریں۔'); }
     }
@@ -58360,7 +58366,7 @@ function chEditAll(variantId, chalanNo){
     const ls = document.getElementById('loginScreen'); const vis = ls && getComputedStyle(ls).display !== 'none';
     if(!vis){ _autoTried = false; return; }
     if(_autoTried || window.__fmDetached || !staffUser()) return;
-    try{ if(sessionStorage.getItem('fmStaffBioAuto')) return; sessionStorage.setItem('fmStaffBioAuto', '1'); }catch(e){}
+    // 👆 #563: پہلے «ایک سیشن میں صرف ایک بار» کی روک تھی — اب لاگ اِن صفحہ جتنی بار کھلے فنگر پرنٹ مانگے
     const o = owner(); if(o && o.role === 'admin') return; // مالک کے فون پر اپنا والا خودکار
     _autoTried = true; fmStaffBioLogin();
   }catch(e){} }, 1200);

@@ -2,7 +2,7 @@
 // یہ نمبر HTML فائل کے APP_BUILD_VERSION جیسا نہیں ہوتا (وہ اردو میں ہے، یہ ہمیشہ انگریزی/ASCII میں رہے گا) —
 // صرف کیش کا نام بدلنے کے لیے استعمال ہوتا ہے تاکہ پرانی فائلیں خودکار صاف ہو کر نئی لوڈ ہو جائیں۔
 // ہر نئی ڈیلیوری پر یہ نمبر لازمی بدلیں (فائل کے نام جیسا ہی رکھیں) ----------
-const CACHE_VERSION = 'FM0512SA574';
+const CACHE_VERSION = 'FM0512SA576';
 const CACHE_NAME = 'saddam-fruit-mandi-' + CACHE_VERSION;
 /* 🌐 0312TH (مالک کا حکم — نئے پتے پر «This site can't be reached / ERR_FAILED»): Cloudflare Pages پر index.html → «/» موڑ (308)؛
    موڑا ہوا جواب صفحہ کھولنے (navigate) میں کروم رد کر دیتا ہے۔ یہاں ہر navigate جواب صاف (موڑ کے بغیر) اور خالی ہو تو سیدھا نیٹ — کبھی ERR_FAILED نہیں۔ */
