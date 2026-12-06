@@ -10443,8 +10443,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#578'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🔢 ورژن کا نیا انداز: FM#578 (تاریخ / دن والا پرانا انداز ختم)';
+const APP_BUILD_VERSION = 'FM#579'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '👷 ہیلپ ڈیسک سے لگا پیکج اب ملازموں کے فون پر بھی خود پہنچتا ہے — ملازم کو کوڈ نہیں چاہیے';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -11118,7 +11118,7 @@ function _fmYMD(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padS
 async function fmPushShopLicense(){
   if(!_fmShopLicOn()) return;
   const st = AppState.settings;
-  if(!st.subscriptionExpiry || st.isOnFreeTrial || !st.lastActivationCode) return; // صرف اپنے پیڈ کوڈ والا فون (مالک) بناتا ہے
+  if(!st.subscriptionExpiry || st.isOnFreeTrial || st.licenseViaShop || !(st.lastActivationCode || st.fmIdExp)) return; // صرف مالک کا فون بناتا ہے — پرانے کوڈ والا یا FM079: ہیلپ ڈیسک (FM ID) سے پیکج والا
   try{
     const res = await authFirestoreFetch(`shopData/shopLicense?key=${FIREBASE_API_KEY}`, { cache: 'no-store' });
     if(res && res.ok){
@@ -11248,7 +11248,7 @@ async function fmPullShopLicense(){
     st.subscriptionExpiry = exp;
     st.subscriptionActivatedOn = (f.activatedOn && f.activatedOn.stringValue) || st.subscriptionActivatedOn || today;
     st.isOnFreeTrial = false; st.trialLockConfirmedOnline = true;
-    st.licenseViaShop = !st.lastActivationCode; // اپنا کوڈ نہیں تو یہ ملازم کا فون ہے
+    st.licenseViaShop = !st.lastActivationCode && !st.fmIdExp; // اپنا کوڈ / FM ID پیکج نہیں تو یہ ملازم کا فون ہے
     persistAllData();
     try{ if(typeof setupLoginScreen === 'function') setupLoginScreen(); }catch(e){}
     try{ if(typeof renderSubscriptionBanner === 'function') renderSubscriptionBanner(); }catch(e){}
@@ -13435,6 +13435,15 @@ function showSubscriptionGate(){
     : `This app is not yet activated.`;
   document.getElementById('subscriptionGateScreen').style.display = 'flex';
   setTimeout(() => { try{ retrySubscriptionRestore(); }catch(e){} }, 300);
+  /* FM#579 (مالک کا حکم — صدام کا ملازم «پرانی اسکرین پر کھڑا»): ملازم کا فون — کوڈ نہیں چاہیے، مالک کے فون کا پیکج خود آتا ہے؛ جب تک یہ صفحہ کھلا ہے ہر 45 سیکنڈ خود دیکھتا ہے */
+  try{ if(AppState.settings.licenseViaShop || !AppState.settings.lastActivationCode){ const s0 = document.getElementById('subGateStatus');
+    if(s0 && !document.getElementById('fmStaffGate579')){ const d = document.createElement('div'); d.id = 'fmStaffGate579'; d.dir = 'rtl';
+      d.style.cssText = 'margin:10px auto 4px;max-width:360px;padding:10px 12px;border-radius:14px;background:#ecfdf5;border:2px solid #10b981;color:#065f46;font-size:15px;line-height:1.9;text-align:center';
+      d.innerHTML = '👷 <b>ملازم کا فون؟</b> کوڈ کی ضرورت نہیں — دکان کا پیکج مالک کے فون سے خود آتا ہے۔<br>مالک ایک بار اپنے فون پر ایپ کھولیں (انٹرنیٹ چلا ہو) — یہ فون ایک منٹ میں خود کھل جائے گا۔';
+      s0.parentNode.insertBefore(d, s0.nextSibling); } } }catch(e){}
+  if(!window.__fmGateRetry579) window.__fmGateRetry579 = setInterval(() => { try{ const g = document.getElementById('subscriptionGateScreen');
+    if(!g || g.style.display === 'none' || g.style.display === ''){ clearInterval(window.__fmGateRetry579); window.__fmGateRetry579 = 0; return; }
+    if(navigator.onLine !== false) restoreSubscriptionFromCloud().then(ok => { if(ok) setTimeout(() => { try{ location.reload(); }catch(e){} }, 1200); }).catch(() => {}); }catch(e){} }, 45000);
   // ---------- 🧹 صدام کی ہدایت (FM3SEPTH10): Package Plans (قیمتوں کی فہرست/خود سے ادائیگی) کا پاپ اپ خودکار
   // نہیں کھلے گا — چونکہ اصل طریقہ کار یہ ہے کہ صدام خود Developer Panel سے کوڈ بنا کر کسٹمر کو دیتے ہیں،
   // کسٹمر کو صرف یہی ایک سادہ کوڈ کا خانہ نظر آنا چاہیے (نیچے), الگ سے قیمتوں کا پاپ اپ الجھن پیدا کرتا تھا ---------- -->
@@ -58038,6 +58047,7 @@ window.openHelpDesk = openHelpDesk;
           let days = 0; try{ days = daysLeftInSubscription(); }catch(e){}
           celebrate(s.subscriptionExpiry, days, !!r.life, { f: Number(String(r.fullAmt || '').replace(/[^0-9]/g, '')) || 0, p: Number(String(r.paidAmt || '').replace(/[^0-9]/g, '')) || 0 });   /* FM0312TH569: رعایت ہو تو مبارکباد میں */
           m.e0 = -1; save(m); reg(true);   /* ہیلپ ڈیسک میں نئی تاریخ فوراً */
+          try{ fmPushShopLicense(); }catch(e){}   /* FM#579 (مالک کا حکم — صدام کا ملازم): نیا پیکج فوراً دکان کے آئینے میں، ملازموں کے فون خود کھلیں */
           if(gateOn) setTimeout(() => { try{ location.reload(); }catch(e){} }, 6000);
         }
       } else if(r && r.ok === false && r.reason === 'revoked' && s.fmIdKey){   /* ہیلپ ڈیسک سے معطل — صرف وہی دن واپس جو FM ID سے لگے تھے؛ پرانا کوڈ والا پیکج ویسا */
@@ -58046,6 +58056,7 @@ window.openHelpDesk = openHelpDesk;
         try{ persistAllData(); setupLoginScreen(); renderSubscriptionBanner(); }catch(e){}
       }
     }catch(e){}
+    try{ if(s.fmIdExp) fmPushShopLicense(); }catch(e){}   /* FM#579: پہلے سے لگا FM ID پیکج بھی آئینے میں (کل والا پیکج) */
     busy = false; paint();
   }
   /* 📩 FM0212WE567 (مالک کا حکم — سبزی منڈی SM2411TU317 جیسا): «📦 پیکج منگوائیں» — پیکج (صرف مالک / +1 / +2 / +3 ملازم) × مدت (1 / 3 / 6 مہینے، 1 سال) چنیں →
