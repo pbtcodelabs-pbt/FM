@@ -27,6 +27,168 @@ function __appHostKind(h, p){
   }catch(e){}
 })();
 </script>
+<script id="fmMove586">
+/* 📲 FM#586 (مالک کا حکم، 6 دسمبر 2026 — «پرانی ایپ (کروم) سے نئی APK میں سارا ریکارڈ، صدام / ملازموں کو کوئی پریشانی نہیں»):
+   سبزی منڈی / MCS والا آزمودہ پل (#smHome330) — دونوں ایپس ایک ہی پتہ (fm-saddam-mandi.web.app) مگر الگ الماری (کروم بمقابلہ APK ویب ویو):
+   پرانی ایپ: «📲 نئی ایپ میں ریکارڈ بھیجیں» → اس فون کی ساری localStorage + فروٹ منڈی کی IndexedDB الماریاں → gzip + AES-GCM (چابی صرف کوڈ سے — سرور نہیں پڑھ سکتا)
+     → AIO worker /xfer (24 گھنٹے، لگتے ہی مٹ) → 8 حروف کا کوڈ۔
+   نئی APK: «📥 پرانی ایپ کا ریکارڈ لائیں» → کوڈ → ایپ چلنے سے پہلے (window.stop) سب لگا کر گنتی ملاتا ہے → ok → ایپ بالکل پرانی جیسی (لاگ اِن، ملازم، PIN، بل سب)۔
+   پرانا ڈیٹا کبھی نہیں مٹتا۔ ⚠️ یہ اسکرپٹ جان بوجھ کر بڑی الماری سے پہلے — خام چیزیں پڑھتا / لکھتا ہے۔ */
+(function(){
+  'use strict';
+  var API = 'https://aio-pos-verify.pbtcodelabs.workers.dev/xfer', CHUNK = 1200000;
+  var DBS = ['fmBigStore_v1', 'fmPos_images_v1', 'fmSafeVaultDB', 'fmAuthKeep', 'fmAutoBackup_v1'], OPT = ['fmAutoBackup_v1'];
+  var AL = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  var SP = Storage.prototype, LS; try{ LS = window.localStorage; }catch(e){ return; }
+  if(!LS || window.__APP_WRONG_REPO) return;
+  var g = SP.getItem, st = SP.setItem, rm = SP.removeItem, k0 = SP.key, lenD = Object.getOwnPropertyDescriptor(SP, 'length');
+  function rawKeys(){ var o = [], n = lenD.get.call(LS); for(var i = 0; i < n; i++){ var k = k0.call(LS, i); if(k) o.push(k); } return o; }
+  var isApk = /; wv\)/.test(navigator.userAgent || '') || !!(window.PBTAppNative || window.PBTApp);
+  window.fmIsApk586 = isApk;
+  function ov(t, p, html){
+    var o = document.getElementById('fmmv586');
+    if(!o){ o = document.createElement('div'); o.id = 'fmmv586';
+      o.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(15,23,42,.88);display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl;font-family:Tahoma,Arial,sans-serif';
+      o.innerHTML = '<div style="background:#fff;border-radius:18px;max-width:390px;width:100%;padding:18px;text-align:center;color:#0f172a;border-top:6px solid #16a34a;max-height:94vh;overflow:auto"><div style="font-size:40px">📲</div><b id="fmmv586t" style="display:block;font-size:17px;line-height:1.9;margin:6px 0"></b><div id="fmmv586b" style="height:9px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin:10px 0"><i id="fmmv586p" style="display:block;height:100%;width:0;background:#16a34a;transition:width .3s"></i></div><div id="fmmv586h"></div></div>';
+      (document.body || document.documentElement).appendChild(o); }
+    document.getElementById('fmmv586t').textContent = t;
+    var bar = document.getElementById('fmmv586b'); if(p == null) bar.style.display = 'none'; else { bar.style.display = 'block'; document.getElementById('fmmv586p').style.width = Math.round(p) + '%'; }
+    document.getElementById('fmmv586h').innerHTML = html || '';
+    return o;
+  }
+  function closeOv(){ var o = document.getElementById('fmmv586'); if(o) o.remove(); }
+  window.fmMoveClose586 = closeOv;
+  function post(b){ return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(b) }).then(function(r){ return r.json(); }); }
+  function idbOpen(name){ return new Promise(function(res){ try{ var r = indexedDB.open(name); r.onsuccess = function(){ res(r.result); }; r.onerror = function(){ res(null); }; r.onupgradeneeded = function(){ try{ r.transaction.abort(); }catch(x){} }; }catch(e){ res(null); } }); }
+  function b64(u8){ var s = '', i; for(i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768)); return btoa(s); }
+  function unb64(s){ var b = atob(s), u = new Uint8Array(b.length); for(var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function blobToUrl(bl){ return new Promise(function(res){ var fr = new FileReader(); fr.onload = function(){ res(fr.result); }; fr.onerror = function(){ res(''); }; fr.readAsDataURL(bl); }); }
+  async function enc(v){ if(v instanceof Blob) return { __b: await blobToUrl(v) }; return v; }
+  function dec(v){ if(v && typeof v === 'object' && typeof v.__b === 'string'){ try{ var p = v.__b.split(','), m = /data:([^;]*)/.exec(p[0]); return new Blob([unb64(p[1])], { type: m ? m[1] : '' }); }catch(e){ return null; } } return v; }
+  async function dumpDb(name){
+    var db = await idbOpen(name); if(!db) return null;
+    var out = { v: db.version, stores: {} };
+    for(var sn of Array.from(db.objectStoreNames)){
+      var rows = await new Promise(function(res){ var R = []; try{ var s = db.transaction(sn, 'readonly').objectStore(sn), meta = { kp: s.keyPath, ai: s.autoIncrement, ix: Array.from(s.indexNames).map(function(n){ var x = s.index(n); return [n, x.keyPath, x.unique, x.multiEntry]; }) };
+        var c = s.openCursor(); c.onsuccess = function(){ var cu = c.result; if(cu){ R.push([cu.primaryKey, cu.value]); cu.continue(); } else res({ meta: meta, R: R }); }; c.onerror = function(){ res({ meta: meta, R: R }); }; }catch(e){ res({ meta: {}, R: R }); } });
+      for(var r of rows.R) r[1] = await enc(r[1]);
+      out.stores[sn] = rows;
+    }
+    db.close(); return out;
+  }
+  function counts(X){ var c = { ls: Object.keys(X.ls).length, db: {} }; Object.keys(X.db).forEach(function(d){ var x = X.db[d]; if(!x) return; Object.keys(x.stores).forEach(function(s){ c.db[d + '/' + s] = x.stores[s].R.length; }); }); return c; }
+  async function collect(skipOpt){
+    try{ if(window.__fmStoreReady) await window.__fmStoreReady; if(window.__bigStore && window.__bigStore.flush) await window.__bigStore.flush(); }catch(e){}
+    try{ if(typeof persistAllData === 'function') persistAllData(); }catch(e){}
+    await new Promise(function(r){ setTimeout(r, 600); });
+    var X = { app: 'FM', at: Date.now(), ls: {}, db: {} };
+    rawKeys().forEach(function(k){ if(!/^fmMv/.test(k)) X.ls[k] = g.call(LS, k); });
+    for(var d of DBS){ if(skipOpt && OPT.indexOf(d) >= 0) continue; X.db[d] = await dumpDb(d); }
+    X.count = counts(X); return X;
+  }
+  async function gz(u8, inflate){ var cs = inflate ? new DecompressionStream('gzip') : new CompressionStream('gzip'); return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(cs)).arrayBuffer()); }
+  async function sha(t){ return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))); }
+  async function idOf(code){ return Array.from(await sha('FMMV586|' + code)).slice(0, 16).map(function(x){ return ('0' + x.toString(16)).slice(-2); }).join(''); }
+  async function keyOf(code, use){ return crypto.subtle.importKey('raw', await sha('FMMK586|' + code), { name: 'AES-GCM' }, false, [use]); }
+  const normCode = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+  /* ===== پرانی ایپ: بھیجنا ===== */
+  async function moveOut(){
+    try{
+      ov('آپ کا سارا ریکارڈ تیار ہو رہا ہے…', 5);
+      var X = await collect(false), z = await gz(new TextEncoder().encode(JSON.stringify(X)));
+      if(z.length * 1.37 > 100 * CHUNK){ X = await collect(true); z = await gz(new TextEncoder().encode(JSON.stringify(X))); }
+      var code = ''; var rnd = crypto.getRandomValues(new Uint8Array(8)); for(var i = 0; i < 8; i++) code += AL[rnd[i] % AL.length];
+      var id = await idOf(code), key = await keyOf(code, 'encrypt'), iv = crypto.getRandomValues(new Uint8Array(12));
+      var ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, z));
+      var all = new Uint8Array(12 + ct.length); all.set(iv); all.set(ct, 12);
+      var s = b64(all), n = Math.ceil(s.length / CHUNK);
+      if(n > 100) throw new Error('too big');
+      for(var j = 0; j < n; j++){ ov('ریکارڈ بھیج رہے ہیں… (' + (j + 1) + '/' + n + ')', 10 + 85 * (j + 1) / n);
+        var r = await post({ act: 'put', id: id, part: j, n: n, app: 'FM', data: s.slice(j * CHUNK, (j + 1) * CHUNK) }); if(!r.ok) throw new Error(r.reason || 'put'); }
+      st.call(LS, 'fmMvOut', JSON.stringify({ code: code, id: id, at: Date.now(), count: X.count }));
+      showCode(code);
+    }catch(e){ ov('⚠️ ریکارڈ نہیں بھیجا جا سکا — انٹرنیٹ چیک کریں۔ کچھ نہیں بدلا، آپ کا ڈیٹا یہیں محفوظ ہے۔', null, '<button type="button" onclick="fmMoveClose586()" style="margin-top:8px;width:100%;padding:11px;border:0;border-radius:12px;background:#e2e8f0;font-size:16px;font-weight:800">✖ بند کریں</button>'); }
+  }
+  function showCode(code){
+    var c = code.slice(0, 4) + '-' + code.slice(4);
+    ov('✅ ریکارڈ تیار ہے — اب نئی ایپ کھولیں', null,
+      '<div dir="ltr" style="font:900 34px/1.4 Arial Black,Arial,sans-serif;letter-spacing:3px;color:#14532d;background:#f0fdf4;border:2px dashed #16a34a;border-radius:14px;padding:6px;margin:6px 0">' + c + '</div>'
+      + '<div style="font-size:15px;line-height:2;text-align:right;background:#f8fafc;border-radius:12px;padding:8px 10px">1️⃣ نئی ایپ (APK) کھولیں<br>2️⃣ «📥 پرانی ایپ کا ریکارڈ لائیں» دبائیں<br>3️⃣ یہ کوڈ لکھیں — سارا ریکارڈ، لاگ اِن اور ملازم خود آ جائیں گے<br><small style="color:#64748b">⏳ کوڈ 24 گھنٹے چلے گا۔ آپ کا ریکارڈ اس پرانی ایپ میں بھی ویسا ہی رہے گا۔</small></div>'
+      + '<button type="button" onclick="fmMoveClose586()" style="margin-top:10px;width:100%;padding:11px;border:0;border-radius:12px;background:#e2e8f0;font-size:16px;font-weight:800">✖ بند کریں</button>');
+  }
+  window.fmMoveOut586 = function(){ if(!confirm('📲 اس فون کا سارا ریکارڈ نئی ایپ (APK) کے لیے بھیجیں؟\n\nکچھ نہیں مٹے گا — ریکارڈ اس پرانی ایپ میں بھی رہے گا۔')) return; moveOut(); };
+
+  /* ===== نئی APK: لانا، لگانا، گنتی ملانا (ایپ چلنے سے پہلے) ===== */
+  async function putDb(name, x){
+    if(!x) return;
+    var db = await new Promise(function(res){ var r = indexedDB.open(name, x.v || 1); r.onupgradeneeded = function(){ var d = r.result; Object.keys(x.stores).forEach(function(sn){ if(d.objectStoreNames.contains(sn)) return; var m = x.stores[sn].meta || {}, o = {}; if(m.kp != null) o.keyPath = m.kp; if(m.ai) o.autoIncrement = true; var s = d.createObjectStore(sn, o); (m.ix || []).forEach(function(q){ try{ s.createIndex(q[0], q[1], { unique: !!q[2], multiEntry: !!q[3] }); }catch(e){} }); }); }; r.onsuccess = function(){ res(r.result); }; r.onerror = function(){ res(null); }; });
+    if(!db) throw new Error('idb ' + name);
+    for(var sn of Object.keys(x.stores)){
+      if(!db.objectStoreNames.contains(sn)) continue;
+      var rows = x.stores[sn].R, kp = (x.stores[sn].meta || {}).kp;
+      await new Promise(function(res, rej){ var t = db.transaction(sn, 'readwrite'), s = t.objectStore(sn); rows.forEach(function(r){ var v = dec(r[1]); if(kp != null) s.put(v); else s.put(v, r[0]); }); t.oncomplete = res; t.onerror = function(){ rej(t.error); }; });
+    }
+    db.close();
+  }
+  async function moveIn(code){
+    var id = await idOf(code);
+    var r0 = await post({ act: 'get', id: id, part: 0 }); if(!r0.ok) throw new Error(r0.reason || 'get');
+    var parts = [r0.data]; for(var i = 1; i < r0.n; i++){ ov('ریکارڈ آ رہا ہے… (' + (i + 1) + '/' + r0.n + ')', 10 + 60 * (i + 1) / r0.n); var r = await post({ act: 'get', id: id, part: i }); if(!r.ok) throw new Error(r.reason || 'get'); parts.push(r.data); }
+    var all = unb64(parts.join('')), key = await keyOf(code, 'decrypt');
+    var z = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.subarray(0, 12) }, key, all.subarray(12)));
+    var X = JSON.parse(new TextDecoder().decode(await gz(z, true)));
+    if(X.app !== 'FM') throw new Error('app');
+    ov('ریکارڈ لگ رہا ہے…', 80);
+    for(var d of Object.keys(X.db)) await putDb(d, X.db[d]);   /* پہلے الماری، پھر چھوٹا خانہ (نشان) */
+    Object.keys(X.ls).forEach(function(k2){ st.call(LS, k2, X.ls[k2]); });
+    var miss = [];
+    Object.keys(X.ls).forEach(function(k2){ if(g.call(LS, k2) !== X.ls[k2]) miss.push('ls:' + k2); });
+    for(var d2 of Object.keys(X.db)){ var x = X.db[d2]; if(!x) continue; var got = await dumpDb(d2); Object.keys(x.stores).forEach(function(sn){ var have = got && got.stores[sn] ? got.stores[sn].R.length : 0; if(have < x.stores[sn].R.length) miss.push(d2 + '/' + sn + ' ' + have + '<' + x.stores[sn].R.length); }); }
+    if(miss.length){ await post({ act: 'fail', id: id, info: miss.join(', ').slice(0, 290) }); throw new Error('count ' + miss[0]); }
+    await post({ act: 'ok', id: id, info: JSON.stringify(X.count).slice(0, 250) });
+    st.call(LS, 'fmMvIn', JSON.stringify({ at: Date.now(), count: X.count }));
+    return X.count;
+  }
+  window.fmMoveIn586 = function(){
+    var c = normCode(prompt('📥 پرانی ایپ میں جو 8 حروف کا کوڈ آیا تھا وہ لکھیں (مثلاً ABCD-2345):') || '');
+    if(!c) return; if(c.length !== 8){ alert('کوڈ 8 حروف کا ہوتا ہے — دوبارہ دیکھ کر لکھیں'); return; }
+    try{ sessionStorage.setItem('fmMvCode', c); }catch(e){}
+    location.replace(location.pathname + '?fmmv=1');
+  };
+  /* کوڈ لکھا گیا ہو تو ایپ چلنے سے پہلے ریکارڈ لگائیں */
+  var pendCode = ''; try{ pendCode = sessionStorage.getItem('fmMvCode') || ''; }catch(e){}
+  if(isApk && pendCode && /[?&]fmmv=1\b/.test(location.search)){
+    try{ sessionStorage.removeItem('fmMvCode'); }catch(e){}
+    try{ window.stop(); }catch(e){}
+    var start = function(){ ov('پرانی ایپ کا ریکارڈ لا رہے ہیں…', 8);
+      moveIn(pendCode).then(function(c){ var b = c && c.db ? (c.db['fmBigStore_v1/kv'] || 0) : 0; ov('✅ سارا ریکارڈ محفوظ طریقے سے آ گیا — ایپ کھل رہی ہے…', 100); setTimeout(function(){ location.replace(location.pathname); }, 1600); })
+        .catch(function(e){ var m = String(e && e.message || e); ov(/gone|get/.test(m) ? '⚠️ یہ کوڈ نہیں ملا یا 24 گھنٹے پرانا ہو گیا — پرانی ایپ میں دوبارہ «نئی ایپ میں ریکارڈ بھیجیں» دبائیں۔' : '⚠️ ریکارڈ پورا نہیں لگ سکا — پرانی ایپ میں آپ کا ریکارڈ محفوظ ہے، دوبارہ کوشش کریں۔ (' + m.slice(0, 60) + ')', null, '<button type="button" onclick="location.replace(location.pathname)" style="margin-top:8px;width:100%;padding:11px;border:0;border-radius:12px;background:#e2e8f0;font-size:16px;font-weight:800">واپس</button>'); });
+    };
+    start();   /* window.stop کے بعد DOMContentLoaded نہیں آتا — فوراً (پردہ documentElement پر) */
+    return;
+  }
+
+  /* ===== بٹن: پرانی ایپ میں «بھیجیں»، نئی APK میں «لائیں» ===== */
+  function btn(id, txt, fn, dark){ var b = document.createElement('button'); b.type = 'button'; b.id = id; b.textContent = txt; b.onclick = fn;
+    b.style.cssText = 'display:block;width:100%;margin:10px 0 0;padding:11px;border-radius:12px;font-size:16px;font-weight:800;cursor:pointer;font-family:inherit;' + (dark ? 'border:2px solid #fbbf24;background:transparent;color:#fde68a;' : 'border:2px solid #16a34a;background:#f0fdf4;color:#14532d;'); return b; }
+  function paint(){
+    try{
+      if(isApk){
+        if(g.call(LS, 'fmMvIn')) return;
+        var og = document.getElementById('ownerGate');
+        if(og && !document.getElementById('fmMvInOG')){ var bt = document.getElementById('ownerGateBtn'); if(bt) bt.after(btn('fmMvInOG', '📥 پرانی ایپ کا ریکارڈ لائیں (کوڈ)', window.fmMoveIn586, true)); }
+        var lb = document.getElementById('loginLicenseInfoBox');
+        if(lb && !document.getElementById('fmMvInLg')) lb.after(btn('fmMvInLg', '📥 پرانی ایپ کا ریکارڈ لائیں (کوڈ)', window.fmMoveIn586));
+      } else {
+        var lb2 = document.getElementById('loginLicenseInfoBox');
+        if(lb2 && !document.getElementById('fmMvOutLg')) lb2.after(btn('fmMvOutLg', '📲 نئی ایپ (APK) میں ریکارڈ بھیجیں', window.fmMoveOut586));
+      }
+    }catch(e){}
+  }
+  setInterval(paint, 1500);
+})();
+</script>
 <script>
 /* 🚪 FM2611TH551 (مالک کا حکم): یہ فون دکان سے الگ ہو چکا ہو (fmDetached) تو دکان کے سرور (فائربیس / ورکر) سے کچھ نہ آئے، نہ جائے —
    دوبارہ جوڑنا صرف مالک (ایڈمن) کے PIN سے (نیچے fmDetach بلاک) */
@@ -10443,8 +10605,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#585'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🧑‍💼 سبزی منڈی جیسا ملازم جوڑنے کا نظام: ملازم «دکان سے جڑیں» سے کوڈ، مالک ملازمین میں کوڈ لکھے، ملازم کا فون خود جڑے اور پیکج مالک کے پیکج سے';
+const APP_BUILD_VERSION = 'FM#586'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '📲 پرانی ایپ سے نئی APK میں سارا ریکارڈ ایک کوڈ سے (لاگ اِن، ملازم، بل سب)';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
