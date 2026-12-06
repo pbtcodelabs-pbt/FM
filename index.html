@@ -8028,7 +8028,7 @@ function __appHostKind(h, p){
         <button class="testPrintBtn" style="margin-top:6px; margin-bottom:8px; background:#eef2ff; color:var(--primary-dark);" onclick="addSubscriptionPlan()">➕ Add Plan</button>
       </div>
 
-      <!-- FM1411SA528: کوڈ بنانے والا حصہ چھپا دیا (فنکشن موجود ہیں) --><div style="display:none;">
+      <!-- FM1411SA528: کوڈ بنانے والا حصہ چھپا دیا تھا — FM#581 (مالک کا حکم، 6 دسمبر): ملازم کا فون کھولنے کے لیے دوبارہ نظر آتا ہے --><div id="fmGiftGen581">
       <!-- ---------- 🎁 صدام کی ہدایت (FM3SEPTH10): فری ایڈمن گفٹ کوڈ جنریٹر — کسی کو مفت/رعایتی سبسکرپشن دینی ہو تو یہیں سے کوڈ بنائیں ---------- -->
       <div class="settingsSubLabel" style="margin-top:18px; padding-top:14px; border-top:1px solid #eef2f7; color:#15803d;">🎁 Generate Gift / Activation Code</div>
       <div class="settingsHint" style="margin-top:0; margin-bottom:6px;">دورانیہ منتخب کریں — کوڈ بن کر نیچے نظر آئے گا، اسی وقت WhatsApp پر شیئر کر سکتے ہیں۔ خالی چھوڑیں تو کوئی بھی ڈیوائس اسے ایک بار استعمال کر سکے گی۔</div>
@@ -10443,8 +10443,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#580'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '👷 پیکج ختم والے صفحے پر ورژن اور ملازم کی اردو ہدایت ہر فون پر';
+const APP_BUILD_VERSION = 'FM#581'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🎁 ڈویلپر پینل میں 6 ہندسوں کا کوڈ بنانے والا حصہ دوبارہ (ملازم کا فون کھولنے کے لیے)';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -50628,6 +50628,8 @@ async function generateGiftCode(){
   fields.paidAmount = { integerValue: String(_pay.paid) }; fields.dueAmount = { integerValue: String(_pay.due || 0) }; fields.monthlyRate = { integerValue: String(_pay.rate || 0) }; fields.paidOn = { integerValue: String(Date.now()) };
   const _mobVal = ((document.getElementById('giftCodeMobileInput') || {}).value || '').trim(); if(_mobVal) fields.customerMobile = { stringValue: _mobVal }; // 📱 ہیلپ ڈیسک #92
 
+  /* FM#581: کوڈ لکھنے کے لیے ڈویلپر شناخت ضروری — نہ ہو تو پاس ورڈ مانگ کر (پاس ورڈ کہیں محفوظ نہیں) */
+  if(!fbDevSignedIn()){ const _pw = prompt('🔐 کوڈ بنانے کے لیے ڈویلپر پاس ورڈ لکھیں'); if(!_pw) return; if(!(await fbDevSignIn(_pw))){ alert('❌ پاس ورڈ غلط ہے یا انٹرنیٹ نہیں — کوڈ نہیں بنا'); return; } }
   try{
     // ---------- 🐞 FM10SEPTH0844AM فکس: یہاں بھی Auth Token شامل کیا (وجہ اوپر activateSubscription میں دیکھیں) ---------- -->
     const res = await devFirestoreFetch(`licenses/${encodeURIComponent(code)}?key=${FIREBASE_API_KEY}`, {
