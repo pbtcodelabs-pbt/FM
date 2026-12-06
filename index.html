@@ -10605,8 +10605,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#587'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '💰 ریکوری لسٹ: «کل کی خریداری» کے ڈبے میں اب وصولی اسی مال کی دکھتی ہے جو اس مال کی ادا ہوئی (کل کا مال سب سے پہلے) — کم وصولی لال ڈبے کے مطابق';
+const APP_BUILD_VERSION = 'FM#588'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '☁️ ہوم پر گوگل ڈرائیو کا گول «بیک اپ» بٹن (آج بیک اپ ہوا تو ✓) — دبائیں تو بیک اپ / ریسٹور، بیک اپ کے بعد فائل ✓ اور بل / گاہک / وصولیوں کی گنتی؛ کئی دن بیک اپ نہ ہو تو دن میں ایک بار ہلکی یاد دہانی';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -58866,6 +58866,109 @@ function chEditAll(variantId, chalanNo){
   }catch(e){}
 
   setInterval(() => { paintJoin(); ownerBox(); }, 1200);
+})();
+</script>
+<!-- FM#588 (مالک کا حکم، ہیلپ ڈیسک #583 — مدرسہ MD#224 جیسا): اوپر کی پٹی میں لاگ آؤٹ کے ساتھ گول گوگل ڈرائیو بٹن + ✓ / ! ٹکی + «بیک اپ»؛
+     چھوٹی شیٹ: آخری بیک اپ، «بیک اپ کریں» / «ریسٹور» (پرانے backupToGoogleDrive / restoreFromGoogleDrive ویسے — APK میں فائل والا راستہ)،
+     کامیاب بیک اپ کے بعد فولڈر + فائل ✓ + گنتی (بل، گاہک، وصولیاں) 9 سیکنڈ؛ 2+ دن بیک اپ نہ ہو اور کام ہوا ہو تو دن میں ایک بار ہلکی یاد دہانی (5+ دن سرخ) -->
+<style id="fmBk588css">
+#fmBk588{position:relative;width:34px!important;height:34px!important;min-width:0!important;border-radius:50%!important;border:2px solid #e6c35c!important;background:#fff!important;box-shadow:0 2px 6px rgba(0,0,0,.25)!important;display:inline-flex!important;flex-direction:column;align-items:center;justify-content:center;padding:0!important;cursor:pointer;flex:none!important;overflow:visible!important}
+#fmBk588 .dl{width:19px;height:17px}
+#fmBk588 .lb{position:absolute;top:calc(100% - 2px);left:50%;transform:translateX(-50%);white-space:nowrap;font:400 10px/1.4 'JameelNooriNastaleeqKasheeda','Noto Nastaliq Urdu',serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);pointer-events:none}
+#fmBk588 .bd{position:absolute;top:-3px;right:-3px;width:15px;height:15px;border-radius:50%;font:900 10px/15px Arial;color:#fff;text-align:center;border:1.5px solid #fff}
+#fmBk588 .bd.ok{background:#188038}#fmBk588 .bd.no{background:#d93025}
+#fmBk588s{position:fixed;inset:0;z-index:2147483000;background:rgba(32,33,36,.55);display:none;align-items:flex-end;justify-content:center}
+#fmBk588s.on{display:flex}
+#fmBk588s .sh{width:calc(100% - 24px);max-width:380px;max-height:70vh;overflow:auto;background:#fff;border-radius:16px;margin-bottom:14px;padding:9px 11px 11px;box-sizing:border-box;font-family:Arial,sans-serif;color:#202124}
+#fmBk588s .hd{display:flex;align-items:center;gap:10px;direction:ltr}#fmBk588s .hd .dl{width:24px;height:21px}
+#fmBk588s .hd b{flex:1;font:700 14.5px Arial,sans-serif}#fmBk588s .x{border:0;background:#f1f3f4;border-radius:50%;width:26px;height:26px;font-size:13px;cursor:pointer}
+#fmBk588s .lt{direction:rtl;font:400 13px 'Noto Nastaliq Urdu',serif;line-height:1.9;background:#f8f9fa;border-radius:10px;padding:3px 8px;margin-top:6px;text-align:right}
+#fmBk588s .n{font:700 12px Arial,sans-serif;direction:ltr;unicode-bidi:isolate}
+#fmBk588s .bts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:7px}
+#fmBk588s .bt{border:0;border-radius:20px;padding:6px;font:400 15px 'JameelNooriNastaleeqKasheeda','Noto Nastaliq Urdu',serif;line-height:1.6;cursor:pointer}
+#fmBk588s .bt.b{background:#1a73e8;color:#fff}#fmBk588s .bt.r{background:#e8f0fe;color:#1967d2}
+#fmBk588s .rs{margin-top:8px;border:1px solid #dadce0;border-radius:12px;overflow:hidden}
+#fmBk588s .rw{display:flex;align-items:center;gap:8px;padding:6px 8px;direction:ltr;border-top:1px solid #f1f3f4}#fmBk588s .rw:first-child{border-top:0}
+#fmBk588s .rw .nm{flex:1;min-width:0;font:600 12.5px Arial,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#fmBk588s .rw small{display:block;font:400 11.5px Arial;color:#5f6368}
+#fmBk588s .tk{width:22px;height:22px;border-radius:50%;background:#188038;color:#fff;display:flex;align-items:center;justify-content:center;font:900 13px Arial;flex:none}
+#fmBk588s .ok3{direction:rtl;text-align:center;margin-top:6px;color:#188038;font:400 15px 'JameelNooriNastaleeqKasheeda','Noto Nastaliq Urdu',serif;line-height:1.7}
+#fmBk588s .st3{direction:rtl;text-align:center;font:400 13px 'Noto Nastaliq Urdu',serif;line-height:1.9;background:#e6f4ea;border-radius:10px;padding:2px 8px;margin-top:4px}
+#fmBk588s .ap{direction:rtl;font:400 12.5px 'Noto Nastaliq Urdu',serif;color:#b45309;background:#fffbeb;border-radius:10px;padding:3px 8px;margin-top:6px;line-height:1.8}
+#fmBk588r{position:fixed;left:10px;right:10px;bottom:76px;z-index:2147482000;display:none;align-items:center;gap:8px;direction:rtl;border-radius:14px;padding:6px 10px;font:400 14px 'Noto Nastaliq Urdu',serif;line-height:1.8;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#fmBk588r.on{display:flex}#fmBk588r.y{background:#fef9c3;color:#713f12;border:1.5px solid #facc15}#fmBk588r.r{background:#fee2e2;color:#7f1d1d;border:1.5px solid #ef4444}
+#fmBk588r span{flex:1}#fmBk588r button{border:0;border-radius:14px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}#fmBk588r .go{background:#1a73e8;color:#fff}#fmBk588r .lt8{background:rgba(0,0,0,.08)}
+</style>
+<script type="text/fm-boot" id="fmBk588">
+(function(){
+  'use strict';
+  var DL = '<svg class="dl" viewBox="0 0 87.3 78" xmlns="http://www.w3.org/2000/svg"><path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/><path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44a9.06 9.06 0 0 0 -1.2 4.5h27.5z" fill="#00ac47"/><path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z" fill="#ea4335"/><path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/><path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/><path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 28h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/></svg>';
+  var FOLD = '<svg class="ic" width="24" height="20" viewBox="0 0 24 20"><path d="M9.6 0H2.4A2.4 2.4 0 0 0 0 2.4v15.2A2.4 2.4 0 0 0 2.4 20h19.2a2.4 2.4 0 0 0 2.4-2.4V5a2.4 2.4 0 0 0-2.4-2.4H12z" fill="#5f6368"/></svg>';
+  var FILE = '<svg class="ic" width="20" height="24" viewBox="0 0 20 24"><path d="M12 0H2.4A2.4 2.4 0 0 0 0 2.4v19.2A2.4 2.4 0 0 0 2.4 24h15.2a2.4 2.4 0 0 0 2.4-2.4V8z" fill="#4285f4"/><path d="M12 0v8h8z" fill="#a1c2fa"/></svg>';
+  function $(i){ return document.getElementById(i); }
+  function E(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function S(){ try{ return AppState.settings || {}; }catch(e){ return {}; } }
+  function admin(){ try{ return AppState.currentRole === 'admin'; }catch(e){ return false; } }
+  function apk(){ try{ return typeof _fmIsApk === 'function' && _fmIsApk(); }catch(e){ return false; } }
+  function lastAt(){ var s = S(); return Math.max(Date.parse(s.lastGDriveBackupAt || '') || 0, Date.parse(s.lastBackupAt || '') || 0); }
+  function pad(n){ return (n < 10 ? '0' : '') + n; }
+  function when(t){ if(!t) return ''; var d = new Date(t); return pad(d.getDate()) + '-' + pad(d.getMonth() + 1) + '-' + d.getFullYear() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function today(t){ return t && new Date(t).toDateString() === new Date().toDateString(); }
+  function counts(){ var c = { inv: 0, cus: 0, pay: 0 }; try{ c.inv = (invoicesData || []).filter(function(x){ return x && !x.deleted; }).length; }catch(e){} try{ c.cus = (customersData || []).length; }catch(e){} try{ c.pay = (paymentsData || []).length; }catch(e){} return c; }
+  function statHTML(){ var c = counts(); return '<div class="st3">🧾 <span class="n">' + c.inv + '</span> بل · 👥 <span class="n">' + c.cus + '</span> گاہک · 💵 <span class="n">' + c.pay + '</span> وصولیاں</div>'; }
+  function btn(){
+    var lo = ['quickLogoutBtn', 'globalLogoutBtn'].map($).filter(function(x){ return x && x.getClientRects().length; })[0] || $('quickLogoutBtn'); if(!lo || !lo.parentNode) return;   /* اوپر کی پٹی میں لاگ آؤٹ کے ساتھ (مدرسہ MD#224 جیسا — لاگ آؤٹ کنارے پر، یہ دوسرے نمبر پر) */
+    var b = $('fmBk588');
+    if(!admin()){ if(b) b.style.display = 'none'; return; }
+    if(!b){ b = document.createElement('button'); b.type = 'button'; b.id = 'fmBk588'; b.setAttribute('aria-label', 'Google Drive Backup'); b.onclick = open; }
+    if(b.nextSibling !== lo) lo.parentNode.insertBefore(b, lo);
+    b.style.display = '';
+    var ok = today(lastAt()), h = DL + '<span class="lb">بیک اپ</span><span class="bd ' + (ok ? 'ok">✓' : 'no">!') + '</span>';
+    if(b.innerHTML !== h) b.innerHTML = h;
+  }
+  function el(){ var o = $('fmBk588s'); if(!o){ o = document.createElement('div'); o.id = 'fmBk588s'; document.body.appendChild(o);
+    o.addEventListener('click', function(e){ if(e.target === o) close(); var t = e.target.closest('[data-f588]'); if(!t) return; var a = t.dataset.f588;
+      if(a === 'x') close(); else if(a === 'bk') doBk(); else if(a === 'rs') doRs(); }); } return o; }
+  function close(){ var o = $('fmBk588s'); if(o) o.classList.remove('on'); }
+  function draw(res){
+    var s = S(), t = lastAt();
+    el().innerHTML = '<div class="sh"><div class="hd">' + DL + '<b>Google Drive Backup</b><button class="x" data-f588="x">✕</button></div>'
+      + '<div class="lt">' + (t ? 'آخری بیک اپ: <span class="n">' + when(t) + '</span>' + (s.lastBackupFileName ? '<br><span class="n">' + E(s.lastBackupFileName) + '</span>' : '') : 'ابھی کوئی بیک اپ نہیں') + '</div>'
+      + (apk() ? '<div class="ap">📱 اس ایپ (APK) میں گوگل سائن اِن نہیں چلتا — «بیک اپ کریں» فائل بنا کر واٹس ایپ / فائلز میں رکھے گا؛ ڈرائیو کے لیے ایپ Chrome میں کھولیں</div>' : '')
+      + '<div class="bts"><button class="bt b" data-f588="bk">☁️ بیک اپ کریں</button><button class="bt r" data-f588="rs">⬇️ ریسٹور</button></div>'
+      + (res || '') + '</div>';
+  }
+  function open(){ draw(''); el().classList.add('on'); }
+  var watch = 0;
+  function doBk(){
+    close(); var before = lastAt(), n = 0;
+    try{ if(apk()) _fmApkBackupFile(); else backupToGoogleDrive(false); }catch(e){}
+    clearInterval(watch);
+    watch = setInterval(function(){ n++;
+      if(lastAt() > before){ clearInterval(watch); var s = S();
+        draw('<div class="rs"><div class="rw">' + FOLD + '<div class="nm">' + E(apk() ? 'Phone / WhatsApp' : (typeof GDRIVE_BACKUP_FOLDER_NAME !== 'undefined' ? GDRIVE_BACKUP_FOLDER_NAME : 'Backup')) + '<small>' + (apk() ? 'File' : 'My Drive') + '</small></div></div>'
+          + '<div class="rw">' + FILE + '<div class="nm">' + E(s.lastBackupFileName || '') + '<small>' + when(lastAt()) + '</small></div><span class="tk">✓</span></div></div>'
+          + '<div class="ok3">✓ بیک اپ ہو گیا</div>' + statHTML());
+        el().classList.add('on'); btn(); setTimeout(close, 9000); }
+      else if(n > 180) clearInterval(watch); }, 1000);
+  }
+  function doRs(){ close(); try{ if(apk()) $('localRestoreFileInput').click(); else restoreFromGoogleDrive(); }catch(e){} }
+  /* یاد دہانی: آخری بیک اپ 2+ دن پرانا اور اس کے بعد کام ہوا ہو — دن میں زیادہ سے زیادہ ایک بار؛ 5+ دن سرخ */
+  function remind(){
+    try{
+      if(!admin() || $('fmBk588s') && $('fmBk588s').classList.contains('on')) return;
+      var t = lastAt(), w = typeof fmLatestWorkAt === 'function' ? fmLatestWorkAt() : 0;
+      if(!w || (t && w <= t)) return;
+      var age = t ? (Date.now() - t) / 864e5 : 99; if(age < 2) return;
+      var dk = new Date().toDateString(); if(localStorage.getItem('fmBk588r') === dk) return;
+      var r = $('fmBk588r'); if(!r){ r = document.createElement('div'); r.id = 'fmBk588r'; document.body.appendChild(r);
+        r.addEventListener('click', function(e){ var b = e.target.closest('button'); if(!b) return; try{ localStorage.setItem('fmBk588r', new Date().toDateString()); }catch(x){} r.classList.remove('on'); if(b.className === 'go') open(); }); }
+      r.className = (age >= 5 ? 'r' : 'y') + ' on';
+      r.innerHTML = '<span>' + (age >= 5 ? '⚠️ ' : '💾 ') + (t ? '<span class="n">' + Math.floor(age) + '</span> دن سے بیک اپ نہیں ہوا' : 'ابھی تک کوئی بیک اپ نہیں') + ' — ریکارڈ محفوظ کر لیں</span><button class="go">بیک اپ</button><button class="lt8">بعد میں</button>';
+    }catch(e){}
+  }
+  setInterval(btn, 1500); setTimeout(btn, 600);
+  setTimeout(remind, 30000); setInterval(remind, 30 * 60 * 1000);
+  window.fmBk588Open = open;
 })();
 </script>
 <script type="text/fm-boot">window.PBTLO_CFG = {logo:'icons/icon-192.png', name:'Fruit Mandi', wrap:[[window,'logout']], btns:'button[onclick="logout()"]'};</script>
