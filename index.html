@@ -10605,8 +10605,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#586'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '📲 پرانی ایپ سے نئی APK میں سارا ریکارڈ ایک کوڈ سے (لاگ اِن، ملازم، بل سب)';
+const APP_BUILD_VERSION = 'FM#587'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '💰 ریکوری لسٹ: «کل کی خریداری» کے ڈبے میں اب وصولی اسی مال کی دکھتی ہے جو اس مال کی ادا ہوئی (کل کا مال سب سے پہلے) — کم وصولی لال ڈبے کے مطابق';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -37052,43 +37052,43 @@ function rlRedBoxShort(c, D){
 }
 function rlHistRows(c){
   const entryD = rlEntryDate();
-  const gDay = {}, rDay = {};
+  const gDay = {}, rDay = {}, ownDay = {}, collDay = {}; /* FM#587 (#584): ownDay = بل کے ساتھ اسی دن دی رقم؛ collDay = وہ وصولی جو پچھلے مال کی ہے */
   const add = (o, d, v) => { if(!d) return; o[d] = (o[d] || 0) + (Number(v) || 0); };
   // 🛒 FM0311TU497 (ہیلپ ڈیسک #41، صدام): «خریداری» = اس دن کے بلوں کی پوری رقم (پہلے صرف ادھار والا حصہ — بل پر نقد دیا ہو تو 0 دکھتا)؛
   //   بل پر ادا رقم «وصولی» میں — اس لیے «کم وصولی» وہی رہتی ہے
   let _inv = invoicesData; try{ _inv = rlInvAll(); }catch(e){} /* FM2811SA557 (#444) */
-  _inv.forEach(inv => { if(inv && inv.customer_id === c.customer_id && inv.status !== 'voided'){ const g = Number(inv.grand_total) || 0; add(gDay, invDay(inv), g); add(rDay, invDay(inv), g - _drGoodsOrig(inv)); const _bc = Math.max(0, (Number(inv.paid_now) || 0) - (Number(inv.wallet_applied) || 0)); add(rDay, invDay(inv), Math.max(0, (Number(inv.cash_received_now) || 0) - _bc)); /* 🔴 #557: بل کے ساتھ پرانے بقایا میں دی نقد بھی وصولی — لال ڈبے والے حساب جیسا */ } });
-  (c.walletHistory || []).forEach(h => { if(!h) return; if(h.type === 'cash_given') add(gDay, h.date, h.amount); else if(h.type === 'receivable_collected' && !(h.via === 'wallet' && /^Auto-applied/.test(String(h.note || '')))) add(rDay, h.date, h.amount); else if(_isExtraCollectDeposit(h)) add(rDay, h.date, h.amount); /* 🔴 #557: والٹ سے خودکار کٹوتی دوبارہ نہ گنیں (بل پر ادا پہلے ہی گنا گیا)؛ زائد وصولی گنیں */ });
-  recoveryListData.forEach(e => { if(e.customer_id === c.customer_id && e.status === 'pending') add(rDay, recDay(e), e.amount); });
+  _inv.forEach(inv => { if(inv && inv.customer_id === c.customer_id && inv.status !== 'voided'){ const g = Number(inv.grand_total) || 0; add(gDay, invDay(inv), g); add(rDay, invDay(inv), g - _drGoodsOrig(inv)); add(ownDay, invDay(inv), g - _drGoodsOrig(inv)); const _bc = Math.max(0, (Number(inv.paid_now) || 0) - (Number(inv.wallet_applied) || 0)); add(rDay, invDay(inv), Math.max(0, (Number(inv.cash_received_now) || 0) - _bc)); add(collDay, invDay(inv), Math.max(0, (Number(inv.cash_received_now) || 0) - _bc)); /* 🔴 #557: بل کے ساتھ پرانے بقایا میں دی نقد بھی وصولی — لال ڈبے والے حساب جیسا */ } });
+  (c.walletHistory || []).forEach(h => { if(!h) return; if(h.type === 'cash_given') add(gDay, h.date, h.amount); else if(h.type === 'receivable_collected' && !(h.via === 'wallet' && /^Auto-applied/.test(String(h.note || '')))) { add(rDay, h.date, h.amount); add(collDay, h.date, h.amount); } else if(_isExtraCollectDeposit(h)){ add(rDay, h.date, h.amount); add(collDay, h.date, h.amount); } /* 🔴 #557: والٹ سے خودکار کٹوتی دوبارہ نہ گنیں (بل پر ادا پہلے ہی گنا گیا)؛ زائد وصولی گنیں */ });
+  recoveryListData.forEach(e => { if(e.customer_id === c.customer_id && e.status === 'pending') { add(rDay, recDay(e), e.amount); add(collDay, recDay(e), e.amount); } });
   const dt = new Date(entryD + 'T12:00:00'); dt.setDate(dt.getDate() - 1);
   const prev = localDateKey(dt);
   const ym = entryD.slice(0, 7);
   let zr = ''; try{ if(c.zeroResetAt) zr = localDateKey(new Date(c.zeroResetAt)); }catch(e){}
   const dates = new Set([prev]);
   Object.keys(gDay).concat(Object.keys(rDay)).forEach(d => { if(d < entryD && d.slice(0, 7) === ym) dates.add(d); });
+  /* 🔴 FM#587 (ہیلپ ڈیسک #584، صدام کا گاہک — بار بار کی شکایت): ہر دن کے ڈبے میں «وصولی» = اسی مال کی ادائیگی۔
+     اصول (لال ڈبے والا ہی): وصولی پچھلے مال کو پورا کرتی ہے — سب سے پہلے کل کا مال، پھر اس سے پہلے والا، پھر اس سے پہلے (نئے سے پرانے)؛ پچھلا سارا پورا ہو جائے تو بچی رقم اسی دن کے مال میں۔
+     پہلے: ہر دن کے ڈبے میں صرف اسی تاریخ پر درج وصولی آتی تھی (کل کا ڈبہ 16,500 دکھاتا جو اصل میں پرانے مال کی تھی) اور زائد رقم سب سے پرانی کم وصولی میں جاتی تھی۔
+     صرف دکھانے کا حساب — لال ڈبہ (custShortThrough)، کھاتہ، بل، رقم کچھ نہیں بدلا */
+  const allD = Object.keys(gDay).concat(Object.keys(rDay), Object.keys(collDay), Object.keys(ownDay)).filter((d, i2, a2) => a2.indexOf(d) === i2 && d <= entryD && !(zr && d < zr)).sort();
+  const left = {}, got = {}, src = {}; let usedT = 0, extraT = 0;
+  allD.forEach(d => { const g = Math.round(gDay[d] || 0), o = Math.round(ownDay[d] || 0); left[d] = g > 0 ? Math.max(0, g - o) : 0; got[d] = g > 0 ? o : 0; });
+  allD.forEach(cd => { let A = Math.round(collDay[cd] || 0); if(A <= 0) return;
+    const order = allD.filter(d => d < cd && left[d] > 0).reverse(); if(left[cd] > 0) order.push(cd);
+    for(let k = 0; k < order.length && A > 0; k++){ const d = order[k], t = Math.min(A, left[d]); left[d] -= t; got[d] += t; A -= t; (src[d] = src[d] || []).push({ d: cd, t }); if(cd === entryD && d !== cd) usedT += t; }
+    if(cd === entryD) extraT = A;
+  });
   const rows = Array.from(dates).sort().reverse().map(d => {
     const old = !!zr && d < zr; // زیرو کرنے سے پہلے کا پرانا کھاتہ نہ دکھائیں
-    const g = old ? 0 : Math.round(gDay[d] || 0), r = old ? 0 : Math.round(rDay[d] || 0);
-    return { d, g, r, s: g > 0 ? Math.max(0, g - r) : 0 };
+    const g = old ? 0 : Math.round(gDay[d] || 0);
+    const r = old ? 0 : (g > 0 ? Math.round(got[d] || 0) : Math.round(rDay[d] || 0));
+    return { d, g, r, s: g > 0 ? Math.max(0, g - r) : 0, src: (!old && g > 0) ? (src[d] || []) : [] };
   });
   // 🛒 FM1410WE388: آج (اندراج والے دن) کی خریداری بھی — پہلے صرف پچھلے دن نظر آتے تھے
   const tOld = !!zr && entryD < zr;
   const tg = tOld ? 0 : Math.round(gDay[entryD] || 0), tr = tOld ? 0 : Math.round(rDay[entryD] || 0);
   const today = { d: entryD, g: tg, r: tr, s: tg > 0 ? Math.max(0, tg - tr) : 0 };
-  /* FM2911SU558 (ہیلپ ڈیسک #471، صدام — مالک کی اجازت): بعد کی وصولی پچھلی کم وصولی میں منہا — پہلے ہر دن کا «کم وصولی» صرف اسی دن کی وصولی گنتا تھا
-     (کل 8,666 کا مال، آج 9,000 وصولی — کل کا لال ڈبہ پھر بھی 8,666)؛ اب جس دن خریداری سے زیادہ وصولی ہو وہ زائد رقم سب سے پرانی کم وصولی سے پوری کرتی ہے (آج تک)۔
-     صرف دکھانے کا ڈبہ — بل کا لال ڈبہ (custShortThrough) / کھاتے کا حساب نہیں بدلا */
-  try{
-    const all = Object.keys(gDay).concat(Object.keys(rDay)).filter((d, i, a) => a.indexOf(d) === i && d <= entryD && !(zr && d < zr)).sort();
-    const q = [], left = {}, cov = {}, used = {};
-    all.forEach(d => { const g = Math.round(gDay[d] || 0), r = Math.round(rDay[d] || 0);
-      if(g > 0 && g > r){ left[d] = g - r; q.push(d); }
-      let ex = r - (g > 0 ? g : 0); if(ex <= 0) return;
-      for(let k = 0; k < q.length && ex > 0; k++){ const od = q[k]; if(od >= d || !left[od]) continue; const t = Math.min(ex, left[od]); left[od] -= t; ex -= t; cov[od] = (cov[od] || 0) + t; used[d] = (used[d] || 0) + t; }
-    });
-    rows.forEach(x => { if(cov[x.d]){ x.s0 = x.s; x.cov = Math.min(cov[x.d], x.s); x.s = Math.max(0, x.s - x.cov); } });
-    if(used[entryD]){ today.used = used[entryD]; today.extra = Math.max(0, tr - (tg > 0 ? tg : 0) - used[entryD]); }
-  }catch(e){}
+  if(usedT){ today.used = usedT; today.extra = Math.max(0, extraT); }
   return { prev, rows, today };
 }
 function rlHistBodyHtml(c, sel, z, numF){
@@ -37112,9 +37112,9 @@ function rlHistBodyHtml(c, sel, z, numF){
       const t = new Date(r.createdAt); const tm = isNaN(t) ? '' : t.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
       return `<div style="display:flex; justify-content:space-between; gap:4px;"><span>وصولی ${i + 1}${tm ? ' — ' + tm : ''}: ${escRlHtml(recoverySplitLabel(r))}</span><b style="${numF} direction:ltr;">Rs. ${(Number(r.amount) || 0).toLocaleString()}</b></div>`; }).join('') + `</div>`; };
   /* FM2911SU558 (#471): بعد کی وصولی سے پوری ہوئی کم وصولی کی وضاحت */
-  const _covNote = row.cov ? `<div style="margin-top:3px; background:#f0fdf4; border:1px solid #86efac; border-radius:7px; padding:2px 6px; font-size:${z(10.5)}px; font-weight:800; color:#15803d; line-height:1.7;">✅ بعد کی وصولی سے <b style="${numF} direction:ltr;">Rs. ${row.cov.toLocaleString()}</b> پورے ہوئے (اصل کم وصولی <b style="${numF} direction:ltr;">Rs. ${(row.s0 || 0).toLocaleString()}</b>)</div>` : '';
+  const _covNote = (row.src && row.src.length) ? `<div style="margin-top:3px; background:#f0fdf4; border:1px dashed #86efac; border-radius:7px; padding:2px 5px; font-size:${z(10.5)}px; line-height:1.7;">` + row.src.map(x => `<div style="display:flex; justify-content:space-between; gap:4px;"><span>وصولی — ${bizFmt(x.d)} کو ملی</span><b style="${numF} direction:ltr;">Rs. ${x.t.toLocaleString()}</b></div>`).join('') + `</div>` : '';
   const _usedNote = T.used ? `<div style="margin-top:3px; background:#f0fdf4; border:1px solid #86efac; border-radius:7px; padding:2px 6px; font-size:${z(10.5)}px; font-weight:800; color:#15803d; line-height:1.7;">🔁 اس وصولی سے پچھلی کم وصولی <b style="${numF} direction:ltr;">Rs. ${T.used.toLocaleString()}</b> پوری ہوئی${T.extra ? ` · باقی <b style="${numF} direction:ltr;">Rs. ${T.extra.toLocaleString()}</b> پرانے بقایا میں` : ''}</div>` : '';
-  return { todayLbl, todayVals, todayRec: _recLines(T.d) + _usedNote, rec: _recLines(row.d) + _covNote, lbl, vals: cell('خریداری', row.g, '#fff7ed', '#c2410c', '#fdba74') + cell('وصولی', row.r, '#f0fdf4', '#15803d', '#86efac') + cell('کم وصولی', row.s, row.s > 0 ? '#fef2f2' : '#f8fafc', row.s > 0 ? '#b91c1c' : '#64748b', row.s > 0 ? '#fca5a5' : '#e2e8f0'), rows: H.rows, sel: row.d };
+  return { todayLbl, todayVals, todayRec: _recLines(T.d) + _usedNote, rec: (row.g > 0 ? '' : _recLines(row.d)) + _covNote, lbl, vals: cell('خریداری', row.g, '#fff7ed', '#c2410c', '#fdba74') + cell('وصولی', row.r, '#f0fdf4', '#15803d', '#86efac') + cell('کم وصولی', row.s, row.s > 0 ? '#fef2f2' : '#f8fafc', row.s > 0 ? '#b91c1c' : '#64748b', row.s > 0 ? '#fca5a5' : '#e2e8f0'), rows: H.rows, sel: row.d };
 }
 // ---------- 🥬 FM0311TU497 (ہیلپ ڈیسک #41، صدام): وصولی والا گاہک کے سامنے اس دن کا مال (کون سی سبزی / فروٹ، نگ، ریٹ، رقم) دیکھ سکے —
 //   پہلے صرف ادھار رقم کے خانے تھے (نقد بل ہو تو «خریداری 0»)۔ صرف دیکھنے کے لیے، کسی حساب میں نہیں ----------
