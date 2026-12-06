@@ -10443,8 +10443,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#583'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🎁 کوڈ بناتے وقت «دوبارہ تصدیق» میں پاسورڈ ختم';
+const APP_BUILD_VERSION = 'FM#584'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🔓 پیکج ختم والے صفحے پر بھی ورژن پر 7 ٹیپ سے ڈویلپر پینل — اسی فون کو ان لاک کریں';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -13443,7 +13443,9 @@ function showSubscriptionGate(){
       s0.parentNode.insertBefore(d, s0.nextSibling); } } }catch(e){}
   /* FM#580 (مالک کا حکم — «ملازم کی اسکرین پر ورژن نظر نہیں آتا»): بند صفحے پر نیچے ورژن */
   try{ const g0 = document.getElementById('subscriptionGateScreen'); if(g0 && !document.getElementById('fmGateVer580')){ const v = document.createElement('div'); v.id = 'fmGateVer580';
-    v.style.cssText = 'margin-top:8px;font:700 12px Arial,sans-serif;color:#64748b;direction:ltr;text-align:center'; v.textContent = 'Version ' + APP_BUILD_VERSION; g0.appendChild(v); } }catch(e){}
+    v.style.cssText = 'margin-top:8px;font:700 12px Arial,sans-serif;color:#64748b;direction:ltr;text-align:center'; v.textContent = 'Version ' + APP_BUILD_VERSION; g0.appendChild(v);
+    /* FM#584 (مالک کا حکم — ملازم کا فون): بند صفحے پر بھی ورژن پر 7 ٹیپ = ڈویلپر پینل (پاسورڈ کے ساتھ) — «🔓 ڈویلپر ان لاک» سے یہی فون کھولیں */
+    v.style.cursor = 'pointer'; v.style.padding = '8px'; v.onclick = function(){ try{ handleVersionBadgeTap(); const m = document.getElementById('devSecretModal'); if(m && m.classList.contains('show')){ m.style.zIndex = '2147483647'; document.body.appendChild(m); } }catch(e){} }; } }catch(e){}
   if(!window.__fmGateRetry579) window.__fmGateRetry579 = setInterval(() => { try{ const g = document.getElementById('subscriptionGateScreen');
     if(!g || g.style.display === 'none' || g.style.display === ''){ clearInterval(window.__fmGateRetry579); window.__fmGateRetry579 = 0; return; }
     if(navigator.onLine !== false) restoreSubscriptionFromCloud().then(ok => { if(ok) setTimeout(() => { try{ location.reload(); }catch(e){} }, 1200); }).catch(() => {}); }catch(e){} }, 45000);
@@ -51166,6 +51168,7 @@ function setDevPermUnlock(on){
   try{ renderSubscriptionBanner(); }catch(e){}
   devRenderUnlockSec();
   alert(on ? '✅ یہ ایپ اب اس فون پر ہمیشہ کے لیے کھلی ہے' : 'مستقل ان لاک بند ہو گیا');
+  try{ const g = document.getElementById('subscriptionGateScreen'); if(on && g && g.style.display && g.style.display !== 'none') setTimeout(() => location.reload(), 600); }catch(e){}   /* FM#584: بند صفحہ ہو تو ان لاک کے بعد ایپ کھل جائے */
 }
 function devRenderUnlockSec(){
   const el = document.getElementById('devUnlockState'); if(!el) return;
