@@ -10443,8 +10443,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#582'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '👷 مالک کا ہیلپ ڈیسک والا پیکج اب ہر حال میں ملازموں کے فون تک (پرانا رکاوٹ والا نشان ختم)';
+const APP_BUILD_VERSION = 'FM#583'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🎁 کوڈ بناتے وقت «دوبارہ تصدیق» میں پاسورڈ ختم';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -50629,7 +50629,7 @@ async function generateGiftCode(){
   const _mobVal = ((document.getElementById('giftCodeMobileInput') || {}).value || '').trim(); if(_mobVal) fields.customerMobile = { stringValue: _mobVal }; // 📱 ہیلپ ڈیسک #92
 
   /* FM#581: کوڈ لکھنے کے لیے ڈویلپر شناخت ضروری — نہ ہو تو پاس ورڈ مانگ کر (پاس ورڈ کہیں محفوظ نہیں) */
-  if(!fbDevSignedIn()){ const _pw = prompt('🔐 کوڈ بنانے کے لیے ڈویلپر پاس ورڈ لکھیں'); if(!_pw) return; if(!(await fbDevSignIn(_pw))){ alert('❌ پاس ورڈ غلط ہے یا انٹرنیٹ نہیں — کوڈ نہیں بنا'); return; } }
+  /* FM#583: پاسورڈ نہیں مانگتا — اسی فون کی دکان والی شناخت سے کوڈ لکھتا ہے */
   try{
     // ---------- 🐞 FM10SEPTH0844AM فکس: یہاں بھی Auth Token شامل کیا (وجہ اوپر activateSubscription میں دیکھیں) ---------- -->
     const res = await devFirestoreFetch(`licenses/${encodeURIComponent(code)}?key=${FIREBASE_API_KEY}`, {
@@ -50982,8 +50982,6 @@ function licPayConfirm(o){
         <div style="font-size:17px;font-weight:900;color:#b91c1c;margin-bottom:8px">⚠️ دوبارہ تصدیق</div>
         <div style="font-size:15px;line-height:2">👤 <b>${o.name || '—'}</b><br>⏱️ <b style="color:#1d4ed8">${_licDur(st.days)}</b><br>${m ? `🧮 کل بنتی رقم: Rs ${fmt(list)}<br>` : ''}🤝 اس گاہک سے ڈیل: <b>Rs ${fmt(st.deal)}</b><br>💵 وصول: <b>Rs ${fmt(st.paid)}</b></div>
         ${short ? `<div style="background:#fee2e2;color:#991b1b;border-radius:10px;padding:9px;font-weight:900;margin-top:6px">❗ وصولی ڈیل سے Rs ${fmt(st.deal - st.paid)} کم ہے<label style="display:flex;gap:8px;align-items:center;margin-top:6px;font-size:13.5px"><input type="checkbox" id="lpShort" style="width:20px;height:20px;flex:none"> ہاں، کم وصولی کے ساتھ ہی جاری کرنا ہے</label></div>` : ''}
-        <label style="display:block;margin-top:10px;font-size:13px;font-weight:800">🔐 ڈویلپر پاسورڈ</label>
-        <input id="lpPw" type="password" dir="ltr" style="${inp}" autocomplete="off">
         <div id="lpErr" style="color:#b91c1c;font-weight:800;font-size:13px;margin-top:8px"></div>
         <div style="display:flex;gap:8px;margin-top:12px"><button id="lpBack" style="${btn('#e2e8f0', '#334155')}">→ واپس</button><button id="lpOk" style="${btn('#b91c1c', '#fff')}">✅ ہاں، جاری کریں</button></div>
       </div>`;
@@ -50991,10 +50989,9 @@ function licPayConfirm(o){
       $('lpBack').onclick = () => { step1(); };
       $('lpOk').onclick = async () => {
         if(short && !$('lpShort').checked){ $('lpErr').textContent = 'کم وصولی والے خانے پر ✓ لگائیں، یا واپس جا کر رقم درست کریں'; return; }
-        if(!(await devPasswordOk($('lpPw').value))){ $('lpErr').textContent = '❌ پاسورڈ غلط ہے'; return; }
+        /* FM#583 (مالک کا حکم): یہاں پاسورڈ نہیں — ڈویلپر پینل میں داخلے کا پاسورڈ ہی کافی */
         done({ paid: st.paid, due: st.deal, list, listRate: st.rate, rate: m ? Math.round(st.deal / m) : 0, days: st.days });
       };
-      setTimeout(() => { try{ $('lpPw').focus(); }catch(e){} }, 50);
     };
     document.body.appendChild(ov); step1();
   });
