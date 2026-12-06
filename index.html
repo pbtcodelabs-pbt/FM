@@ -10443,8 +10443,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#579'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '👷 ہیلپ ڈیسک سے لگا پیکج اب ملازموں کے فون پر بھی خود پہنچتا ہے — ملازم کو کوڈ نہیں چاہیے';
+const APP_BUILD_VERSION = 'FM#580'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '👷 پیکج ختم والے صفحے پر ورژن اور ملازم کی اردو ہدایت ہر فون پر';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -13436,11 +13436,14 @@ function showSubscriptionGate(){
   document.getElementById('subscriptionGateScreen').style.display = 'flex';
   setTimeout(() => { try{ retrySubscriptionRestore(); }catch(e){} }, 300);
   /* FM#579 (مالک کا حکم — صدام کا ملازم «پرانی اسکرین پر کھڑا»): ملازم کا فون — کوڈ نہیں چاہیے، مالک کے فون کا پیکج خود آتا ہے؛ جب تک یہ صفحہ کھلا ہے ہر 45 سیکنڈ خود دیکھتا ہے */
-  try{ if(AppState.settings.licenseViaShop || !AppState.settings.lastActivationCode){ const s0 = document.getElementById('subGateStatus');
+  try{ if(!AppState.settings.fmIdExp){ const s0 = document.getElementById('subGateStatus');   /* FM#580: ہر غیر مالک فون پر (پہلے اپنے پرانے کوڈ والے ملازم کو نہیں دکھتا تھا) */
     if(s0 && !document.getElementById('fmStaffGate579')){ const d = document.createElement('div'); d.id = 'fmStaffGate579'; d.dir = 'rtl';
       d.style.cssText = 'margin:10px auto 4px;max-width:360px;padding:10px 12px;border-radius:14px;background:#ecfdf5;border:2px solid #10b981;color:#065f46;font-size:15px;line-height:1.9;text-align:center';
       d.innerHTML = '👷 <b>ملازم کا فون؟</b> کوڈ کی ضرورت نہیں — دکان کا پیکج مالک کے فون سے خود آتا ہے۔<br>مالک ایک بار اپنے فون پر ایپ کھولیں (انٹرنیٹ چلا ہو) — یہ فون ایک منٹ میں خود کھل جائے گا۔';
       s0.parentNode.insertBefore(d, s0.nextSibling); } } }catch(e){}
+  /* FM#580 (مالک کا حکم — «ملازم کی اسکرین پر ورژن نظر نہیں آتا»): بند صفحے پر نیچے ورژن */
+  try{ const g0 = document.getElementById('subscriptionGateScreen'); if(g0 && !document.getElementById('fmGateVer580')){ const v = document.createElement('div'); v.id = 'fmGateVer580';
+    v.style.cssText = 'margin-top:8px;font:700 12px Arial,sans-serif;color:#64748b;direction:ltr;text-align:center'; v.textContent = 'Version ' + APP_BUILD_VERSION; g0.appendChild(v); } }catch(e){}
   if(!window.__fmGateRetry579) window.__fmGateRetry579 = setInterval(() => { try{ const g = document.getElementById('subscriptionGateScreen');
     if(!g || g.style.display === 'none' || g.style.display === ''){ clearInterval(window.__fmGateRetry579); window.__fmGateRetry579 = 0; return; }
     if(navigator.onLine !== false) restoreSubscriptionFromCloud().then(ok => { if(ok) setTimeout(() => { try{ location.reload(); }catch(e){} }, 1200); }).catch(() => {}); }catch(e){} }, 45000);
