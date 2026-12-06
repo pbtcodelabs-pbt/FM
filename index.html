@@ -10443,8 +10443,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#584'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🔓 پیکج ختم والے صفحے پر بھی ورژن پر 7 ٹیپ سے ڈویلپر پینل — اسی فون کو ان لاک کریں';
+const APP_BUILD_VERSION = 'FM#585'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🧑‍💼 سبزی منڈی جیسا ملازم جوڑنے کا نظام: ملازم «دکان سے جڑیں» سے کوڈ، مالک ملازمین میں کوڈ لکھے، ملازم کا فون خود جڑے اور پیکج مالک کے پیکج سے';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -58444,6 +58444,268 @@ function chEditAll(variantId, chalanNo){
 })();
 </script>
 <!-- PBTLO686 -->
+<script type="text/fm-boot">
+/* 🧑‍💼 FM#585 (مالک کا حکم، 6 دسمبر 2026 — «سبزی منڈی والا ملازم جوڑنے کا نظام فروٹ منڈی میں»):
+   ملازم کا فون: «🧑‍💼 میں ملازم ہوں — دکان سے جڑیں» (مالک لاگ اِن کا صفحہ، پیکج ختم والا صفحہ، لاگ اِن پر عملے کی قطار)
+     → نام + موبائل → سرور (AIO worker /smcode، app FM، کوڈ FJS — سبزی منڈی سے کبھی نہیں ملتے) سے 6 ہندسوں کا کوڈ «JS-123456»
+   مالک کا فون: 🔑 ملازمین ← «🧑‍💼 نیا ملازم جوڑیں — ملازم کا کوڈ» → نام / موبائل خود، PIN خود (4 ہندسے)، اسکرینیں ✓ → محفوظ
+     → ملازم کا فون خود: دکان کے کلاؤڈ سے جڑتا ہے (مالک کی کلاؤڈ چابی صرف اسی فون کو، جڑتے ہی سرور سے مٹ جاتی ہے)، PIN سے خود اندر
+   پیکج: ملازم کا فون مالک کی FM ID کے پیکج سے سرور (/entclaim) سے خود — کوڈ / پرانی اسکرین نہیں؛ مالک کا پیکج ختم = ملازم بھی بند،
+     مالک نیا پیکج لے تو سب خود کھلتے ہیں۔ کلیدیں: fmJsTok، fmJsPend، fmStaffV1، fmStaffDev (اس فون کی اپنی، fmPos_ نہیں) */
+(function(){
+  const W = 'https://aio-pos-verify.pbtcodelabs.workers.dev';
+  const K = "font-family:'JameelNooriNastaleeqKasheeda','JameelNooriNastaleeq','Noto Nastaliq Urdu',serif;";
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const st = () => (typeof AppState !== 'undefined' && AppState.settings) || {};
+  const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const LS = { g(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, s(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }, r(k){ try{ localStorage.removeItem(k); }catch(e){} } };
+  const J = k => { try{ return JSON.parse(LS.g(k) || 'null'); }catch(e){ return null; } };
+  function tok(){ let t = LS.g('fmJsTok'); if(!t || t.length < 32){ t = Array.from(crypto.getRandomValues(new Uint8Array(24))).map(b => b.toString(16).padStart(2, '0')).join(''); LS.s('fmJsTok', t); } return t; }
+  function sdev(){ let d = LS.g('fmStaffDev'); if(!d || d.length < 8){ d = 'FS' + tok().slice(0, 22); LS.s('fmStaffDev', d); } return d; }
+  async function post(path, body){ const r = await fetch(W + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return r.json(); }
+  const smc = body => post('/smcode', Object.assign({ app: 'FM' }, body));
+  const isAdmin = () => typeof AppState !== 'undefined' && AppState.currentRole === 'admin';
+  const btnS = (bg, fg) => 'border:0;border-radius:12px;padding:10px 12px;font-size:17px;font-weight:800;cursor:pointer;background:' + bg + ';color:' + fg + ';width:100%;' + K;
+  function toast(t){ try{ const d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:2147483647;background:#0f172a;color:#fff;padding:9px 16px;border-radius:12px;font-size:15px;max-width:92vw;' + K; document.body.appendChild(d); setTimeout(() => d.remove(), 3500); }catch(e){} }
+  function ov(html){
+    let o = document.getElementById('fmJsOv'); if(o) o.remove();
+    o = document.createElement('div'); o.id = 'fmJsOv'; o.setAttribute('dir', 'rtl');
+    o.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(15,23,42,.65);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box';
+    o.innerHTML = '<div style="width:100%;max-width:400px;max-height:94vh;overflow:auto;background:#fff;border-radius:18px;box-shadow:0 20px 50px rgba(0,0,0,.4);color:#0f172a">' + html + '</div>';
+    document.body.appendChild(o); return o;
+  }
+  const head = t => '<div style="background:linear-gradient(135deg,#15803d,#14532d);color:#fff;padding:12px 14px;border-radius:18px 18px 0 0;font-size:20px;font-weight:800;' + K + '">' + t + '</div>';
+  const close = '<button type="button" onclick="document.getElementById(\'fmJsOv\').remove()" style="' + btnS('#e2e8f0', '#334155') + '">✖ بند کریں</button>';
+
+  /* ================= ملازم کا فون ================= */
+  const pend = () => J('fmJsPend');
+  window.fmStaffJoinOpen = function(){
+    const p = pend(); if(p && p.code && Date.now() - p.at < 2 * 864e5) return jsWait(p);
+    ov(head('🧑‍💼 دکان سے جڑیں')
+      + '<div style="padding:12px 14px;display:flex;flex-direction:column;gap:8px">'
+      + '<div style="font-size:15px;color:#334155;line-height:1.9;' + K + '">صرف اپنا نام اور موبائل لکھیں — ایک چھوٹا کوڈ بنے گا، وہ اپنے مالک کو بتائیں۔ مالک آپ کو جوڑے گا تو یہ فون خود دکان سے جڑ جائے گا اور آپ کا PIN یہیں نظر آئے گا۔</div>'
+      + '<label style="font-weight:800;' + K + '">👤 آپ کا نام *</label><input id="fmJsName" dir="rtl" style="padding:9px;border:2px solid #86efac;border-radius:10px;font-size:17px;' + K + '">'
+      + '<label style="font-weight:800;' + K + '">📱 آپ کا موبائل نمبر *</label><input id="fmJsMob" type="tel" inputmode="numeric" dir="ltr" placeholder="03XXXXXXXXX" maxlength="13" style="padding:9px;border:2px solid #86efac;border-radius:10px;font-size:18px;text-align:center;font-family:Arial">'
+      + '<button type="button" id="fmJsGo" onclick="fmJsMake()" style="' + btnS('#15803d', '#fff') + 'font-size:19px">🔢 کوڈ بنائیں</button>' + close + '</div>');
+  };
+  window.fmJsMake = async function(){
+    const name = (document.getElementById('fmJsName').value || '').trim(), mob = (document.getElementById('fmJsMob').value || '').replace(/[۰-۹]/g, x => '۰۱۲۳۴۵۶۷۸۹'.indexOf(x)).replace(/[^0-9]/g, '');
+    if(name.length < 2){ alert('اپنا نام لکھیں'); return; }
+    if(!/^03\d{9}$/.test(mob)){ alert('درست موبائل نمبر لکھیں (03XXXXXXXXX)'); return; }
+    const b = document.getElementById('fmJsGo'); b.disabled = true; b.textContent = '⏳ …';
+    let j = null; try{ j = await smc({ op: 'put', kind: 'JS', uid: tok(), data: { name, mobile: mob, dev: sdev() } }); }catch(e){}
+    if(!j || !j.ok){ b.disabled = false; b.textContent = '🔢 کوڈ بنائیں'; alert('⚠️ انٹرنیٹ چیک کریں اور دوبارہ کوشش کریں'); return; }
+    const p = { code: j.code, name, mobile: mob, at: Date.now() };
+    LS.s('fmJsPend', JSON.stringify(p));
+    jsWait(p);
+  };
+  const jsMsg = p => 'فروٹ منڈی — دکان سے جڑنے کا کوڈ: JS-' + p.code + '\nنام: ' + p.name + '\nموبائل: ' + p.mobile + '\n👉 مالک: مینیو ← 🔑 ملازمین ← «ملازم کا کوڈ» میں یہ 6 ہندسے لکھیں: ' + p.code;
+  function jsWait(p){
+    ov(head('🧑‍💼 یہ کوڈ مالک کو بتائیں')
+      + '<div style="padding:12px 14px;display:flex;flex-direction:column;gap:9px;text-align:center">'
+      + '<div dir="ltr" style="font-family:Arial Black,Arial;font-size:38px;color:#14532d;letter-spacing:3px;background:#f0fdf4;border:2px dashed #16a34a;border-radius:14px;padding:6px">JS-' + esc(p.code) + '</div>'
+      + '<div style="font-size:15px;line-height:1.9;' + K + '">' + esc(p.name) + ' — <span dir="ltr" style="font-family:Arial">' + esc(p.mobile) + '</span></div>'
+      + '<div style="display:flex;gap:6px"><button type="button" onclick="fmJsShare()" style="flex:1;' + btnS('#25d366', '#fff') + '">📤 مالک کو واٹس ایپ</button><button type="button" onclick="fmJsCopy()" style="flex:1;' + btnS('#e0f2fe', '#075985') + '">📋 کاپی</button></div>'
+      + '<div id="fmJsStat" style="background:#fffbeb;border:1.5px solid #fcd34d;border-radius:12px;padding:7px;font-size:15px;font-weight:800;color:#92400e;line-height:1.9;' + K + '">⏳ مالک کی منظوری کا انتظار…<br><small style="font-weight:400">مالک کوڈ لکھے گا تو یہ فون خود دکان سے جڑ جائے گا — یہ صفحہ کھلا رہنے دیں</small></div>'
+      + '<button type="button" onclick="fmJsCancel()" style="' + btnS('#fee2e2', '#b91c1c') + 'font-size:14px">🗑️ نیا کوڈ بنائیں</button>'
+      + '<button type="button" onclick="document.getElementById(\'fmJsOv\').remove()" style="' + btnS('#e2e8f0', '#334155') + '">بند کریں (کوڈ محفوظ رہے گا)</button></div>');
+    jsPoll();
+  }
+  window.fmJsShare = () => { const p = pend(); if(p) window.open('https://wa.me/?text=' + encodeURIComponent(jsMsg(p)), '_blank'); };
+  window.fmJsCopy = async () => { const p = pend(); if(!p) return; try{ await navigator.clipboard.writeText(jsMsg(p)); toast('📋 کاپی ہو گیا'); }catch(e){ prompt('کاپی کر لیں:', jsMsg(p)); } };
+  window.fmJsCancel = () => { LS.r('fmJsPend'); const o = document.getElementById('fmJsOv'); if(o) o.remove(); window.fmStaffJoinOpen(); };
+  let _jsT = null, _jsBusy = false;
+  async function jsPoll(){
+    clearTimeout(_jsT); const p = pend(); if(!p || _jsBusy) return;
+    _jsBusy = true;
+    try{
+      const j = await smc({ op: 'me', code: p.code, uid: tok() });
+      const s = document.getElementById('fmJsStat');
+      if(j && j.st === 'ok' && j.res){
+        let r = {}; try{ r = JSON.parse(j.res); }catch(e){}
+        if(r && r.rt){
+          const S = st();
+          S.fbAuth = { owner: true, email: r.e || '', localId: r.l || '', idToken: '', refreshToken: r.rt, expiresAt: 0 };
+          S.licenseViaShop = true; S.fmJoinedAsStaff = true;
+          LS.s('fmStaffV1', JSON.stringify({ id: r.id || '', adev: r.ad || '', u: r.u || p.name, shop: r.shop || '', at: Date.now() }));
+          try{ persistAllData(); }catch(e){}
+          try{ await smc({ op: 'set', code: p.code, st: 'joined', uid: tok() }); }catch(e){}
+          LS.r('fmJsPend'); LS.s('fmJoinUser', r.u || p.name);
+          if(r.pin){ try{ sessionStorage.setItem('fmJoinPin', String(r.pin)); }catch(e){} LS.s('fmJoinPinNote', String(r.pin)); }
+          if(s){ s.style.background = '#dcfce7'; s.style.color = '#166534'; s.innerHTML = '✅ مالک نے جوڑ دیا — ' + esc(r.shop || '') + '<br>دکان سے جڑ رہا ہے…' + (r.pin ? '<br>🔑 آپ کا PIN: <b dir="ltr" style="font-family:Arial;font-size:24px;letter-spacing:3px">' + esc(String(r.pin)) + '</b> — یاد رکھیں' : ''); }
+          try{ await staffSub(true); }catch(e){}
+          _jsBusy = false;
+          setTimeout(() => { try{ location.reload(); }catch(e){} }, 3500);
+          return;
+        }
+      }
+      if(j && (j.st === 'no' || j.reason === 'expired' || j.reason === 'none')){
+        LS.r('fmJsPend');
+        if(s){ s.style.background = '#fee2e2'; s.style.color = '#b91c1c'; s.textContent = '❌ ' + (j.st === 'no' ? 'مالک نے منظور نہیں کیا' : 'کوڈ کی مدت ختم') + ' — نیا کوڈ بنائیں'; }
+        _jsBusy = false; return;
+      }
+    }catch(e){}
+    _jsBusy = false;
+    _jsT = setTimeout(jsPoll, 6000);
+  }
+  if(pend()) setTimeout(jsPoll, 4000);
+
+  /* ملازم کا پیکج — مالک کی FM ID کے پیکج سے، سرور سے */
+  let _subBusy = false, _subAt = 0;
+  async function staffSub(force){
+    const S0 = J('fmStaffV1'); if(!S0 || !S0.id || !S0.adev || _subBusy || navigator.onLine === false) return false;
+    if(!force && Date.now() - _subAt < 10 * 60e3) return false;
+    _subBusy = true; _subAt = Date.now();
+    try{
+      const r = await post('/entclaim', { app: 'FM', kind: 'a', aio: S0.id, adev: S0.adev, dev: sdev() });
+      if(r && r.ok && r.active){
+        const s = st(), exp = r.life ? '2099-12-31' : ymd(new Date(r.exp));
+        const changed = String(s.subscriptionExpiry || '').slice(0, 10) !== exp || s.isOnFreeTrial;
+        s.subscriptionExpiry = exp; s.isOnFreeTrial = false; s.licenseViaShop = true; s.trialLockConfirmedOnline = true;
+        if(changed){ try{ persistAllData(); }catch(e){} try{ renderSubscriptionBanner(); }catch(e){} try{ setupLoginScreen(); }catch(e){} }
+        const g = document.getElementById('subscriptionGateScreen');
+        if(g && g.style.display && g.style.display !== 'none'){ toast('✅ دکان کا پیکج مل گیا — ایپ کھل رہی ہے'); setTimeout(() => { try{ location.reload(); }catch(e){} }, 1500); }
+        _subBusy = false; return true;
+      }
+      if(r && r.reason === 'devices_full') toast('⚠️ مالک کے پیکج میں فونوں کی حد پوری ہے — مالک بڑا پیکج لیں');
+    }catch(e){}
+    _subBusy = false; return false;
+  }
+  window.fmStaffSub = staffSub;
+  try{ const _rs = restoreSubscriptionFromCloud; restoreSubscriptionFromCloud = async function(){ try{ if(await staffSub(true)) return true; }catch(e){} return _rs.apply(this, arguments); }; }catch(e){}
+  setTimeout(() => staffSub(true), 5000);
+  setInterval(() => staffSub(false), 10 * 60e3);
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') staffSub(false); });
+
+  /* جڑنے کے بعد: ملازم کا نام چنا اور PIN خود لکھ کر اندر */
+  function autoLogin(){
+    let pin = '', nm = ''; try{ pin = sessionStorage.getItem('fmJoinPin') || ''; nm = LS.g('fmJoinUser') || ''; }catch(e){}
+    if(!pin || !nm) return;
+    let n = 0;
+    const t = setInterval(async () => {
+      n++; if(n > 60){ clearInterval(t); return; }
+      try{ if(AppState.currentUser){ clearInterval(t); sessionStorage.removeItem('fmJoinPin'); return; } }catch(e){}
+      const sel = document.getElementById('employeeLoginSelect'); if(!sel) return;
+      if(n % 8 === 0){ try{ if(typeof fetchUsersFromCloud === 'function') await fetchUsersFromCloud(true); if(typeof setupLoginScreen === 'function') setupLoginScreen(); }catch(e){} }
+      const u = (typeof usersData !== 'undefined' ? usersData : []).find(x => x.role === 'salesman' && (x.username === nm || x.name === nm) && x.is_active !== false);
+      if(!u) return;
+      if(![...sel.options].some(o => String(o.value) === String(u.user_id))){ try{ if(typeof setupLoginScreen === 'function') setupLoginScreen(); }catch(e){} return; }
+      sel.value = String(u.user_id); const pi = document.getElementById('employeePinInput'); if(pi) pi.value = pin;
+      clearInterval(t); try{ sessionStorage.removeItem('fmJoinPin'); LS.r('fmJoinUser'); }catch(e){}
+      try{ await employeeLogin(); toast('✅ خوش آمدید ' + u.name + ' — آپ دکان سے جڑ گئے'); }catch(e){}
+      const pn = LS.g('fmJoinPinNote'); if(pn){ LS.r('fmJoinPinNote'); setTimeout(() => alert('✅ ' + u.name + ' — آپ دکان سے جڑ گئے\n\n🔑 آپ کا PIN: ' + pn + '\n\nیہی PIN لکھ کر روز ایپ کھولیں — یاد رکھیں۔'), 900); }
+    }, 1500);
+  }
+  window.addEventListener('load', () => setTimeout(autoLogin, 2500));
+
+  /* «دکان سے جڑیں» کے بٹن: مالک لاگ اِن، پیکج ختم والا صفحہ، لاگ اِن پر عملے کی قطار */
+  function joinBtn(id, dark){
+    const b = document.createElement('button'); b.type = 'button'; b.id = id; b.onclick = () => window.fmStaffJoinOpen();
+    b.textContent = '🧑‍💼 میں ملازم ہوں — دکان سے جڑیں';
+    b.style.cssText = 'display:block;width:100%;margin:10px 0 0;padding:11px;border-radius:12px;font-size:17px;font-weight:800;cursor:pointer;' + K + (dark ? 'border:2px solid #4ade80;background:transparent;color:#bbf7d0;' : 'border:2px solid #16a34a;background:#f0fdf4;color:#14532d;');
+    return b;
+  }
+  function paintJoin(){
+    try{
+      if(isAdmin() && !st().fmJoinedAsStaff) return;
+      const og = document.getElementById('ownerGate');
+      if(og && !document.getElementById('fmJoinOG')){ const bt = document.getElementById('ownerGateBtn'); if(bt) bt.after(joinBtn('fmJoinOG', true)); }
+      const g = document.getElementById('subscriptionGateScreen');
+      if(g && g.style.display && g.style.display !== 'none' && !document.getElementById('fmJoinGate') && !st().fmIdExp){ const s0 = document.getElementById('fmStaffGate579') || document.getElementById('subGateStatus'); if(s0) s0.after(joinBtn('fmJoinGate', false)); }
+      const pi = document.getElementById('employeePinInput');
+      if(pi && !document.getElementById('fmJoinLogin')){ const row = pi.closest('.loginRoleRow'); if(row){ const a = document.createElement('a'); a.id = 'fmJoinLogin'; a.href = 'javascript:void(0)'; a.onclick = () => window.fmStaffJoinOpen(); a.textContent = '🧑‍💼 نیا ملازم؟ دکان سے جڑیں'; a.style.cssText = 'display:block;text-align:center;margin-top:6px;font-size:14px;font-weight:800;color:#15803d;' + K; row.appendChild(a); } }
+    }catch(e){}
+  }
+
+  /* ================= مالک کا فون: 🔑 ملازمین میں «ملازم کا کوڈ» ================= */
+  function ownerBox(){
+    const scr = document.getElementById('screen-users'); if(!scr) return;
+    let b = document.getElementById('fmJsOwnerBox');
+    const show = scr.classList.contains('active') && isAdmin() && !st().fmJoinedAsStaff;
+    if(!show){ if(b) b.style.display = 'none'; return; }
+    if(!b){
+      b = document.createElement('div'); b.id = 'fmJsOwnerBox'; b.setAttribute('dir', 'rtl');
+      b.style.cssText = 'margin:6px 0 10px;background:#f0fdf4;border:2px solid #16a34a;border-radius:14px;padding:8px 10px;' + K;
+      b.innerHTML = '<div style="font-weight:800;font-size:16px;color:#14532d;line-height:1.9">🧑‍💼 نیا ملازم جوڑیں — ملازم کا کوڈ لکھیں</div>'
+        + '<div style="display:flex;gap:6px"><input id="fmJsOwnerIn" type="tel" inputmode="numeric" dir="ltr" maxlength="9" placeholder="JS-______" style="flex:1;min-width:0;padding:8px;border:2px solid #86efac;border-radius:10px;font-size:22px;text-align:center;font-family:Arial Black,Arial;letter-spacing:3px">'
+        + '<button type="button" onclick="fmJsOwnerGo()" style="width:auto;margin:0;border:0;border-radius:12px;padding:6px 16px;font-size:17px;font-weight:800;background:#15803d;color:#fff;cursor:pointer;' + K + '">🔍 کھولیں</button></div>'
+        + '<div style="font-size:12.5px;color:#475569;line-height:1.8">ملازم اپنے فون پر «🧑‍💼 میں ملازم ہوں — دکان سے جڑیں» سے کوڈ بنا کر آپ کو بتائے گا</div>';
+      const t = scr.querySelector('.pageTitle'); if(t) t.after(b); else scr.prepend(b);
+    }
+    b.style.display = 'block';
+  }
+  let JSP = null;
+  window.fmJsOwnerGo = async function(){
+    const code = (document.getElementById('fmJsOwnerIn').value || '').replace(/[۰-۹]/g, x => '۰۱۲۳۴۵۶۷۸۹'.indexOf(x)).replace(/\D/g, '').slice(-6);
+    if(code.length !== 6){ alert('ملازم کا 6 ہندسوں کا کوڈ لکھیں'); return; }
+    const a = st().fbAuth; if(!a || !a.refreshToken){ alert('⚠️ یہ فون ابھی دکان کے کلاؤڈ سے جڑا نہیں (مالک لاگ اِن) — پہلے مالک لاگ اِن کریں'); return; }
+    let j = null; try{ j = await smc({ op: 'get', code }); }catch(e){}
+    if(!j || !j.ok){ alert(j && j.reason === 'wait' ? '⚠️ بہت زیادہ غلط کوششیں — 15 منٹ بعد' : j && j.reason === 'expired' ? '⌛ یہ کوڈ پرانا ہو گیا — ملازم سے نیا کوڈ بنوائیں' : '❌ یہ کوڈ نہیں ملا — دوبارہ دیکھیں (یا انٹرنیٹ)'); return; }
+    if(j.kind !== 'JS'){ alert('یہ ملازم کا کوڈ نہیں ہے'); return; }
+    if(j.st !== 'new'){ alert('یہ کوڈ پہلے ہی استعمال ہو چکا ہے — ملازم سے نیا کوڈ بنوائیں'); return; }
+    let d = {}; try{ d = JSON.parse(j.data || '{}'); }catch(e){}
+    /* پہلے سے بنا ملازم (مثلاً پرانا فون بدلا) — نیا اکاؤنٹ نہیں، اسی سے جوڑیں */
+    const ex = usersData.filter(u => u.role === 'salesman' && u.is_active !== false);
+    if(ex.length && !window.__fmJsNew){
+      window.__fmJsPick = { code, d };
+      ov(head('🧑‍💼 ' + esc(d.name || '') + ' — کون سا ملازم؟')
+        + '<div style="padding:12px 14px;display:flex;flex-direction:column;gap:8px">'
+        + '<div style="font-size:15px;line-height:1.9;' + K + '">یہ ملازم پہلے سے آپ کی ایپ میں ہے؟ تو اس کا نام دبائیں — نیا اکاؤنٹ نہیں بنے گا، اسی کا فون جڑ جائے گا۔</div>'
+        + ex.map(u => '<button type="button" onclick="fmJsLinkUser(' + Number(u.user_id) + ')" style="' + btnS('#f0fdf4', '#14532d') + 'border:2px solid #16a34a">🔗 ' + esc(u.name) + (u.phone ? ' <small dir="ltr" style="font-family:Arial">' + esc(u.phone) + '</small>' : '') + '</button>').join('')
+        + '<button type="button" onclick="document.getElementById(\'fmJsOv\').remove();window.__fmJsNew=1;fmJsOwnerGo().finally(()=>{window.__fmJsNew=0})" style="' + btnS('#15803d', '#fff') + '">➕ نیا ملازم بنائیں</button>' + close + '</div>');
+      return;
+    }
+    let autoPin = '';
+    for(let i = 0; i < 40 && !autoPin; i++){ const c = String(1000 + Math.floor(Math.random() * 9000)); if(/^(\d)\1+$/.test(c) || c === '1234') continue; const h = await hashPin(c); if(!usersData.some(u => u.pin === h)) autoPin = c; }
+    JSP = { code, d };
+    openNewUserModal();
+    const set = (id, v) => { const el = document.getElementById(id); if(el) el.value = v; };
+    set('nuName', d.name || ''); set('nuUsername', d.name || ''); set('nuPhone', d.mobile || ''); set('nuRole', 'salesman');
+    try{ toggleNewUserScreensBox(); }catch(e){}
+    const pin = document.getElementById('nuPin'); if(pin){ pin.value = autoPin; pin.type = 'tel'; pin.dataset.fmHid = '1'; pin.style.fontFamily = 'Arial'; pin.style.fontSize = '22px'; pin.style.letterSpacing = '4px'; pin.style.textAlign = 'center'; }
+    let note = document.getElementById('fmJsNuNote');
+    if(!note){ note = document.createElement('div'); note.id = 'fmJsNuNote'; const nm = document.getElementById('nuName'); if(nm) nm.parentNode.insertBefore(note, nm); }
+    note.setAttribute('dir', 'rtl');
+    note.style.cssText = 'background:#dcfce7;border-radius:10px;padding:6px 10px;margin-bottom:6px;font-weight:800;color:#14532d;line-height:1.9;' + K;
+    note.innerHTML = '🧑‍💼 کوڈ JS-' + esc(code) + ' سے — نام اور موبائل ملازم کے فون سے آ گئے<br>🔑 PIN خود بن گیا (چاہیں تو بدلیں) — اب اسکرینیں ✓ کر کے محفوظ کریں';
+  };
+  window.fmJsLinkUser = async function(uid){
+    const P = window.__fmJsPick; const u = usersData.find(x => Number(x.user_id) === Number(uid)); if(!P || !u) return;
+    const a = st().fbAuth || {}, m = J('fmIdV1') || {};
+    const res = { rt: a.refreshToken || '', e: a.email || '', l: a.localId || '', id: m.id || '', ad: m.dev || '', u: u.username || u.name, pin: u.pinPlain || '', shop: String(st().businessName || 'فروٹ منڈی').slice(0, 60) };
+    let j = null; try{ j = await smc({ op: 'set', code: P.code, st: 'ok', res }); }catch(e){}
+    const o = document.getElementById('fmJsOv'); if(o) o.remove();
+    if(j && j.ok){ u.joinCode = P.code; u.joinDev = (P.d && P.d.dev) || ''; try{ pushUsersToCloud(); }catch(e){} window.__fmJsPick = null; const oi = document.getElementById('fmJsOwnerIn'); if(oi) oi.value = ''; toast('✅ ' + u.name + ' کا فون جڑ رہا ہے' + (u.pinPlain ? ' — PIN: ' + u.pinPlain : '')); }
+    else alert('⚠️ اطلاع نہیں گئی (انٹرنیٹ) — دوبارہ کوشش کریں');
+  };
+  try{
+    const _snu = saveNewUser;
+    saveNewUser = async function(){
+      const cur = JSP; const tmp = cur ? String((document.getElementById('nuPin') || {}).value || '').trim() : '';
+      const before = usersData.length;
+      await _snu.apply(this, arguments);
+      if(!cur) return;
+      const u = usersData.length > before ? usersData.find(x => x.pinPlain === tmp) : null;
+      if(!u) return;   /* فارم میں کمی — مالک دوبارہ محفوظ کرے، کوڈ ویسا */
+      JSP = null; u.joinCode = cur.code; u.joinDev = (cur.d && cur.d.dev) || '';
+      try{ pushUsersToCloud(); }catch(e){}
+      const a = st().fbAuth || {}, m = J('fmIdV1') || {};
+      const res = { rt: a.refreshToken || '', e: a.email || '', l: a.localId || '', id: m.id || '', ad: m.dev || '', u: u.username || u.name, pin: u.pinPlain || '', shop: String(st().businessName || 'فروٹ منڈی').slice(0, 60) };
+      let j = null; try{ j = await smc({ op: 'set', code: cur.code, st: 'ok', res }); }catch(e){}
+      if(j && j.ok){ toast('✅ ' + u.name + ' شامل — اب اس کا فون خود جڑ جائے گا'); const oi = document.getElementById('fmJsOwnerIn'); if(oi) oi.value = ''; }
+      else alert('⚠️ ملازم بن گیا مگر اس کے فون تک اطلاع نہیں گئی (انٹرنیٹ) — وہی کوڈ دوبارہ لکھ کر «کھولیں» دبائیں اور محفوظ کریں۔');
+    };
+    const _cnu = closeNewUserModal;
+    closeNewUserModal = function(){
+      const pin = document.getElementById('nuPin'); if(pin && pin.dataset.fmHid){ pin.type = 'password'; pin.style.fontFamily = pin.style.fontSize = pin.style.letterSpacing = pin.style.textAlign = ''; delete pin.dataset.fmHid; }
+      const n = document.getElementById('fmJsNuNote'); if(n) n.remove(); JSP = null;
+      return _cnu.apply(this, arguments);
+    };
+  }catch(e){}
+
+  setInterval(() => { paintJoin(); ownerBox(); }, 1200);
+})();
+</script>
 <script type="text/fm-boot">window.PBTLO_CFG = {logo:'icons/icon-192.png', name:'Fruit Mandi', wrap:[[window,'logout']], btns:'button[onclick="logout()"]'};</script>
 <style id="pbtLo686css">
 /* PBT — سب ایپس کا ایک جیسا لاگ آؤٹ (مالک کا حکم، 26 نومبر 2026): گول سرخ پاور بٹن (بغیر ڈبے) + My City Shines والا «Logout / Yes / Cancel» کارڈ، بائیں ہر ایپ کا اپنا لوگو */
