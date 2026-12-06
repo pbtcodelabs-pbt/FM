@@ -10443,8 +10443,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#581'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🎁 ڈویلپر پینل میں 6 ہندسوں کا کوڈ بنانے والا حصہ دوبارہ (ملازم کا فون کھولنے کے لیے)';
+const APP_BUILD_VERSION = 'FM#582'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '👷 مالک کا ہیلپ ڈیسک والا پیکج اب ہر حال میں ملازموں کے فون تک (پرانا رکاوٹ والا نشان ختم)';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -11118,7 +11118,7 @@ function _fmYMD(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padS
 async function fmPushShopLicense(){
   if(!_fmShopLicOn()) return;
   const st = AppState.settings;
-  if(!st.subscriptionExpiry || st.isOnFreeTrial || st.licenseViaShop || !(st.lastActivationCode || st.fmIdExp)) return; // صرف مالک کا فون بناتا ہے — پرانے کوڈ والا یا FM079: ہیلپ ڈیسک (FM ID) سے پیکج والا
+  if(!st.subscriptionExpiry || st.isOnFreeTrial) return; if(!st.fmIdExp && (st.licenseViaShop || !st.lastActivationCode)) return;   /* FM#582: FM ID (ہیلپ ڈیسک) پیکج والا فون ہمیشہ مالک — پرانا licenseViaShop نشان اسے نہ روکے */ // صرف مالک کا فون بناتا ہے — پرانے کوڈ والا یا FM079: ہیلپ ڈیسک (FM ID) سے پیکج والا
   try{
     const res = await authFirestoreFetch(`shopData/shopLicense?key=${FIREBASE_API_KEY}`, { cache: 'no-store' });
     if(res && res.ok){
@@ -58046,7 +58046,7 @@ window.openHelpDesk = openHelpDesk;
           const cur = String(s.subscriptionExpiry || '').slice(0, 10);
           /* 🟥 پرانا پیکج کبھی کم نہیں: نئی تاریخ صرف اگر موجودہ سے آگے ہو (یا ٹرائل / کوئی پیکج نہ ہو) */
           if(!cur || s.isOnFreeTrial || expStr > cur){ if(s.fmPrevExp == null) s.fmPrevExp = (cur && cur !== s.fmIdExp && !s.isOnFreeTrial) ? cur : ''; s.subscriptionExpiry = expStr; s.subscriptionActivatedOn = ymd(new Date()); }   /* پرانا (کوڈ والا) آخری دن یاد — معطل ہونے پر وہی واپس */
-          s.isOnFreeTrial = false; s.fmIdExp = expStr; s.fmIdKey = r.key || ('a:' + m.id);
+          s.isOnFreeTrial = false; s.licenseViaShop = false; s.fmIdExp = expStr; s.fmIdKey = r.key || ('a:' + m.id);
           try{ persistAllData(); }catch(e){}
           try{ setupLoginScreen(); }catch(e){} try{ renderSubscriptionBanner(); }catch(e){} try{ renderLoginLicenseInfo(); }catch(e){} try{ syncSubscriptionToCloud(); }catch(e){}
           let days = 0; try{ days = daysLeftInSubscription(); }catch(e){}
