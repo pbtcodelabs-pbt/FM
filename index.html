@@ -9772,7 +9772,8 @@ setInterval(fmWorkBackupReminder, 5 * 60 * 1000);
 
 // FM3011MO566 (ہیلپ ڈیسک #480): APK ایپ (ویب ویو) میں گوگل اپنا سائن اِن چلنے ہی نہیں دیتا («400 malformed» / «Could not load Google services») —
 // اس لیے APK میں ڈرائیو کی جگہ صاف اردو رہنمائی + «📁 بیک اپ فائل» (شیئر سے واٹس ایپ / فائلز میں محفوظ)؛ ویب سائٹ (Chrome) پر ڈرائیو ویسا
-function _fmIsApk(){ try{ return /;\s*wv\)/.test(navigator.userAgent) || !!(window.PBTApp || window.PBTAppNative || window.Android); }catch(e){ return false; } }
+function _fmIsApk(){ try{ if(window.PBTApp && PBTApp.gAuth) return false;   /* FM#589: نئی APK (PBTApp.gAuth) میں گوگل ڈرائیو کروم سے چلتی ہے — ڈرائیو کی روک صرف پرانی APK پر */
+  return /;\s*wv\)/.test(navigator.userAgent) || !!(window.PBTApp || window.PBTAppNative || window.Android); }catch(e){ return false; } }
 async function _fmApkBackupFile(){
   try{ fmLockPause(120000); }catch(e){}
   try{
@@ -10605,8 +10606,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#588'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '☁️ ہوم پر گوگل ڈرائیو کا گول «بیک اپ» بٹن (آج بیک اپ ہوا تو ✓) — دبائیں تو بیک اپ / ریسٹور، بیک اپ کے بعد فائل ✓ اور بل / گاہک / وصولیوں کی گنتی؛ کئی دن بیک اپ نہ ہو تو دن میں ایک بار ہلکی یاد دہانی';
+const APP_BUILD_VERSION = 'FM#589'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '☁️ نئی APK میں بھی گوگل ڈرائیو بیک اپ / ریسٹور (اجازت کروم میں، پھر «ایپ میں واپس جائیں»)';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
