@@ -9772,7 +9772,7 @@ setInterval(fmWorkBackupReminder, 5 * 60 * 1000);
 
 // FM3011MO566 (ہیلپ ڈیسک #480): APK ایپ (ویب ویو) میں گوگل اپنا سائن اِن چلنے ہی نہیں دیتا («400 malformed» / «Could not load Google services») —
 // اس لیے APK میں ڈرائیو کی جگہ صاف اردو رہنمائی + «📁 بیک اپ فائل» (شیئر سے واٹس ایپ / فائلز میں محفوظ)؛ ویب سائٹ (Chrome) پر ڈرائیو ویسا
-function _fmIsApk(){ try{ if(window.PBTApp && PBTApp.gAuth) return false;   /* FM#589: نئی APK (PBTApp.gAuth) میں گوگل ڈرائیو کروم سے چلتی ہے — ڈرائیو کی روک صرف پرانی APK پر */
+function _fmIsApk(){ try{ if(window.PBTApp && PBTApp.gAuth) return false;   /* FM#590: نئی APK (PBTApp.gAuth) میں گوگل ڈرائیو کروم سے چلتی ہے — ڈرائیو کی روک صرف پرانی APK پر */
   return /;\s*wv\)/.test(navigator.userAgent) || !!(window.PBTApp || window.PBTAppNative || window.Android); }catch(e){ return false; } }
 async function _fmApkBackupFile(){
   try{ fmLockPause(120000); }catch(e){}
@@ -10606,8 +10606,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#589'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '☁️ نئی APK میں بھی گوگل ڈرائیو بیک اپ / ریسٹور (اجازت کروم میں، پھر «ایپ میں واپس جائیں»)';
+const APP_BUILD_VERSION = 'FM#590'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🔒 بکنگ اب کبھی سٹاک سے زیادہ نہیں (دوسرے فون کے آرڈر بھی گنے جاتے ہیں) + ✂️ کینچی ہر اُس چالان پر جس میں مال ہو';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -21746,7 +21746,7 @@ function renderChalanRateModal(){
         <div id="chHint_${key}" style="font-size:11px; font-weight:800; color:#b91c1c; text-align:center; margin-top:2px; min-height:0;"></div>
         <div style="display:flex; gap:6px; margin-top:6px;">
           <button type="button" id="chSrc_${key}" data-value="${srcSel}" onclick="openChSupplierPicker('${key}')" style="flex:1; min-width:0; height:40px; border:2px solid #0369a1; border-radius:10px; background:#fff; font-family:'JameelNooriNastaleeqKasheeda','Noto Nastaliq Urdu',serif; font-size:15px; color:#0c4a6e; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 8px;">${_chSrcLabel(srcSel)} ▾</button>
-          ${need ? `<button type="button" onclick="openChalanSplit(${v.variant_id}, ${c.chalanNo})" title="چالان کئی بیوپاریوں میں تقسیم کریں" style="flex:0 0 46px; height:38px; border:none; border-radius:9px; background:#7c3aed; color:#fff; font-size:17px; cursor:pointer; box-shadow:0 3px 0 #4c1d95;">✂️</button>` : ''}
+          ${(need || (typeof _chSplitOk590 === 'function' && _chSplitOk590(c))) ? `<button type="button" onclick="openChalanSplit(${v.variant_id}, ${c.chalanNo})" title="چالان کئی بیوپاریوں میں تقسیم کریں" style="flex:0 0 46px; height:38px; border:none; border-radius:9px; background:#7c3aed; color:#fff; font-size:17px; cursor:pointer; box-shadow:0 3px 0 #4c1d95;">✂️</button>` : ''}
           <button type="button" onclick="saveChalanAccounting(${v.variant_id}, ${c.chalanNo})" style="flex:0 0 52px; height:38px; border:none; border-radius:9px; background:#16a34a; color:#fff; font-size:18px; cursor:pointer; box-shadow:0 3px 0 #14532d;">✅</button>
         </div>
       </div>`;
@@ -22110,7 +22110,6 @@ function openChalanSplit(variantId, chalanNo){
   if(!isChalanAdmin()){ alert('صرف ایڈمن چالان تقسیم کر سکتا ہے'); return; }
   const {p, v} = findProductAndVariant(variantId); if(!v) return;
   const c = (v.chalans || []).find(x => x.chalanNo === chalanNo); if(!c) return;
-  if(c.accounted){ alert('اس چالان کا حساب پہلے ہی لگ چکا ہے'); return; }
   const reserved = Number((getChalanReservedMap(variantId) || {})[String(chalanNo)]) || 0;
   // ✂️ FM2210TH435 (صدام بھائی: قینچی رک گئی): پہلے آرڈرز میں بک مال ہو تو تقسیم بند تھی — صبح منشی آرڈر لے لیتا ہے، اس لیے
   //   قینچی تقریباً ہمیشہ رک جاتی تھی۔ اب تقسیم ہو جاتی ہے؛ بک شدہ مال محفوظ کرتے وقت حصوں میں خود بانٹ دیا جاتا ہے
@@ -22121,7 +22120,7 @@ function openChalanSplit(variantId, chalanNo){
     labor: c.sellLabor ?? (Number(v.sellLabor) || ''),
     isb: c.retail ?? (Number(v.retail) || ''),
     rwp: c.wholesale ?? (Number(v.wholesale) || ''),
-    src: '', pay: ''
+    src: c.accounted ? (c.isCash ? 'cash' : (c.supplierId != null ? String(c.supplierId) : '')) : '', pay: ''
   };
   chSplitState = { variantId, chalanNo, orig, parts: [ {...base, qty: ''}, {...base, qty: ''} ] };
   renderChalanSplit();
@@ -22232,7 +22231,7 @@ function saveChalanSplit(){
   if(!isChalanAdmin()){ alert('صرف ایڈمن'); return; }
   const {p, v} = findProductAndVariant(st.variantId); if(!v) return;
   const c = (v.chalans || []).find(x => x.chalanNo === st.chalanNo);
-  if(!c || c.accounted){ alert('یہ چالان اب پہلے جیسا نہیں رہا — دوبارہ کھولیں'); closeChalanSplit(); return; }
+  if(!c){ alert('یہ چالان اب پہلے جیسا نہیں رہا — دوبارہ کھولیں'); closeChalanSplit(); return; }
   const parts = st.parts.map((pt, i) => ({ i, qty: _chRound(_chPn(pt.qty)), rate: _chPn(pt.rate), labor: _chPn(pt.labor), isb: _chPn(pt.isb), rwp: _chPn(pt.isb), src: pt.src, pay: Math.max(0, Math.round(_chPn(pt.pay))) }));
   for(const pt of parts){
     const nm = 'حصہ ' + (pt.i + 1);
@@ -59093,6 +59092,137 @@ html body .pbtPw686:active{transform:scale(.92)}
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fix); else fix();
   setInterval(fix, 2000);
 })();
+</script>
+<script type="text/fm-boot">
+/* 🔒 FM#590 (مالک کا حکم، 8 دسمبر 2026 — «100 سٹاک پر 119 کی بکنگ»): بکنگ کبھی سٹاک سے زیادہ نہیں۔
+   وجہ: ہر فون صرف اپنے ریکارڈ سے حد دیکھتا تھا — دو فون ایک ساتھ آرڈر لکھیں تو دونوں کو پورا سٹاک خالی دکھتا؛ ایڈوانس آرڈر پر حد ہی نہیں تھی۔
+   اب: (1) آرڈر ٹیکنگ «آگے / ریویو» اور ایڈوانس آرڈر «محفوظ» سے پہلے کلاؤڈ سے تازہ سٹاک + سب فونوں کے آرڈر، پھر حد کی جانچ؛
+   (2) ایڈوانس آرڈر کی ٹوکری میں مقدار باقی سٹاک سے آگے نہیں؛ (3) پھر بھی کہیں زیادہ ہو جائے تو ایڈمن کو سرخ پٹی `#bkOver590`۔
+   ✂️ کینچی: پہلے صرف «حساب باقی» والے چالان پر — اب ہر اُس چالان پر جس میں مال ہو (حساب لگے چالان کی تقسیم پر پرانا کھاتہ `_chAccountCore` خود الٹتا ہے)۔ */
+(function(){
+  'use strict';
+  function nm(vid){ try{ var fp = findProductAndVariant(Number(vid)); return fp.p ? fp.p.name + (fp.v && fp.v.label ? ' (' + fp.v.label + ')' : '') : String(vid); }catch(e){ return String(vid); } }
+  function r2(x){ return Math.round((Number(x) || 0) * 100) / 100; }
+  function mineOf(orderId, vid){
+    if(orderId == null) return 0;
+    var o = (advanceOrdersData || []).find(function(x){ return x.id === orderId; });
+    if(!o || !_ordHoldsStock(o)) return 0;
+    var s = 0; (o.items || []).forEach(function(i){ if(i && Number(i.variant_id) === Number(vid)) s += Number(i.qty) || 0; });
+    return s;
+  }
+  function want(items){ var w = {}; (items || []).forEach(function(i){ if(!i || i.variant_id == null) return; w[i.variant_id] = r2((w[i.variant_id] || 0) + (Number(i.qty) || 0)); }); return w; }
+  function overList(w, orderId){
+    var out = [];
+    Object.keys(w).forEach(function(vid){ var mx = smAvailForVariant(Number(vid), mineOf(orderId, vid)); if(w[vid] > mx + 0.0001) out.push({vid: Number(vid), want: w[vid], max: mx}); });
+    return out;
+  }
+  function msg(list){
+    return '❌ سٹاک سے زیادہ بکنگ نہیں ہو سکتی:\n\n' + list.map(function(x){ return '• ' + nm(x.vid) + ': لکھا ' + x.want + ' — باقی صرف ' + x.max; }).join('\n') +
+      '\n\n(دوسرے فونوں کے آرڈر بھی گنے گئے ہیں) — مقدار کم کر کے دوبارہ کوشش کریں';
+  }
+  /* کلاؤڈ سے تازہ سٹاک + آرڈر (زیادہ سے زیادہ 7 سیکنڈ؛ نیٹ نہ ہو تو اسی فون کا ریکارڈ) */
+  function freshen(){
+    var t = new Promise(function(r){ setTimeout(r, 7000); });
+    var j = Promise.all([
+      Promise.resolve().then(function(){ return fetchProductsFromCloud(true); }).catch(function(){}),
+      Promise.resolve().then(function(){ return fetchAdvanceOrdersFromCloud(true); }).catch(function(){})
+    ]);
+    return Promise.race([j, t]).then(function(){ try{ recomputeReservedFromOrders(); }catch(e){} });
+  }
+  window._bkFreshen590 = freshen;
+
+  // (1-a) آرڈر ٹیکنگ: ریویو سے پہلے
+  var _oR = window.openOtReview;
+  if(typeof _oR === 'function') window.openOtReview = async function(){
+    try{
+      if(otCustomer){
+        await freshen();
+        var items = Object.keys(otQtyMap).filter(function(id){ return otCheckedMap[id] && (Number(otQtyMap[id]) || 0) > 0; }).map(function(id){ return {variant_id: Number(id), qty: Number(otQtyMap[id]) || 0}; });
+        var ov = overList(want(items), otSavedOrderId);
+        if(ov.length){ ov.forEach(function(x){ try{ updateOtStockCell(x.vid); }catch(e){} }); alert(msg(ov)); return; }
+      }
+    }catch(e){}
+    return _oR.apply(this, arguments);
+  };
+
+  // (1-b) ایڈوانس آرڈر: محفوظ کرنے سے پہلے
+  var _sA = window.saveAdvanceOrder;
+  if(typeof _sA === 'function') window.saveAdvanceOrder = async function(){
+    try{
+      if(advOrderCart && advOrderCart.length){
+        await freshen();
+        var ov = overList(want(advOrderCart), editingAdvOrderId);
+        if(ov.length){ alert(msg(ov)); return; }
+      }
+    }catch(e){}
+    return _sA.apply(this, arguments);
+  };
+
+  // (2) ایڈوانس آرڈر کی ٹوکری: باقی سٹاک سے آگے نہیں
+  function capCart(vid){
+    try{
+      var it = (advOrderCart || []).find(function(i){ return Number(i.variant_id) === Number(vid); });
+      if(!it) return;
+      var mx = smAvailForVariant(Number(vid), mineOf(editingAdvOrderId, vid));
+      if(it.qty > mx + 0.0001){
+        if(mx > 0) it.qty = mx; else advOrderCart = advOrderCart.filter(function(i){ return i !== it; });
+        try{ renderAdvOrderProductGrid(); }catch(e){}
+        try{ updateAdvOrderFloatingCartBar(); }catch(e){}
+        try{ alert('"' + nm(vid) + '" — ' + smStockMsg(mx)); }catch(e){}
+      }
+    }catch(e){}
+  }
+  ['addToAdvOrderCartGrid', 'changeAdvOrderCartQty'].forEach(function(fn){
+    var o = window[fn]; if(typeof o !== 'function') return;
+    window[fn] = function(vid){ var r = o.apply(this, arguments); capCart(vid); return r; };
+  });
+
+  // (3) ایڈمن کے لیے سرخ پٹی — کہیں بکنگ سٹاک سے زیادہ ہو (مثلاً پرانی بکنگ / نیٹ کے بغیر دو فون)
+  var hidSig = '';
+  function overAll(){
+    var out = [];
+    try{ (productsData || []).forEach(function(p){ (p.variants || []).forEach(function(v){
+      var st = Math.max(0, Number(v.stock) || 0), rs = Number(v.reserved) || 0;
+      if(rs > st + 0.0001) out.push({vid: v.variant_id, rs: r2(rs), st: r2(st)});
+    }); }); }catch(e){}
+    return out;
+  }
+  function bar(){
+    try{
+      var isAdmin = AppState.currentRole === 'admin' || document.body.classList.contains('role-admin');
+      var list = isAdmin ? overAll() : [];
+      var sig = list.map(function(x){ return x.vid + ':' + x.rs + '/' + x.st; }).join('|');
+      var el = document.getElementById('bkOver590');
+      if(!list.length || sig === hidSig){ if(el) el.remove(); return; }
+      if(!el){
+        el = document.createElement('div'); el.id = 'bkOver590'; el.dir = 'rtl';
+        el.style.cssText = 'position:fixed;left:8px;right:8px;bottom:74px;z-index:9000;background:#b91c1c;color:#fff;border-radius:12px;padding:8px 36px 8px 10px;box-shadow:0 6px 18px rgba(0,0,0,.3);font:800 13px/1.8 UrduAll,Arial,sans-serif;max-height:40vh;overflow:auto;';
+        document.body.appendChild(el);
+      }
+      el.innerHTML = '<button type="button" data-x="1" style="position:absolute;top:4px;left:6px;border:none;background:rgba(255,255,255,.2);color:#fff;border-radius:8px;width:26px;height:26px;font-size:15px;cursor:pointer;">✕</button>' +
+        '<div style="font-size:14px;">⚠️ بکنگ سٹاک سے زیادہ ہے — آرڈر کم کریں یا سٹاک ڈالیں:</div>' +
+        list.map(function(x){ return '<div data-v="' + x.vid + '" style="cursor:pointer;text-decoration:underline;">• ' + nm(x.vid) + ': بکنگ ' + x.rs + ' — سٹاک ' + x.st + '</div>'; }).join('');
+      el.onclick = function(e){
+        if(e.target.closest('[data-x]')){ hidSig = sig; el.remove(); return; }
+        var d = e.target.closest('[data-v]'); if(d){ try{ openBookingDetails(Number(d.getAttribute('data-v')), true); }catch(er){} }
+      };
+    }catch(e){}
+  }
+  var tm = null;
+  var _rc = window.recomputeReservedFromOrders;
+  if(typeof _rc === 'function') window.recomputeReservedFromOrders = function(){
+    var r = _rc.apply(this, arguments);
+    clearTimeout(tm); tm = setTimeout(bar, 1500);
+    return r;
+  };
+  setTimeout(bar, 8000); setInterval(bar, 60000);
+
+  // ✂️ کینچی: ہر اُس چالان پر جس میں مال ہو (صرف ایڈمن)
+  window._chSplitOk590 = function(c){
+    try{ return !!c && !isLegacyChalan(c) && (Number(c.origQty != null ? c.origQty : c.qty) || 0) > 0 && isChalanAdmin(); }catch(e){ return false; }
+  };
+})();
+
 </script>
 <script>
 /* 🗄️ FM2810WE471: بڑی الماری کا ڈیٹا یادداشت میں آنے کے بعد ایپ کا کوڈ چلتا ہے (ترتیب وہی)؛ اگر صفحہ پہلے ہی پورا کھل چکا ہو تو
