@@ -9772,7 +9772,7 @@ setInterval(fmWorkBackupReminder, 5 * 60 * 1000);
 
 // FM3011MO566 (ہیلپ ڈیسک #480): APK ایپ (ویب ویو) میں گوگل اپنا سائن اِن چلنے ہی نہیں دیتا («400 malformed» / «Could not load Google services») —
 // اس لیے APK میں ڈرائیو کی جگہ صاف اردو رہنمائی + «📁 بیک اپ فائل» (شیئر سے واٹس ایپ / فائلز میں محفوظ)؛ ویب سائٹ (Chrome) پر ڈرائیو ویسا
-function _fmIsApk(){ try{ if(window.PBTApp && PBTApp.gAuth) return false;   /* FM#590: نئی APK (PBTApp.gAuth) میں گوگل ڈرائیو کروم سے چلتی ہے — ڈرائیو کی روک صرف پرانی APK پر */
+function _fmIsApk(){ try{ if(window.PBTApp && PBTApp.gAuth) return false;   /* FM#591: نئی APK (PBTApp.gAuth) میں گوگل ڈرائیو کروم سے چلتی ہے — ڈرائیو کی روک صرف پرانی APK پر */
   return /;\s*wv\)/.test(navigator.userAgent) || !!(window.PBTApp || window.PBTAppNative || window.Android); }catch(e){ return false; } }
 async function _fmApkBackupFile(){
   try{ fmLockPause(120000); }catch(e){}
@@ -10606,8 +10606,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#590'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🔒 بکنگ اب کبھی سٹاک سے زیادہ نہیں (دوسرے فون کے آرڈر بھی گنے جاتے ہیں) + ✂️ کینچی ہر اُس چالان پر جس میں مال ہو';
+const APP_BUILD_VERSION = 'FM#591'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '📦 تقسیم میں پہلے پرانا چالان (جس میں مال بچا ہو) — اسے چھوڑ کر نیا شروع کرنے پر دو وارننگ + PIN';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -36018,9 +36018,12 @@ function renderPdProductList(query){
 function pdChalanFree(v, c, rm){ return _chRound((Number(c.qty) || 0) - ((rm || {})[c.chalanNo] || 0)); }
 function pdDefaultChalan(v){
   const rm = getChalanReservedMap(v.variant_id);
-  const live = (v.chalans || []).filter(c => (Number(c.qty) || 0) > 0).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  // 📦 FM#591 (مالک کا حکم، 8 دسمبر 2026 — «پرانے چالان میں 3 نگ بچے، منشی نیا شروع کر دیتا ہے»): پہلے سب سے نیا چالان خود کھلتا تھا،
+  //   اس لیے پرانے کا بچا مال کبھی وارننگ میں نہیں آتا تھا۔ اب سب سے پرانا چالان جس میں مال بچا ہو — اسے چھوڑ کر نئے پر جانے پر
+  //   pdLeaveGuard (دو وارننگ + PIN + ایڈمن کو اطلاع) خود آتا ہے
+  const live = (v.chalans || []).filter(c => (Number(c.qty) || 0) > 0).sort((a, b) => ((a.ts || 0) - (b.ts || 0)) || ((a.chalanNo || 0) - (b.chalanNo || 0)));
   const withFree = live.find(c => pdChalanFree(v, c, rm) > 0);
-  const pick = withFree || live[0];
+  const pick = withFree || live[live.length - 1];
   return pick ? pick.chalanNo : null;
 }
 function pdOpenVariant(vid){
@@ -59094,7 +59097,7 @@ html body .pbtPw686:active{transform:scale(.92)}
 })();
 </script>
 <script type="text/fm-boot">
-/* 🔒 FM#590 (مالک کا حکم، 8 دسمبر 2026 — «100 سٹاک پر 119 کی بکنگ»): بکنگ کبھی سٹاک سے زیادہ نہیں۔
+/* 🔒 FM#591 (مالک کا حکم، 8 دسمبر 2026 — «100 سٹاک پر 119 کی بکنگ»): بکنگ کبھی سٹاک سے زیادہ نہیں۔
    وجہ: ہر فون صرف اپنے ریکارڈ سے حد دیکھتا تھا — دو فون ایک ساتھ آرڈر لکھیں تو دونوں کو پورا سٹاک خالی دکھتا؛ ایڈوانس آرڈر پر حد ہی نہیں تھی۔
    اب: (1) آرڈر ٹیکنگ «آگے / ریویو» اور ایڈوانس آرڈر «محفوظ» سے پہلے کلاؤڈ سے تازہ سٹاک + سب فونوں کے آرڈر، پھر حد کی جانچ؛
    (2) ایڈوانس آرڈر کی ٹوکری میں مقدار باقی سٹاک سے آگے نہیں؛ (3) پھر بھی کہیں زیادہ ہو جائے تو ایڈمن کو سرخ پٹی `#bkOver590`۔
