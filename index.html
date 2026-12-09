@@ -10606,8 +10606,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#592'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🧾 گاہک کے اپنے آرڈر کا بک مال اسی کے بل میں — «سٹاک ختم» کی جھوٹی روک ختم + بچا مال چھوڑنے پر PIN دو دفعہ';
+const APP_BUILD_VERSION = 'FM#593'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🧾 آرڈر کا لکھا ہوا نام خودکار کسٹمر بن کر بل میں لگتا ہے — «کسٹمر کا نام فیڈ کریں» بار بار نہیں آئے گا + گاہک کھاتہ (لیجر) بٹن اب چلتا ہے';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -17744,10 +17744,56 @@ const FM_URDU_DAYS = ['اتوار', 'سوموار', 'منگل', 'بدھ', 'جم�
 // کوئی آئٹم ڈپلیکیٹ تو نہیں، کوئی ریٹ غلط تو نہیں۔ یہ اصل بل کا حصہ نہیں بنتا، صرف پریویو ہے ----------
 
 // ---------- 🔒 FM810TH343 (ہدایت): نقد/بغیر نام کسٹمر ختم — ہر بل کسی چنے ہوئے کسٹمر کے نام پر ہی بنے گا ----------
+// ---------- 🧾 FM#593 (صدام، تصویر): آرڈر میں جو نام لکھا ہو وہ فہرست کے کسٹمر سے نہ ملے تو بل پر بار بار
+//   «کسٹمر کا نام فیڈ کریں» آتا تھا۔ اب پہلے آرڈر کے id/نام/فون سے موجود کسٹمر ڈھونڈتے ہیں، نہ ملے تو
+//   اسی لکھے ہوئے نام سے نیا کسٹمر خودکار بن جاتا ہے اور بل اسی کے نام پر آگے چلتا ہے ----------
+function fmEnsureCustomerForOrder(order){
+  try{
+    if(!order) return null;
+    const nn = x => String(x || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    let c = (order.customer_id != null) ? customersData.find(x => String(x.customer_id) === String(order.customer_id)) : null;
+    if(!c && nn(order.customerName)) c = customersData.find(x => nn(x.name) === nn(order.customerName));
+    if(c) return c;
+    const name = String(order.customerName || '').replace(/\s+/g, ' ').trim();
+    if(!name || /walk-?in/i.test(name)) return null;
+    const phone = String(order.customerPhone || '').trim();
+    const digits = phone.replace(/\D/g, '');
+    if(digits){
+      c = customersData.find(x => x.phone && String(x.phone).replace(/\D/g, '') === digits);
+      if(c) return c;
+    }
+    c = {customer_id: nextCustomerId++, name: name, phone: phone, address:'', wallet_balance:0, total_receivable:0, walletHistory:[]};
+    customersData.push(c);
+    try{ pushCustomersToCloud(); }catch(e){}
+    try{ order.customer_id = c.customer_id; }catch(e){}
+    return c;
+  }catch(e){ return null; }
+}
+function fmSelectBillCustomer(c){
+  try{
+    const sel = document.getElementById('customerSelect');
+    if(!sel || !c) return;
+    if(!Array.from(sel.options).some(op => String(op.value) === String(c.customer_id))){
+      const op = document.createElement('option'); op.value = c.customer_id; op.textContent = c.name; sel.appendChild(op);
+    }
+    sel.value = c.customer_id;
+    Billing.counterSale = false;
+    try{ onCustomerChange(); }catch(e){}
+    try{ updateCustomerTriggerLabel(); }catch(e){}
+  }catch(e){}
+}
 function requireBillCustomer(){
   const cid = document.getElementById('customerSelect')?.value;
   const c = cid ? customersData.find(x => x.customer_id == cid) : null;
   if(c) return c;
+  // 🧾 FM#593: بل کسی آرڈر سے آیا ہے تو اسی آرڈر کے نام سے کسٹمر خودکار لگا دیں — الرٹ نہ آئے
+  if(typeof Billing !== 'undefined' && Billing && Billing.sourceAdvanceOrderId != null){
+    try{
+      const _ord = (advanceOrdersData || []).find(o => o.id === Billing.sourceAdvanceOrderId);
+      const _auto = fmEnsureCustomerForOrder(_ord);
+      if(_auto){ fmSelectBillCustomer(_auto); return _auto; }
+    }catch(e){}
+  }
   alert('⚠️ کسٹمر کا نام فیڈ کریں — بغیر نام کے بل آگے نہیں بن سکتا۔\nاوپر والی فہرست سے کسٹمر چنیں۔');
   try{ openCustomerList(); }catch(e){}
   try{ const t = document.getElementById('customerTriggerBox') || document.getElementById('customerSelectListWrap'); if(t && t.scrollIntoView) t.scrollIntoView({block:'center'}); }catch(e){}
@@ -17974,7 +18020,8 @@ function finalizeInvoice(){
       if(_o){
         const _nn = s => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
         customer = (_o.customer_id != null ? customersData.find(c => String(c.customer_id) === String(_o.customer_id)) : null)
-          || customersData.find(c => _nn(c.name) === _nn(_o.customerName));
+          || customersData.find(c => _nn(c.name) === _nn(_o.customerName))
+          || fmEnsureCustomerForOrder(_o); // 🧾 FM#593
         if(customer){
           const _sel = document.getElementById('customerSelect');
           if(_sel){
@@ -29280,6 +29327,7 @@ function shareSupListReport(){
    📒 صدام کی ہدایت (FM12SEPSA0724PM): کسٹمر لیجر — آرڈر ٹیکنگ کی کسٹمر لسٹ سے کسی بھی کسٹمر کا مکمل،
    خوبصورت (بلیک اینڈ وائٹ، رنگین ہیڈر) پرنٹ ایبل A4 لیجر — موجودہ بقایہ، 10/20 دن پہلے کا بقایہ،
    اور پچھلے 4 دن کی خریداری بمقابلہ ریکوری — تاکہ پتا چلے کون زیادہ خریدتا ہے مگر کم ریکوری دیتا ہے ---------- -->
+   ===================================================================== */
 let custLedgerActiveCustomerId = null;
 
 // ---------- 🧮 کسٹمر کی تمام سیل (بل) + ریکوری (walletHistory کی 'receivable_collected' انٹریز) کو
@@ -39042,7 +39090,8 @@ function fulfillAdvanceOrder(orderId){
 
   const _nmNorm = s => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
   const matchedCustomer = (order.customer_id != null ? customersData.find(c => String(c.customer_id) === String(order.customer_id)) : null)
-    || customersData.find(c => _nmNorm(c.name) === _nmNorm(order.customerName));
+    || customersData.find(c => _nmNorm(c.name) === _nmNorm(order.customerName))
+    || fmEnsureCustomerForOrder(order); // 🧾 FM#593: نام فہرست میں نہ ہو تو لکھے ہوئے نام سے خودکار کسٹمر
 
   // ---------- 📦 صدام کی ہدایت (FM10SEPTH): اب یہ آرڈر اصل بلنگ میں جا رہا ہے (جہاں finalizeInvoice خود
   // اصل v.stock کاٹے گا) — اس لیے یہاں صرف "بک شدہ" ریزرویشن خارج کریں، تاکہ سٹاک دوہرا نہ کٹے ---------- -->
