@@ -10606,8 +10606,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#594'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🧾 بل بنتے ہی اسی گاہک کی بکنگ خودکار کم ہوتی ہے — سٹاک دوہرا نہیں کٹتا، «سٹاک ختم» کی جھوٹی روک ختم؛ بل، آرڈر اور سٹاک ایڈمن تک خودکار جلدی پہنچتے ہیں';
+const APP_BUILD_VERSION = 'FM#595'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🧹 پرانی پھنسی ہوئی بکنگ (جو بل بن چکے ہیں مگر سرخ پٹی میں «بکنگ > سٹاک» دکھتی تھی) ایڈمن کے فون پر خودکار صاف ہوتی ہے';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -23032,7 +23032,7 @@ function offerCloseOrdersForDirectBill(invoice){
   //   کھلے آرڈر کی اتنی ہی بکنگ خودکار کم (پورا ہو گیا تو آرڈر مکمل، ورنہ باقی مقدار بکنگ میں)
   try{ fmConsumeBookings(invoice); }catch(e){}
 }
-function fmConsumeBookings(invoice){
+function fmConsumeBookings(invoice, opts){
   try{
     if(!invoice || !Array.isArray(invoice.items) || !invoice.items.length) return false;
     const nn = x => String(x || '').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -23040,7 +23040,7 @@ function fmConsumeBookings(invoice){
     if(cid == null && !nm) return false;
     const isHis = o => (o.customer_id != null && cid != null) ? String(o.customer_id) === String(cid) : (nm !== '' && nn(o.customerName) === nm);
     // ڈرافٹ آرڈر (منشی ابھی لکھ رہا ہے) کو نہیں چھیڑتے — اس کی چیزیں منشی کے فون سے بدلتی رہتی ہیں
-    const orders = (advanceOrdersData || []).filter(o => o && o.isDraft !== true && _ordHoldsStock(o) && isHis(o))
+    const orders = (advanceOrdersData || []).filter(o => o && o.isDraft !== true && _ordHoldsStock(o) && isHis(o) && (!opts || !opts.upTo || (Date.parse(o.createdAt) || 0) <= opts.upTo))
       .sort((a, b) => (Date.parse(a.createdAt) || 0) - (Date.parse(b.createdAt) || 0));
     if(!orders.length) return false;
     const left = {};
@@ -23062,6 +23062,7 @@ function fmConsumeBookings(invoice){
       });
       if(!touched) return;
       changed = true;
+      o.consumedInv = (o.consumedInv || []).concat([invoice.invoice_id]).slice(-30);
       const remain = items.filter(i => i && (i.variant_id == null || (Number(i.qty) || 0) > 0.0001));
       const stillHolds = remain.some(i => i && i.variant_id != null);
       if(!stillHolds){
@@ -59406,6 +59407,31 @@ html body .pbtPw686:active{transform:scale(.92)}
     }catch(e){}
     return _bp.apply(self, args);
   };
+
+  /* 🧹 پرانی پھنسی بکنگ کی صفائی (صرف ایڈمن کا فون): جس سبزی پر بکنگ > سٹاک ہو، اس کے وہ پچھلے 14 دن کے بل جو کسی آرڈر سے نہیں جڑے،
+     انہی گاہکوں کے پہلے بنے آرڈروں سے کم کیے جاتے ہیں — جب تک بکنگ سٹاک سے نیچے نہ آ جائے */
+  function overVids(){ var s = {}; try{ productsData.forEach(function(p){ (p.variants || []).forEach(function(v){ if((Number(v.reserved) || 0) > Math.max(0, Number(v.stock) || 0) + 0.0001) s[v.variant_id] = 1; }); }); }catch(e){} return s; }
+  function reconcile(){
+    try{
+      if(!AppState || AppState.currentRole !== 'admin') return;
+      if(typeof isCloudPollingPaused === 'function' && isCloudPollingPaused()) return;
+      recomputeReservedFromOrders();
+      var ov = overVids(); if(!Object.keys(ov).length) return;
+      var used = {};
+      (advanceOrdersData || []).forEach(function(o){ if(!o) return; if(o.fulfilledInvoiceId != null) used[o.fulfilledInvoiceId] = 1; (o.consumedInv || []).forEach(function(id){ used[id] = 1; }); });
+      var cut = Date.now() - 14 * 86400000;
+      var invs = (invoicesData || []).filter(function(i){ return i && i.status !== 'voided' && i.status !== 'rejected' && !used[i.invoice_id] && (Date.parse(i.created_at) || 0) >= cut; })
+        .sort(function(a, b){ return (Date.parse(a.created_at) || 0) - (Date.parse(b.created_at) || 0); });
+      invs.forEach(function(inv){
+        ov = overVids(); if(!Object.keys(ov).length) return;
+        var items = (inv.items || []).filter(function(it){ return it && ov[it.variant_id]; });
+        if(!items.length) return;
+        if(fmConsumeBookings({invoice_id: inv.invoice_id, customer_id: inv.customer_id, customer_name: inv.customer_name, items: items}, {upTo: (Date.parse(inv.created_at) || 0) + 60000})) recomputeReservedFromOrders();
+      });
+    }catch(e){}
+  }
+  window.fmReconcileBookings = reconcile;
+  setTimeout(reconcile, 12000); setInterval(reconcile, 120000);
 
   var T = {pb: 0, prod: 0, adv: 0}, busy = false;
   function ready(){ try{ return !!(AppState && AppState.currentRole && AppState.currentRole !== 'customer' && AppState.currentUser); }catch(e){ return false; } }
