@@ -10608,8 +10608,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#604'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🗄️ چالان الماری: پرانے، پورے بکے اور حساب شدہ چالان (15 دن سے پرانے) خود الماری میں — سبزی کا ڈبہ ہلکا؛ رپورٹ، بیوپاری کی پرچی اور ریکارڈ میں سب ویسے ہی نظر آتے ہیں، کچھ حذف نہیں';
+const APP_BUILD_VERSION = 'FM#605'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🗄️ بیوپاری الماری: 60 دن سے پرانی خرید اور لین دین کلاؤڈ میں الگ الماری میں — بیوپاریوں کا ڈبہ ہلکا؛ فون میں کھاتہ، پرچی اور ساری تاریخ پہلے جیسی، کچھ حذف نہیں';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -23697,11 +23697,13 @@ function deleteUserAccount(userId){
    تین طرفہ ملاپ (base/local/cloud) — کسی فون کی تبدیلی دوسرے سے نہیں مٹتی۔ تصاویر (سلپ) کلاؤڈ پر نہیں جاتیں
    ===================================================================== */
 let chalanArchiveData = loadFromStorage('chalanArchive', []); // 🗄️ FM#604: چالان الماری (پرانے، پورے بکے، حساب شدہ چالان)
+let supArchiveData = loadFromStorage('supHistArchive', []); // 🗄️ FM#605: بیوپاریوں کی پرانی خرید / لین دین کی الماری (صرف کلاؤڈ کا ڈبہ ہلکا؛ فون میں پوری تاریخ)
 const EXTRA_SYNC_DEFS = [
   { key: 'payments', idOf: x => x && x.payment_id, get: () => paymentsData, set: v => { paymentsData = v; }, bumpNext: v => { const m = v.reduce((a, x) => Math.max(a, Number(x.payment_id) || 0), 0); if(m >= nextPaymentId) nextPaymentId = m + 1; } },
   { key: 'diary', idOf: x => x && x.id, get: () => diaryData, set: v => { diaryData = v; }, bumpNext: v => { const m = v.reduce((a, x) => Math.max(a, Number(x.id) || 0), 0); if(m >= nextDiaryId) nextDiaryId = m + 1; } },
   { key: 'cashPurchases', idOf: x => x && x.id, get: () => cashPurchasesData, set: v => { cashPurchasesData = v; }, bumpNext: () => {} },
   { key: 'chalanArchive', idOf: x => x && x.id, get: () => chalanArchiveData, set: v => { chalanArchiveData = v; }, bumpNext: () => {} }, // 🗄️ FM#604
+  { key: 'supHistArchive', idOf: x => x && x.id, get: () => supArchiveData, set: v => { supArchiveData = v; }, bumpNext: () => {} }, // 🗄️ FM#605
   { key: 'categories', idOf: x => x, get: () => customCategories, set: v => { customCategories = v; }, bumpNext: () => {} },
 ];
 function _xHeavyStrip(x){
@@ -23784,6 +23786,7 @@ async function _xReadCloud(def){
 const _xBusy = {};
 const _xLastSig = {};
 async function extraSyncOne(def, forcePush){
+  if(def && def.key === 'supHistArchive' && !_saSS.off) return _saSS.syncAll(); // 🗄️ FM#605
   if(def && def.key === 'chalanArchive' && !_caSS.off) return _caSS.syncAll(); // 🗄️ FM#604: چالان الماری 10-10 دن کے ٹکڑوں میں
   if(def && def.key === 'cashPurchases' && !_cpSS.off) return _cpSS.syncAll(); // 📦 FM2710TU460: نقد خریداری مہینہ وار ٹکڑوں میں
   if(def && def.key === 'payments' && !_payShardOff) return paySyncAll(); // 💳 FM2710TU455: ادائیگیاں 10 دن کے ٹکڑوں میں
@@ -24054,6 +24057,158 @@ async function fmChArcRun(force){
   return { added, moved };
 }
 setTimeout(() => { try{ fmChArcRun(); }catch(e){} }, 120000);
+/* =====================================================================
+   🗄️ FM#605 (مالک کا حکم، 13 دسمبر 2026 — ڈبوں کا منصوبہ، قدم 3: بیوپاری الماری): بیوپاریوں کے ڈبے (shopData/suppliers) میں
+   ہر بیوپاری کی پوری خرید (purchaseHistory) اور لین دین (ledgerHistory) ہمیشہ کے لیے جاتی تھی — ڈبہ روز بھرتا۔
+   اب 60 دن سے پرانی (وصول شدہ) خرید اور لین دین کلاؤڈ میں الگ الماری (shopData/supHistArchive_YYYYMM1|2|3) میں رہتی ہے۔
+   - ہر فون میں پوری تاریخ پہلے جیسی (کوئی اسکرین / کھاتہ / پرچی نہیں بدلی)؛ صرف کلاؤڈ کے ڈبے میں جاتے وقت پرانی سطریں
+     ہٹتی ہیں — اور صرف وہی جو الماری کے کلاؤڈ ٹکڑے میں پکی ہو چکی ہوں
+   - کلاؤڈ سے لیتے وقت ڈبہ + الماری جوڑ کر پوری فہرست بنتی ہے، پھر پہلے والا ملاپ (کچھ نہیں بدلا)
+   - تصویر والی سطر کبھی الماری میں نہیں جاتی
+   ===================================================================== */
+const _saSS = _mkShardSync({ key: 'supHistArchive', idOf: x => x && x.id,
+  ord: x => String((x && x.m) || '') + String((x && x.d) || ''),
+  shardOf: x => String((x && x.m) || '0000000'),
+  after: () => { try{ saveToStorage('supHistArchive', supArchiveData); }catch(e){} } });
+const SA_DAYS = 60, _SA_ARR = { p: 'purchaseHistory', l: 'ledgerHistory' };
+function _saCut(){ return toLocalDateStr(new Date(Date.now() - SA_DAYS * 86400000)); }
+function _saDay(k, e){ return String((e && (k === 'p' ? (e.date || e.receivedDate) : e.date)) || '').slice(0, 10); }
+function _saIsOld(k, e, cut){
+  if(!e || typeof e !== 'object') return false;
+  const d = _saDay(k, e); if(!/^\d{4}-\d{2}-\d{2}$/.test(d) || d >= cut) return false;
+  if(k === 'p' && e.status !== 'received') return false;
+  return true;
+}
+function _saShard(d){ const dd = +String(d).slice(8, 10); return String(d).slice(0, 4) + String(d).slice(5, 7) + (dd <= 10 ? '1' : dd <= 20 ? '2' : '3'); }
+function _saIds(sid, k, arr){
+  const occ = new Map(), po = new Set();
+  return (arr || []).map(e => {
+    if(!e || typeof e !== 'object') return null;
+    if(k === 'p' && e.poId != null && !po.has(String(e.poId))){ po.add(String(e.poId)); return sid + '|p|' + e.poId; }
+    const h = _sigH(_stableStr(e)); const n = (occ.get(h) || 0) + 1; occ.set(h, n);
+    return sid + '|' + k + '|' + h + '|' + n;
+  });
+}
+let _saIdx = null, _saIdxRef = null, _saIdxLen = -1;
+function _saIndex(){
+  const a = supArchiveData || [];
+  if(_saIdx && _saIdxRef === a && _saIdxLen === a.length) return _saIdx;
+  const m = new Map();
+  a.forEach(x => { if(!x || !x.x) return; const k = String(x.sid); if(!m.has(k)) m.set(k, []); m.get(k).push(x); });
+  _saIdx = m; _saIdxRef = a; _saIdxLen = a.length; return m;
+}
+let _saSyncAt = 0;
+// اس فون کی کوئی پرانی سطر کلاؤڈ کے ڈبے میں نہیں اور الماری کی فہرست میں بھی نہیں؟ — پہلے الماری تازہ کریں (ورنہ ملاپ اسے غائب سمجھ لیتا)
+function _saNeedSync(remote){
+  if(Date.now() - _saSyncAt < 60000) return false;
+  const rm = new Map((remote || []).map(r => [String(r && r.supplier_id), r]));
+  const cut = _saCut(), aIds = new Set((supArchiveData || []).map(e => e && e.id));
+  for(const s of (suppliersData || [])){
+    if(!s) continue; const r = rm.get(String(s.supplier_id)); if(!r) continue;
+    for(const k of ['p', 'l']){
+      const f = _SA_ARR[k], la = Array.isArray(s[f]) ? s[f] : [], ra = Array.isArray(r[f]) ? r[f] : [];
+      if(la.length <= ra.length) continue;
+      const rIds = new Set(_saIds(s.supplier_id, k, ra)), lIds = _saIds(s.supplier_id, k, la);
+      for(let i = 0; i < la.length; i++){ if(_saIsOld(k, la[i], cut) && !rIds.has(lIds[i]) && !aIds.has(lIds[i])) return true; }
+    }
+  }
+  return false;
+}
+// کلاؤڈ کا ڈبہ + الماری = پوری فہرست
+async function _saAttach(remote){
+  if(!Array.isArray(remote)) return remote;
+  try{ if(!_saSS.off && _saNeedSync(remote)){ _saSyncAt = Date.now(); await _saSS.syncAll(); } }catch(e){}
+  if(!(supArchiveData || []).length) return remote;
+  const idx = _saIndex();
+  return remote.map(r => {
+    if(!r || typeof r !== 'object') return r;
+    const list = idx.get(String(r.supplier_id)); if(!list || !list.length) return r;
+    const o = Object.assign({}, r);
+    ['p', 'l'].forEach(k => {
+      const f = _SA_ARR[k], cur = Array.isArray(r[f]) ? r[f] : [];
+      const have = new Set(_saIds(r.supplier_id, k, cur));
+      const add = list.filter(e => e.k === k && !have.has(e.id)).sort((a, b) => String(b.d).localeCompare(String(a.d))).map(e => _syncClone(e.x));
+      if(add.length) o[f] = cur.concat(add);
+    });
+    return o;
+  });
+}
+// کلاؤڈ کے ڈبے میں جاتے وقت: الماری میں پکی ہو چکی پرانی سطریں ہٹا دیں
+function _saOut(json){
+  try{
+    if(_saSS.off || !(supArchiveData || []).length) return json;
+    const list = JSON.parse(json); if(!Array.isArray(list)) return json;
+    const byId = new Map((supArchiveData || []).map(e => [e.id, e])), bases = {};
+    const baseOf = m => bases[m] || (bases[m] = loadFromStorage('xsyncBase_supHistArchive_' + m, {}) || {});
+    const cut = _saCut(); let n = 0;
+    const out = list.map(s => {
+      if(!s || typeof s !== 'object') return s;
+      const o = Object.assign({}, s);
+      ['p', 'l'].forEach(k => {
+        const f = _SA_ARR[k]; if(!Array.isArray(s[f]) || !s[f].length) return;
+        const ids = _saIds(s.supplier_id, k, s[f]);
+        o[f] = s[f].filter((e, i) => {
+          if(!_saIsOld(k, e, cut)) return true;
+          const a = byId.get(ids[i]); if(!a || _stableStr(a.x) !== _stableStr(e)) return true;
+          if(baseOf(a.m)[String(a.id)] !== _stableStr(_xHeavyStrip(a))) return true; // ابھی کلاؤڈ میں پکی نہیں
+          n++; return false;
+        });
+      });
+      return o;
+    });
+    return n ? JSON.stringify(out) : json;
+  }catch(e){ return json; }
+}
+// فون کی پوری تاریخ سے الماری کی فہرست تازہ (نئی پرانی سطریں جوڑیں، بدلی ہوئی تازہ؛ اسی فون پر مٹائی گئی ہٹائیں)
+function _saHarvest(){
+  const cut = _saCut(), byId = new Map((supArchiveData || []).map(e => [e.id, e]));
+  const prev = loadFromStorage('supHistArcSeen', null), seenNow = {}, alive = new Set(), lost = {};
+  let ch = false; const add = [];
+  (suppliersData || []).forEach(s => {
+    if(!s || typeof s !== 'object') return; alive.add(String(s.supplier_id));
+    ['p', 'l'].forEach(k => {
+      const arr = s[_SA_ARR[k]]; if(!Array.isArray(arr)) return;
+      const ids = _saIds(s.supplier_id, k, arr);
+      arr.forEach((e, i) => {
+        if(!_saIsOld(k, e, cut)) return;
+        if(_stableStr(_xHeavyStrip(e)) !== _stableStr(e)) return; // تصویر والی سطر نہیں
+        const id = ids[i]; seenNow[id] = 1; const ex = byId.get(id), d = _saDay(k, e);
+        if(!ex){ const x = { id, sid: s.supplier_id, k, d, m: _saShard(d), x: _syncClone(e) }; add.push(x); byId.set(id, x); ch = true; }
+        else if(_stableStr(ex.x) !== _stableStr(e)){ ex.x = _syncClone(e); ex.d = d; ex.m = _saShard(d); ch = true; }
+      });
+    });
+  });
+  let list = (supArchiveData || []).concat(add);
+  if(prev && typeof prev === 'object'){
+    list.forEach(e => { if(e && prev[e.id] && !seenNow[e.id] && alive.has(String(e.sid))) lost[e.sid] = (lost[e.sid] || 0) + 1; });
+    const before = list.length;
+    // 🛡️ ایک ساتھ بہت سی سطریں غائب = فون کا ڈیٹا ادھورا، مٹانا نہیں — صرف چند (واقعی مٹائی گئی) ہٹیں
+    list = list.filter(e => !(e && prev[e.id] && !seenNow[e.id] && alive.has(String(e.sid)) && (lost[e.sid] || 0) <= 5));
+    if(list.length !== before) ch = true;
+  }
+  saveToStorage('supHistArcSeen', seenNow);
+  if(ch){ supArchiveData = list; saveToStorage('supHistArchive', supArchiveData); }
+  return ch;
+}
+let _saBusy = false;
+async function fmSupArcRun(force){
+  if(_saBusy) return { busy: true };
+  const day = toLocalDateStr(new Date());
+  if(!force && loadFromStorage('fm_supArc_day', '') === day) return { skip: 'day' };
+  if(_saSS.off) return { skip: 'off' };
+  _saBusy = true; let r = {};
+  try{
+    _saHarvest();
+    await _saSS.syncAll();
+    if(!_saSS.off){ try{ await pushSuppliersToCloud(); }catch(e){} }
+    saveToStorage('fm_supArc_day', day);
+    r = { total: (supArchiveData || []).length };
+    saveToStorage('fm_supArc_last', Object.assign({ at: Date.now() }, r));
+  }catch(e){ console.warn('sup archive', e); }
+  finally{ _saBusy = false; }
+  return r;
+}
+setTimeout(() => { try{ fmSupArcRun(); }catch(e){} }, 150000);
 let _payShardOff = false;
 // کلاؤڈ کا اپنا وقت (updateTime) نمبر میں — فہرست میں یہی لکھا جاتا ہے تاکہ دو فون ایک ساتھ لکھیں تو بھی کسی کی تبدیلی نظر سے نہ چھوٹے
 function _utNum(v){
@@ -43387,7 +43542,7 @@ async function takeDailyCloudSnapshot(force){
     try{
       const res = await authFirestoreFetch(`shopData/snap${slot}_${L.key}?key=${FIREBASE_API_KEY}`, {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fields: { json: { stringValue: JSON.stringify(arr) }, date: { stringValue: today }, count: { integerValue: String(arr.length) }, savedAt: { integerValue: String(Date.now()) } } })
+        body: JSON.stringify({ fields: { json: { stringValue: (L.key === 'suppliers' && typeof _saOut === 'function') ? _saOut(JSON.stringify(arr)) : JSON.stringify(arr) }, date: { stringValue: today }, count: { integerValue: String(arr.length) }, savedAt: { integerValue: String(Date.now()) } } }) // 🗄️ FM#605: بیوپاری ہلکے
       });
       if(!res || !res.ok) okAll = false;
     }catch(e){ okAll = false; }
@@ -44942,7 +45097,8 @@ async function _pushMergedRaw(cfg){
       updateTime = doc.updateTime || null;
       const str = doc.fields?.json?.stringValue;
       if(str){
-        const remote = JSON.parse(str);
+        let remote = JSON.parse(str);
+        if(cfg.inRemote && Array.isArray(remote)) remote = await cfg.inRemote(remote); // 🗄️ FM#605
         if(Array.isArray(remote)){
           let merged = _mergeRecordsThreeWay(_baseWithSent(cfg, remote), cfg.get(), remote, cfg.id, cfg.counters, cfg.hists, cfg.seed);
           if(cfg.guard) merged = fmDelGuard(cfg.guard, merged, remote, x => x && x[cfg.id]); // 🛡️ FM1211TH521
@@ -44960,7 +45116,7 @@ async function _pushMergedRaw(cfg){
     const sentJson = JSON.stringify(cfg.get()); // 🐞 FM510MO317: بھیجی جانے والی اسی لمحے کی کاپی
     cfg.synced = null;
     try{ saveToStorage(_sentKey(cfg), JSON.parse(sentJson)); }catch(e){} // 🔒 FM1810SU410: جواب گم بھی ہو جائے تو یاد رہے کیا بھیجا
-    const fields = Object.assign({ json: { stringValue: sentJson }, updatedAt: { integerValue: String(Date.now()) } }, cfg.extra ? cfg.extra() : {});
+    const fields = Object.assign({ json: { stringValue: cfg.outJson ? cfg.outJson(sentJson) : sentJson }, updatedAt: { integerValue: String(Date.now()) } }, cfg.extra ? cfg.extra() : {}); // 🗄️ FM#605: outJson
     const res = await authFirestoreFetch(`${cfg.path}?key=${FIREBASE_API_KEY}${pre}`, {
       method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields })
     });
@@ -44985,8 +45141,9 @@ async function _fetchMergedRaw(cfg){
   const doc = await res.json();
   const str = doc.fields?.json?.stringValue;
   if(!str) return false;
-  const remote = JSON.parse(str);
+  let remote = JSON.parse(str);
   if(!Array.isArray(remote)) return false;
+  if(cfg.inRemote) remote = await cfg.inRemote(remote); // 🗄️ FM#605: ڈبہ + الماری
   if(cfg.dg) _dgMergeRemote(cfg.dg, doc); // 🛡️ FM610TU320
   // 🛟 FM0311TU499 (ہیلپ ڈیسک #48، صدام): اس فون کی فہرست خالی ہو (مقامی ڈیٹا مٹ گیا / الماری سے نہ آیا) اور کلاؤڈ میں ریکارڈ ہوں تو
   //   ملاپ اسے «سب حذف» سمجھ کر ہمیشہ خالی رکھتا تھا (گاہک غائب، کلاؤڈ میں پورے) — اب کلاؤڈ والی پوری فہرست واپس (حذف شدہ پہرے سے چھن کر)
@@ -45018,6 +45175,7 @@ function _supCfg(){
     get: () => suppliersData, set: v => { suppliersData = v; },
     getBase: () => suppliersSyncBase, setBase: v => { suppliersSyncBase = _syncClone(v); try{ saveToStorage('suppliersSyncBase', suppliersSyncBase); }catch(e){} },
     dg: 'suppliers', extra: () => ({ nextSupplierId: { integerValue: String(nextSupplierId) }, delGuard: _dgField('suppliers') }),
+    inRemote: r => _saAttach(r), outJson: j => _saOut(j), // 🗄️ FM#605: پرانی تاریخ الماری میں
     onDoc: d => { const n = parseInt(d.fields?.nextSupplierId?.integerValue || '0'); if(n > nextSupplierId) nextSupplierId = n; },
     save: () => { saveToStorage('suppliers', suppliersData); saveToStorage('nextSupplierId', nextSupplierId); },
     push: () => pushSuppliersToCloud() };
