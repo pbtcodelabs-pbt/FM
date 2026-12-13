@@ -10606,8 +10606,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#601'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🔒 آرڈر کا کلاؤڈ ڈبہ اب کبھی نہیں بھرتا — منشی کا آرڈر ہر حال میں فوراً ایڈمن تک (ہفتوں پرانے بغیر بل کے آرڈر بھی جگہ نہیں روکتے)';
+const APP_BUILD_VERSION = 'FM#602'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '📏 کلاؤڈ کے ہر ڈبے کا اصل سائز روز خود ناپا جاتا ہے — کوئی ڈبہ بھرنے کے قریب ہو تو ڈویلپر کو پہلے ہی خبر (آپ کا کام ویسا ہی)';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -10901,11 +10901,34 @@ function _docLabel(n){
 }
 function _docMeterLoad(){ try{ return JSON.parse(localStorage.getItem(DOC_METER_KEY) || '{}') || {}; }catch(e){ return {}; } }
 function _docMeterSave(m){ try{ localStorage.setItem(DOC_METER_KEY, JSON.stringify(m)); }catch(e){} }
+// 📏 FM#602 (مالک کا حکم، 13 دسمبر — «ڈبوں کا اصل سائز»): پہلے سائز حروف میں ناپا جاتا تھا (اردو = 2 بائٹ، فائربیس کی حد بائٹس میں) —
+//   اب اصل بائٹس: ہر خانے کی قیمت + نام (فائربیس کا اپنا حساب)؛ پورا خط (body) نہیں جس میں \" وغیرہ زائد ہیں
+function _mB(s){ try{ return new TextEncoder().encode(String(s)).length; }catch(e){ try{ return unescape(encodeURIComponent(String(s))).length; }catch(x){ return String(s).length; } } }
+function _docFieldsBytes(fields){
+  let b = 32;
+  try{ Object.keys(fields || {}).forEach(k => { const f = fields[k] || {}; b += _mB(k) + 1;
+    if(typeof f.stringValue === 'string') b += _mB(f.stringValue) + 1;
+    else if(f.integerValue != null || f.doubleValue != null || f.timestampValue != null) b += 8;
+    else if(f.booleanValue != null || f.nullValue !== undefined) b += 1;
+    else b += _mB(JSON.stringify(f)); }); }catch(e){}
+  return b;
+}
 function _docMeterNote(tail, body){
   if(typeof body !== 'string' || !tail) return;
   const name = String(tail).split('/').filter(Boolean).pop(); if(!name) return;
-  const m = _docMeterLoad(); m[name] = { b: body.length, at: Date.now() }; _docMeterSave(m);
-  if(body.length >= DOC_LIMIT * DOC_WARN && !_docRetired(name, m)) _docMeterWarn(name, body.length);
+  let b = 0; try{ b = _docFieldsBytes(JSON.parse(body).fields); }catch(e){ b = _mB(body); }
+  const m = _docMeterLoad(); m[name] = { b, at: Date.now() }; _docMeterSave(m);
+  if(b >= DOC_LIMIT * DOC_WARN && !_docRetired(name, m)){ _docMeterWarn(name, b); _docMeterReport(name, b); }
+}
+// 📡 FM#602: کوئی ڈبہ 60% سے اوپر جائے تو ڈویلپر کو ہیلپ ڈیسک میں خودکار خبر (گاہک کو کچھ نظر نہیں آتا؛ ہر ڈبہ دن میں ایک بار)
+function _docMeterReport(name, b){
+  try{
+    if(typeof PBTHelp === 'undefined' || !PBTHelp || typeof PBTHelp.crash !== 'function') return;
+    const k = DOC_METER_KEY + '_rep_' + name, day = new Date().toDateString();
+    if(localStorage.getItem(k) === day) return; localStorage.setItem(k, day);
+    const pct = Math.round(b / DOC_LIMIT * 100);
+    PBTHelp.crash(new Error('📦 BOX ' + name + ' ' + pct + '% (' + Math.round(b / 1024) + 'KB / 1024KB) — ' + _docLabel(name)), { file: 'box-meter' });
+  }catch(e){}
 }
 function _docMeterWarn(name, b){
   try{
@@ -11083,7 +11106,7 @@ async function docMeterScanAll(){
       const res = await authFirestoreFetch(`${'shopData'}?pageSize=100${token ? '&pageToken=' + encodeURIComponent(token) : ''}&key=${FIREBASE_API_KEY}`, { cache: 'no-store', _raw: true }); // 🗜️ اصل (دبا ہوا) سائز
       if(!res || !res.ok) throw new Error(res ? res.status : 0);
       const j = await res.json();
-      (j.documents || []).forEach(d => { const n = String(d.name || '').split('/').pop(); m[n] = { b: JSON.stringify(d.fields || {}).length, at: Date.now() }; });
+      (j.documents || []).forEach(d => { const n = String(d.name || '').split('/').pop(); m[n] = { b: _docFieldsBytes(d.fields), at: Date.now() }; }); // 📏 FM#602: اصل بائٹس
       token = j.nextPageToken || ''; if(!token) break;
     }
     _docMeterSave(m);
@@ -11091,7 +11114,18 @@ async function docMeterScanAll(){
   renderDocMeterBox();
   const worstN = Object.keys(m).filter(n => !_docRetired(n, m)).sort((a, b) => m[b].b - m[a].b)[0];
   if(worstN && m[worstN].b >= DOC_LIMIT * DOC_WARN) _docMeterWarn(worstN, m[worstN].b);
+  Object.keys(m).forEach(n => { if(!_docRetired(n, m) && m[n].b >= DOC_LIMIT * DOC_WARN) _docMeterReport(n, m[n].b); }); // 📡 FM#602
 }
+// 📡 FM#602: مالک (ایڈمن) کے فون پر دن میں ایک بار خاموش ناپ — سب ڈبے (لکھے بغیر بھی جو بڑھ رہے ہوں)؛ نتیجہ ڈویلپر پینل کے میٹر میں، 60%+ ہیلپ ڈیسک میں
+setTimeout(function _docAutoScan(){
+  try{
+    if(AppState.currentRole !== 'admin' || navigator.onLine === false || document.hidden){ setTimeout(_docAutoScan, 10 * 60e3); return; }
+    const k = DOC_METER_KEY + '_autoDay', day = new Date().toDateString();
+    if(localStorage.getItem(k) === day) return;
+    localStorage.setItem(k, day);
+    docMeterScanAll();
+  }catch(e){}
+}, 90 * 1000);
 async function fbUsageFlush(){
   _fbURoll();
   if(!navigator.onLine || (!_fbU.old && !_fbU.pr && !_fbU.pw && !_fbU.pd)) return;
