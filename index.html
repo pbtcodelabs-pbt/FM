@@ -10606,8 +10606,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#595'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🧹 پرانی پھنسی ہوئی بکنگ (جو بل بن چکے ہیں مگر سرخ پٹی میں «بکنگ > سٹاک» دکھتی تھی) ایڈمن کے فون پر خودکار صاف ہوتی ہے';
+const APP_BUILD_VERSION = 'FM#599'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '⚠️ ہوم پر «بکنگ سٹاک سے زیادہ» کی بڑی سرخ پٹی ختم — اب اوپر چھوٹی پٹی، دبانے پر ہر چیز کے آرڈر اور ایک بٹن سے پرانی بکنگ ختم / سٹاک ڈالیں';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -59293,37 +59293,139 @@ html body .pbtPw686:active{transform:scale(.92)}
     window[fn] = function(vid){ var r = o.apply(this, arguments); capCart(vid); return r; };
   });
 
-  // (3) ایڈمن کے لیے سرخ پٹی — کہیں بکنگ سٹاک سے زیادہ ہو (مثلاً پرانی بکنگ / نیٹ کے بغیر دو فون)
-  var hidSig = '';
+  // (3) 🟠 FM#599 (مالک کا حکم، 13 دسمبر 2026 — «ہوم پر سٹاک کا ایرر بہترین طریقے سے حل کریں»):
+  //   پرانی سرخ پٹی ہر اسکرین پر نیچے چپک کر بٹن ڈھانپتی، بند کرنے کے بعد ایپ کھلتے ہی پھر آ جاتی، اور حل کا راستہ نہیں دیتی تھی۔
+  //   اب: صرف ہوم کے اوپر ایک چھوٹی پٹی `#bkOverChip599` («⚠️ N چیزوں کی بکنگ سٹاک سے زیادہ — دیکھیں اور ٹھیک کریں»)؛
+  //   ✕ = آج کے لیے چھپ (`fmBkOverHide599`، نئی چیز / زیادہ فرق آئے تو پھر)؛ دبانے پر حل کا کارڈ `#bkOverM599`:
+  //   ہر چیز کا سٹاک / بکنگ / زیادہ + کون سے آرڈر مال روکے ہیں (پرانے دن والے نمایاں) + «اس آرڈر کی بکنگ ختم» / «پرانے دنوں کے
+  //   آرڈروں کی بکنگ ختم» / «سٹاک ڈالیں»۔ بکنگ ختم = پرانا `bookingClearedAt` طریقہ — آرڈر فہرست میں رہتا ہے، کچھ ڈیلیٹ نہیں۔
+  var HK = 'fmBkOverHide599';
   function overAll(){
     var out = [];
     try{ (productsData || []).forEach(function(p){ (p.variants || []).forEach(function(v){
       var st = Math.max(0, Number(v.stock) || 0), rs = Number(v.reserved) || 0;
-      if(rs > st + 0.0001) out.push({vid: v.variant_id, rs: r2(rs), st: r2(st)});
+      if(rs > st + 0.0001) out.push({vid: v.variant_id, rs: r2(rs), st: r2(st), ex: r2(rs - st)});
     }); }); }catch(e){}
     return out;
   }
+  function isAdm(){ try{ return AppState.currentRole === 'admin' || document.body.classList.contains('role-admin'); }catch(e){ return false; } }
+  function dayKey(){ var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function hidden(list){
+    try{ var h = JSON.parse(localStorage.getItem(HK) || 'null'); if(!h || h.d !== dayKey()) return false;
+      return list.every(function(x){ return h.m[x.vid] != null && x.ex <= h.m[x.vid] + 0.0001; }); }catch(e){ return false; }
+  }
+  function hideToday(list){ try{ var m = {}; list.forEach(function(x){ m[x.vid] = x.ex; }); localStorage.setItem(HK, JSON.stringify({d: dayKey(), m: m})); }catch(e){} }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function sod(){ var d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
+  function ageDays(o){ var t = Date.parse(o && o.createdAt) || 0; if(!t) return 0; var s = sod(); return t >= s ? 0 : Math.ceil((s - t) / 86400000); }
+  function ordersFor(vid){ try{ return bookingOrdersForVariant(Number(vid)).sort(function(a, b){ return (Date.parse(a.o.createdAt) || 0) - (Date.parse(b.o.createdAt) || 0); }); }catch(e){ return []; } }
+  function oldOrders(list){
+    var seen = {}, out = [];
+    list.forEach(function(x){ ordersFor(x.vid).forEach(function(r){ if(ageDays(r.o) > 0 && !seen[r.o.id]){ seen[r.o.id] = 1; out.push(r.o); } }); });
+    return out;
+  }
+  function saveOrders(){
+    try{ recomputeReservedFromOrders(); }catch(e){}
+    try{ persistAllData(); }catch(e){}
+    try{ pushAdvanceOrdersToCloud(); }catch(e){}
+    try{ refreshOtAfterStockChange(); }catch(e){}
+    try{ if(typeof renderAdvanceOrdersScreen === 'function') renderAdvanceOrdersScreen(); }catch(e){}
+  }
+  function release(orders){
+    var at = new Date().toISOString();
+    orders.forEach(function(o){ if(o){ o.stockReleased = true; o.bookingClearedAt = at; } });
+    saveOrders(); render(); bar();
+  }
+  function toast(t){ try{ if(typeof fmPkToast === 'function') return fmPkToast(t); }catch(e){} }
   function bar(){
     try{
-      var isAdmin = AppState.currentRole === 'admin' || document.body.classList.contains('role-admin');
-      var list = isAdmin ? overAll() : [];
-      var sig = list.map(function(x){ return x.vid + ':' + x.rs + '/' + x.st; }).join('|');
-      var el = document.getElementById('bkOver590');
-      if(!list.length || sig === hidSig){ if(el) el.remove(); return; }
+      var host = document.getElementById('screen-home');
+      var list = isAdm() ? overAll() : [];
+      var old = document.getElementById('bkOver590'); if(old) old.remove();   /* پرانی سرخ پٹی (پرانا کیش) نہ رہے */
+      var el = document.getElementById('bkOverChip599');
+      if(!host || !list.length || hidden(list)){ if(el) el.remove(); return; }
       if(!el){
-        el = document.createElement('div'); el.id = 'bkOver590'; el.dir = 'rtl';
-        el.style.cssText = 'position:fixed;left:8px;right:8px;bottom:74px;z-index:9000;background:#b91c1c;color:#fff;border-radius:12px;padding:8px 36px 8px 10px;box-shadow:0 6px 18px rgba(0,0,0,.3);font:800 13px/1.8 UrduAll,Arial,sans-serif;max-height:40vh;overflow:auto;';
-        document.body.appendChild(el);
+        el = document.createElement('div'); el.id = 'bkOverChip599'; el.dir = 'rtl';
+        el.style.cssText = 'display:flex;align-items:center;gap:8px;margin:2px 0 8px;padding:7px 10px;border-radius:14px;background:#fff7ed;border:2px solid #f97316;color:#9a3412;font:800 14px/1.6 UrduAll,Arial,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(249,115,22,.18);';
+        el.addEventListener('click', function(e){
+          if(e.target.closest('[data-x]')){ e.stopPropagation(); hideToday(overAll()); el.remove(); return; }
+          openM();
+        });
       }
-      el.innerHTML = '<button type="button" data-x="1" style="position:absolute;top:4px;left:6px;border:none;background:rgba(255,255,255,.2);color:#fff;border-radius:8px;width:26px;height:26px;font-size:15px;cursor:pointer;">✕</button>' +
-        '<div style="font-size:14px;">⚠️ بکنگ سٹاک سے زیادہ ہے — آرڈر کم کریں یا سٹاک ڈالیں:</div>' +
-        list.map(function(x){ return '<div data-v="' + x.vid + '" style="cursor:pointer;text-decoration:underline;">• ' + nm(x.vid) + ': بکنگ ' + x.rs + ' — سٹاک ' + x.st + '</div>'; }).join('');
-      el.onclick = function(e){
-        if(e.target.closest('[data-x]')){ hidSig = sig; el.remove(); return; }
-        var d = e.target.closest('[data-v]'); if(d){ try{ openBookingDetails(Number(d.getAttribute('data-v')), true); }catch(er){} }
-      };
+      if(el.parentNode !== host) host.insertBefore(el, host.firstChild);
+      el.innerHTML = '<span style="font-size:18px">⚠️</span><span style="flex:1;min-width:0">' + list.length + ' چیزوں کی بکنگ سٹاک سے زیادہ — <u>دیکھیں اور ٹھیک کریں</u></span>' +
+        '<button type="button" data-x="1" aria-label="آج کے لیے چھپائیں" style="flex:none;border:none;background:#fed7aa;color:#9a3412;border-radius:8px;width:28px;height:28px;font-size:14px;cursor:pointer;">✕</button>';
+      if(document.getElementById('bkOverM599')) render();
     }catch(e){}
   }
+  function openM(){
+    var m = document.getElementById('bkOverM599');
+    if(!m){
+      m = document.createElement('div'); m.id = 'bkOverM599'; m.dir = 'rtl';
+      m.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center;';
+      m.innerHTML = '<div style="background:#fff;width:100%;max-width:520px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:12px 12px 16px;font:600 14px/1.7 UrduAll,Arial,sans-serif;color:#0f172a;box-sizing:border-box;"><div id="bkOverB599"></div>' +
+        '<button type="button" data-a="close" style="width:100%;margin-top:10px;padding:10px;border:none;border-radius:12px;background:#e2e8f0;color:#0f172a;font:800 15px UrduAll,Arial,sans-serif;cursor:pointer;">بند کریں</button></div>';
+      m.addEventListener('click', function(e){
+        if(e.target === m) return closeM();
+        var b = e.target.closest('[data-a]'); if(!b) return;
+        var a = b.getAttribute('data-a');
+        if(a === 'close') return closeM();
+        if(a === 'stock'){ closeM(); try{ goTo('stockadjustment'); }catch(er){} return; }
+        if(a === 'det'){ closeM(); try{ openBookingDetails(Number(b.getAttribute('data-v')), true); }catch(er){} return; }
+        if(a === 'one'){
+          var id = b.getAttribute('data-o'), o = (advanceOrdersData || []).find(function(x){ return String(x.id) === id; });
+          if(!o) return;
+          if(!confirm('«' + (o.customerName || '—') + '» کے آرڈر #' + o.id + ' کی بکنگ ختم کریں؟\n\nآرڈر فہرست میں رہے گا، صرف اس کا مال بک نہیں رہے گا۔ (اگر اس کا بل بن چکا ہے یا گاہک نے مال نہیں لینا تو یہی ٹھیک ہے)')) return;
+          release([o]); toast('✅ بکنگ ختم — آرڈر فہرست میں موجود ہے'); return;
+        }
+        if(a === 'old'){
+          var olds = oldOrders(overAll()); if(!olds.length) return;
+          if(!confirm('پچھلے دنوں کے ' + olds.length + ' آرڈروں کی بکنگ ختم کریں؟\n\nیہ آرڈر فہرست میں رہیں گے، صرف ان کا مال بک نہیں رہے گا اور سٹاک اصل دکھے گا۔ آج کے آرڈر نہیں چھیڑے جائیں گے۔')) return;
+          release(olds); toast('✅ پرانے آرڈروں کی بکنگ ختم'); return;
+        }
+      });
+      document.body.appendChild(m);
+    }
+    render();
+  }
+  function closeM(){ var m = document.getElementById('bkOverM599'); if(m) m.remove(); }
+  function render(){
+    var b = document.getElementById('bkOverB599'); if(!b) return;
+    var list = overAll();
+    if(!list.length){
+      b.innerHTML = '<div style="padding:22px 10px;text-align:center;color:#15803d;font-weight:900;font-size:17px;background:#f0fdf4;border-radius:12px;">✅ اب ہر چیز کی بکنگ سٹاک کے اندر ہے</div>';
+      return;
+    }
+    var olds = oldOrders(list);
+    var h = '<div style="font-size:18px;font-weight:900;margin-bottom:4px;">⚠️ بکنگ سٹاک سے زیادہ (' + list.length + ')</div>' +
+      '<div style="font-size:13px;color:#475569;margin-bottom:8px;">جتنا مال سٹاک میں ہے اس سے زیادہ آرڈروں میں بک ہے۔ عام وجہ: پچھلے دن کے آرڈر جن کا بل الگ بن گیا یا مال نہیں گیا۔ نیچے دیکھ کر ٹھیک کریں:</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">' +
+      (olds.length ? '<button type="button" data-a="old" style="flex:1 1 200px;padding:9px;border:none;border-radius:12px;background:#ea580c;color:#fff;font:800 14px UrduAll,Arial,sans-serif;cursor:pointer;">🧹 پچھلے دنوں کے ' + olds.length + ' آرڈروں کی بکنگ ختم</button>' : '') +
+      '<button type="button" data-a="stock" style="flex:1 1 140px;padding:9px;border:none;border-radius:12px;background:#0f766e;color:#fff;font:800 14px UrduAll,Arial,sans-serif;cursor:pointer;">📦 سٹاک ڈالیں</button></div>';
+    h += list.map(function(x){
+      var rows = ordersFor(x.vid);
+      return '<div style="border:2px solid #fecaca;border-radius:14px;padding:8px 10px;margin-bottom:10px;background:#fff;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><b style="font-size:16px;">' + esc(nm(x.vid)) + '</b>' +
+        '<button type="button" data-a="det" data-v="' + x.vid + '" style="border:none;background:#e0f2fe;color:#075985;border-radius:8px;padding:2px 10px;font:800 12px UrduAll,Arial,sans-serif;cursor:pointer;">🔍 تفصیل</button></div>' +
+        '<div style="display:flex;gap:6px;margin:6px 0;text-align:center;">' +
+          '<div style="flex:1;background:#f8fafc;border-radius:10px;padding:2px"><div style="font-size:11px;color:#64748b">📦 سٹاک</div><b dir="ltr">' + x.st + '</b></div>' +
+          '<div style="flex:1;background:#fffbeb;border-radius:10px;padding:2px"><div style="font-size:11px;color:#64748b">📋 بکنگ</div><b dir="ltr" style="color:#b45309">' + x.rs + '</b></div>' +
+          '<div style="flex:1;background:#fef2f2;border-radius:10px;padding:2px"><div style="font-size:11px;color:#64748b">⚠️ زیادہ</div><b dir="ltr" style="color:#b91c1c">' + x.ex + '</b></div></div>' +
+        rows.map(function(r){
+          var ag = ageDays(r.o);
+          var tag = ag > 0 ? '<span style="background:#fee2e2;color:#b91c1c;border-radius:8px;padding:0 7px;font-size:11px;font-weight:800;">' + (ag === 1 ? 'کل کا' : ag + ' دن پرانا') + '</span>'
+                           : '<span style="background:#dcfce7;color:#166534;border-radius:8px;padding:0 7px;font-size:11px;font-weight:800;">آج</span>';
+          var dr = r.o.isDraft === true ? ' <span style="background:#fef3c7;color:#92400e;border-radius:8px;padding:0 7px;font-size:11px;">📝 ڈرافٹ</span>' : '';
+          return '<div style="display:flex;align-items:center;gap:6px;border-top:1px dashed #e2e8f0;padding:5px 0;flex-wrap:wrap;">' +
+            '<div style="flex:1 1 150px;min-width:0;"><b>👤 ' + esc(r.o.customerName || '—') + '</b> ' + tag + dr +
+            '<div style="font-size:11px;color:#64748b;">#' + esc(r.o.id) + ' • ' + esc(r.o.employeeName || '') + ' • <span dir="ltr">' + (typeof _bkFmtTime === 'function' ? esc(_bkFmtTime(r.o.createdAt)) : '') + '</span></div></div>' +
+            '<b dir="ltr" style="color:#b45309;font-size:15px;">' + r.q + '</b>' +
+            '<button type="button" data-a="one" data-o="' + esc(r.o.id) + '" style="border:none;background:#fee2e2;color:#b91c1c;border-radius:8px;padding:4px 9px;font:800 12px UrduAll,Arial,sans-serif;cursor:pointer;">بکنگ ختم</button></div>';
+        }).join('') + '</div>';
+    }).join('');
+    b.innerHTML = h;
+  }
+  window.fmBkOverOpen599 = openM;
   var tm = null;
   var _rc = window.recomputeReservedFromOrders;
   if(typeof _rc === 'function') window.recomputeReservedFromOrders = function(){
