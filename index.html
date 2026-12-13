@@ -9417,6 +9417,7 @@ function buildBackupObject(){
     serialMaster: loadFromStorage('serialMaster', null), // 💾 FM299TU#259
     customCategories: customCategories,
     cashPurchases: (typeof cashPurchasesData !== 'undefined' ? cashPurchasesData : []),
+    chalanArchive: (typeof chalanArchiveData !== 'undefined' ? chalanArchiveData : []), // 🗄️ FM#604
     expiryAlertDays: expiryAlertDays,
     quickDockItems: quickDockItems,
   };
@@ -10206,6 +10207,7 @@ async function proceedWithImport(){
       // ---------- اہم فکس: My Diary، Payments، اور Advance Orders بحال کریں — پہلے یہ بیک اپ میں شامل ہی نہیں تھے ----------
       if(typeof diaryData !== 'undefined'){ diaryData.length = 0; diaryData.push(...(backup.diary || [])); }
       if(Array.isArray(backup.cashPurchases) && typeof cashPurchasesData !== 'undefined'){ cashPurchasesData = backup.cashPurchases; saveToStorage('cashPurchases', cashPurchasesData); }
+      if(Array.isArray(backup.chalanArchive) && typeof chalanArchiveData !== 'undefined'){ const _ids = new Set((chalanArchiveData || []).map(x => x && x.id)); chalanArchiveData = (chalanArchiveData || []).concat(backup.chalanArchive.filter(x => x && x.id && !_ids.has(x.id))); saveToStorage('chalanArchive', chalanArchiveData); } // 🗄️ FM#604: صرف جوڑیں
       nextDiaryId = backup.nextDiaryId || nextDiaryId;
       if(typeof paymentsData !== 'undefined'){ paymentsData.length = 0; paymentsData.push(...(backup.payments || [])); }
       nextPaymentId = backup.nextPaymentId || nextPaymentId;
@@ -10606,8 +10608,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#603'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '📏 کلاؤڈ کے ہر ڈبے کا اصل سائز روز خود ناپا جاتا ہے — کوئی ڈبہ بھرنے کے قریب ہو تو ڈویلپر کو پہلے ہی خبر (آپ کا کام ویسا ہی)';
+const APP_BUILD_VERSION = 'FM#604'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🗄️ چالان الماری: پرانے، پورے بکے اور حساب شدہ چالان (15 دن سے پرانے) خود الماری میں — سبزی کا ڈبہ ہلکا؛ رپورٹ، بیوپاری کی پرچی اور ریکارڈ میں سب ویسے ہی نظر آتے ہیں، کچھ حذف نہیں';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -21141,7 +21143,7 @@ function restoreVariantStock(v, qty, alloc){
   if(alloc && typeof alloc === 'object'){
     Object.keys(alloc).forEach(no => {
       if(remaining <= 0) return;
-      const c = v.chalans.find(x => String(x.chalanNo) === String(no));
+      const c = v.chalans.find(x => String(x.chalanNo) === String(no)) || _chBring(v, no); // 🗄️ FM#604
       if(!c) return;
       const give = Math.min(Number(alloc[no]) || 0, remaining);
       c.qty = _chRound(c.qty + give);
@@ -21165,7 +21167,7 @@ function getChalanAllocUnitCost(v, alloc, fallback){
   if(!v || !alloc || typeof alloc !== 'object') return fallback;
   let q = 0, amt = 0;
   for(const no of Object.keys(alloc)){
-    const c = (v.chalans || []).find(x => String(x.chalanNo) === String(no));
+    const c = _chFindAny(v, no); // 🗄️ FM#604: الماری والے چالان کا ریٹ بھی
     const aq = Number(alloc[no]) || 0;
     if(!c || aq <= 0) continue;
     if(c.ratePending || !(Number(c.rate) > 0)) return fallback;
@@ -21569,7 +21571,7 @@ function saveChalanRate(variantId, chalanNo){
   if(!isChalanAdmin()){ alert('صرف ایڈمن ریٹ لگا سکتا ہے'); return; }
   const {p, v} = findProductAndVariant(variantId);
   if(!v) return;
-  const c = (v.chalans || []).find(x => x.chalanNo === chalanNo);
+  const c = (v.chalans || []).find(x => x.chalanNo === chalanNo) || _chBring(v, chalanNo); // 🗄️ FM#604
   if(!c) return;
   const inp = document.getElementById(`chRate_${variantId}_${chalanNo}`);
   const rate = _chRound(parseFloat(String(inp ? inp.value : '').replace(',', '.')));
@@ -21953,7 +21955,7 @@ function saveChalanAccounting(variantId, chalanNo){
   if(!isChalanAdmin()){ alert('صرف ایڈمن حساب لگا سکتا ہے'); return; }
   const {p, v} = findProductAndVariant(variantId);
   if(!v) return;
-  const c = (v.chalans || []).find(x => x.chalanNo === chalanNo);
+  const c = (v.chalans || []).find(x => x.chalanNo === chalanNo) || _chBring(v, chalanNo); // 🗄️ FM#604
   if(!c) return;
   const key = `${variantId}_${chalanNo}`;
   const num = (id) => _chRound(parseFloat(String(document.getElementById(id)?.value || '').replace(',', '.')));
@@ -22047,7 +22049,7 @@ function saveChalanRate(variantId, chalanNo){ return saveChalanAccounting(varian
 async function editChalanQty(variantId, chalanNo){
   if(!isChalanAdmin()){ await uAlert('🔒 صرف ایڈمن', 'چالان صرف ایڈمن درست کر سکتا ہے۔'); return; }
   const {p, v} = findProductAndVariant(variantId); if(!v) return;
-  const c = (v.chalans || []).find(x => x.chalanNo === chalanNo); if(!c) return;
+  const c = (v.chalans || []).find(x => x.chalanNo === chalanNo) || _chBring(v, chalanNo); if(!c) return; // 🗄️ FM#604
   const old = Number(c.origQty != null ? c.origQty : c.qty) || 0;
   const sold = Math.max(0, _chRound(old - (Number(c.qty) || 0)));
   const nm = (p ? p.name : '') + (v.label ? ' (' + v.label + ')' : '');
@@ -22129,7 +22131,7 @@ function _chDetachDirectCash(variantId, c, qtyForBill){
 }
 function _chAccountCore(variantId, chalanNo, vals){
   const {p, v} = findProductAndVariant(variantId); if(!v) return false;
-  const c = (v.chalans || []).find(x => x.chalanNo === chalanNo); if(!c) return false;
+  const c = (v.chalans || []).find(x => x.chalanNo === chalanNo) || _chBring(v, chalanNo); if(!c) return false; // 🗄️ FM#604
   const rate = vals.rate, labor = vals.labor, isb = vals.isb, rwp = vals.rwp, src = vals.src;
   const qtyForBill = Number(c.origQty != null ? c.origQty : c.qty) || 0;
   const newSupplier = src === 'cash' ? null : suppliersData.find(s => String(s.supplier_id) === String(src));
@@ -22443,7 +22445,7 @@ function getSupplierSlipData(){
   const slips = [];
   list.forEach(s => {
     const items = []; let purchasesAfter = 0;
-    productsData.slice().sort((a,b) => (a.serial_no||1e9) - (b.serial_no||1e9)).forEach(p => (p.variants || []).forEach(v => (v.chalans || []).forEach(c => {
+    productsData.slice().sort((a,b) => (a.serial_no||1e9) - (b.serial_no||1e9)).forEach(p => (p.variants || []).forEach(v => _chAll(v).forEach(c => { // 🗄️ FM#604: الماری والے بھی
       if(c.bookedSupplierId !== s.supplier_id) return;
       const amt = Number(c.bookedAmount) || 0;
       if(afterStart(c.ts)) purchasesAfter += amt;
@@ -23694,10 +23696,12 @@ function deleteUserAccount(userId){
    کم ریڈ کے لیے: بار بار چیک نہیں — صرف ایپ کھلنے پر، متعلقہ سکرین کھلنے پر، اور تبدیلی پر۔
    تین طرفہ ملاپ (base/local/cloud) — کسی فون کی تبدیلی دوسرے سے نہیں مٹتی۔ تصاویر (سلپ) کلاؤڈ پر نہیں جاتیں
    ===================================================================== */
+let chalanArchiveData = loadFromStorage('chalanArchive', []); // 🗄️ FM#604: چالان الماری (پرانے، پورے بکے، حساب شدہ چالان)
 const EXTRA_SYNC_DEFS = [
   { key: 'payments', idOf: x => x && x.payment_id, get: () => paymentsData, set: v => { paymentsData = v; }, bumpNext: v => { const m = v.reduce((a, x) => Math.max(a, Number(x.payment_id) || 0), 0); if(m >= nextPaymentId) nextPaymentId = m + 1; } },
   { key: 'diary', idOf: x => x && x.id, get: () => diaryData, set: v => { diaryData = v; }, bumpNext: v => { const m = v.reduce((a, x) => Math.max(a, Number(x.id) || 0), 0); if(m >= nextDiaryId) nextDiaryId = m + 1; } },
   { key: 'cashPurchases', idOf: x => x && x.id, get: () => cashPurchasesData, set: v => { cashPurchasesData = v; }, bumpNext: () => {} },
+  { key: 'chalanArchive', idOf: x => x && x.id, get: () => chalanArchiveData, set: v => { chalanArchiveData = v; }, bumpNext: () => {} }, // 🗄️ FM#604
   { key: 'categories', idOf: x => x, get: () => customCategories, set: v => { customCategories = v; }, bumpNext: () => {} },
 ];
 function _xHeavyStrip(x){
@@ -23780,6 +23784,7 @@ async function _xReadCloud(def){
 const _xBusy = {};
 const _xLastSig = {};
 async function extraSyncOne(def, forcePush){
+  if(def && def.key === 'chalanArchive' && !_caSS.off) return _caSS.syncAll(); // 🗄️ FM#604: چالان الماری 10-10 دن کے ٹکڑوں میں
   if(def && def.key === 'cashPurchases' && !_cpSS.off) return _cpSS.syncAll(); // 📦 FM2710TU460: نقد خریداری مہینہ وار ٹکڑوں میں
   if(def && def.key === 'payments' && !_payShardOff) return paySyncAll(); // 💳 FM2710TU455: ادائیگیاں 10 دن کے ٹکڑوں میں
   if(_xBusy[def.key]) return;
@@ -23939,6 +23944,116 @@ const _cpSS = _mkShardSync({ key: 'cashPurchases', idOf: x => x && x.id,
   ord: x => String((x && x.date) || ''),
   shardOf: x => { const m = String((x && x.date) || '').match(/^(\d{4})-(\d{2})/); return m ? m[1] + m[2] : '000000'; },
   after: () => { saveToStorage('cashPurchases', cashPurchasesData); if(typeof currentScreenName !== 'undefined' && currentScreenName === 'home' && typeof renderHomeMoneySummary === 'function') renderHomeMoneySummary(); } });
+/* =====================================================================
+   🗄️ FM#604 (مالک کا حکم، 13 دسمبر 2026): چالان الماری — سبزی کے ڈبے (products) میں ہر چالان ہمیشہ پڑا رہتا تھا، ڈبہ روز بھرتا۔
+   اب جو چالان پورا بک چکا (باقی 0)، حساب ہو چکا، 15 دن سے پرانا ہو — اور اپنی قسم کے آخری 3 چالانوں میں نہ ہو — وہ الگ
+   الماری (shopData/chalanArchive_YYYYMM1|2|3، 10-10 دن کے ٹکڑے) میں چلا جاتا ہے۔ کچھ حذف نہیں ہوتا:
+   - پہلے الماری میں لکھا جاتا ہے، کلاؤڈ سے تصدیق کے بعد ہی سبزی کے ڈبے سے ہٹتا ہے (ورنہ وہیں رہتا ہے)
+   - رپورٹ / بیوپاری کی پرچی / منافع / چالانوں کا ریکارڈ الماری سے بھی پڑھتے ہیں؛ بل واپسی / ترمیم پر چالان خود واپس آ جاتا ہے
+   - صرف ایڈمن کا فون، دن میں ایک بار
+   ===================================================================== */
+const _caSS = _mkShardSync({ key: 'chalanArchive', idOf: x => x && x.id,
+  ord: x => String((x && x.m) || '') + String((x && x.c && x.c.ts) || 0).padStart(14, '0'),
+  shardOf: x => String((x && x.m) || '0000000'),
+  after: () => { try{ saveToStorage('chalanArchive', chalanArchiveData); }catch(e){} } });
+const CA_KEEP = 3, CA_DAYS = 15;
+function _caShardOf(ts){ const d = new Date(Number(ts) || 0); const dd = d.getDate(); return String(d.getFullYear()) + String(d.getMonth() + 1).padStart(2, '0') + (dd <= 10 ? '1' : dd <= 20 ? '2' : '3'); }
+function _caId(v, c){ return String(v.variant_id) + '|' + _chalanKey(c); }
+let _caIdx = null, _caIdxRef = null, _caIdxLen = -1;
+function _caIndex(){
+  const a = chalanArchiveData || [];
+  if(_caIdx && _caIdxRef === a && _caIdxLen === a.length) return _caIdx;
+  const m = new Map();
+  a.forEach(x => { if(!x || !x.c) return; const k = String(x.vid); if(!m.has(k)) m.set(k, []); m.get(k).push(x); });
+  _caIdx = m; _caIdxRef = a; _caIdxLen = a.length; return m;
+}
+function _chArcOf(v){ return v ? (_caIndex().get(String(v.variant_id)) || []) : []; }
+// صرف پڑھنے کو: پہلے سبزی کے ڈبے میں، نہ ملے تو الماری میں
+function _chFindAny(v, no){
+  const c = ((v && v.chalans) || []).find(x => x && String(x.chalanNo) === String(no)); if(c) return c;
+  const a = _chArcOf(v).filter(x => String(x.c.chalanNo) === String(no)).sort((p, q) => (q.c.ts || 0) - (p.c.ts || 0))[0];
+  return a ? a.c : null;
+}
+// سب چالان (سامنے والے + الماری والے) — صرف پڑھنے کو
+function _chAll(v){
+  const live = (v && v.chalans) || []; const have = new Set(live.map(c => c && _chalanKey(c)));
+  return live.concat(_chArcOf(v).map(x => x.c).filter(c => !have.has(_chalanKey(c)))).sort((a, b) => ((a && a.chalanNo) || 0) - ((b && b.chalanNo) || 0));
+}
+// ترمیم / واپسی: الماری والا چالان سبزی کے ڈبے میں واپس
+function _chBring(v, no){
+  if(!v) return null;
+  const live = (v.chalans || []).find(x => x && String(x.chalanNo) === String(no)); if(live) return live;
+  const e = _chArcOf(v).filter(x => String(x.c.chalanNo) === String(no)).sort((p, q) => (q.c.ts || 0) - (p.c.ts || 0))[0];
+  if(!e) return null;
+  const c = JSON.parse(JSON.stringify(e.c));
+  v.chalans = (v.chalans || []).concat([c]).sort((a, b) => (a.chalanNo || 0) - (b.chalanNo || 0));
+  chalanArchiveData = (chalanArchiveData || []).filter(x => x !== e);
+  try{ saveToStorage('chalanArchive', chalanArchiveData); persistAllData(); }catch(err){}
+  try{ setTimeout(() => { try{ pushProductsToCloud(); extraSyncOne(EXTRA_SYNC_DEFS.find(d => d.key === 'chalanArchive')); }catch(e2){} }, 300); }catch(err){}
+  return c;
+}
+function _caEligible(v, c, keep){
+  if(!c || !c.ts || keep.has(c)) return false;
+  if((Number(c.qty) || 0) > 0 || c.ratePending || chalanNeedsAccounting(c)) return false;
+  return Date.now() - Number(c.ts) > CA_DAYS * 86400000;
+}
+function _caCandidates(){
+  const out = [];
+  (productsData || []).forEach(p => p && (p.variants || []).forEach(v => {
+    if(!v || !Array.isArray(v.chalans) || v.chalans.length <= CA_KEEP) return;
+    const keep = new Set(v.chalans.slice().sort((a, b) => ((b && b.ts) || 0) - ((a && a.ts) || 0)).slice(0, CA_KEEP));
+    v.chalans.forEach(c => { if(_caEligible(v, c, keep)) out.push({ v, c }); });
+  }));
+  return out;
+}
+let _caBusy = false;
+async function fmChArcRun(force){
+  if(_caBusy) return { busy: true };
+  if(!(typeof AppState !== 'undefined' && AppState.currentRole === 'admin')) return { skip: 'role' };
+  const day = toLocalDateStr(new Date());
+  if(!force && loadFromStorage('fm_chArc_day', '') === day) return { skip: 'day' };
+  if(_caSS.off) return { skip: 'off' };
+  _caBusy = true; let added = 0, moved = 0;
+  try{
+    // 1) الماری میں لکھیں (سبزی کا ڈبہ ابھی ویسا ہی)
+    const cand = _caCandidates();
+    if(cand.length){
+      const byId = new Map((chalanArchiveData || []).map(x => [x.id, x]));
+      const now = Date.now(); const list = (chalanArchiveData || []).slice();
+      cand.forEach(({ v, c }) => {
+        const id = _caId(v, c), cc = JSON.parse(JSON.stringify(c)), e = byId.get(id);
+        if(!e){ list.push({ id, vid: v.variant_id, m: _caShardOf(c.ts), at: now, c: cc }); added++; }
+        else if(_stableStr(e.c) !== _stableStr(cc)) e.c = cc;
+      });
+      chalanArchiveData = list; saveToStorage('chalanArchive', chalanArchiveData);
+    }
+    await _caSS.syncAll();
+    if(_caSS.off) return { added, moved };
+    // 2) کلاؤڈ میں پکا ہو جانے والے چالان ہی سبزی کے ڈبے سے ہٹیں
+    const bases = {}; const baseOf = sk => bases[sk] || (bases[sk] = loadFromStorage('xsyncBase_chalanArchive_' + sk, {}) || {});
+    const byId = new Map((chalanArchiveData || []).map(x => [x.id, x]));
+    const gone = [];
+    _caCandidates().forEach(({ v, c }) => {
+      const e = byId.get(_caId(v, c)); if(!e) return;
+      if(_stableStr(e.c) !== _stableStr(c)) return; // بعد میں بدلا — اگلی بار
+      if(baseOf(e.m)[String(e.id)] !== _stableStr(_xHeavyStrip(e))) return; // ابھی کلاؤڈ میں پکا نہیں
+      gone.push({ v, c });
+    });
+    if(gone.length){
+      const set = new Set(gone.map(g => g.c));
+      try{ fmDelMark('ch', gone.map(g => _chalanKey(g.c))); }catch(e){}
+      gone.forEach(g => { g.v.chalans = (g.v.chalans || []).filter(c => !set.has(c)); });
+      moved = gone.length;
+      persistAllData();
+      try{ pushProductsToCloud(); }catch(e){}
+    }
+    saveToStorage('fm_chArc_day', day);
+    saveToStorage('fm_chArc_last', { at: Date.now(), added, moved, total: (chalanArchiveData || []).length });
+  }catch(e){ console.warn('chalan archive', e); }
+  finally{ _caBusy = false; }
+  return { added, moved };
+}
+setTimeout(() => { try{ fmChArcRun(); }catch(e){} }, 120000);
 let _payShardOff = false;
 // کلاؤڈ کا اپنا وقت (updateTime) نمبر میں — فہرست میں یہی لکھا جاتا ہے تاکہ دو فون ایک ساتھ لکھیں تو بھی کسی کی تبدیلی نظر سے نہ چھوٹے
 function _utNum(v){
@@ -26616,7 +26731,7 @@ function computeBizSummary(preset, cashByRange){
       if(!cp.isDaily || !inCash(cp.date)) return;
       (cp.items || []).forEach(it => {
         if(!_ok(it)) return;
-        const v = vById[it.variant_id]; const ch = v ? (v.chalans || []).find(c => c && c.chalanNo === it.chalanNo) : null;
+        const v = vById[it.variant_id]; const ch = v ? _chFindAny(v, it.chalanNo) : null; // 🗄️ FM#604
         if(ch && ch.poRef != null && directIds.has(ch.poRef)) return; // پہلے ہی ایڈمن کی نقد خریداری میں گنا جا چکا — ڈبل نہیں
         tCashBuy += lineAmt(it);
       });
@@ -31686,7 +31801,7 @@ async function supChangePurchaseSupplier(supplierId, idx){
   if(po.isDaily){
     chosen.forEach(it => {
       const fv = findProductAndVariant(it.variant_id); const v = fv && fv.v;
-      const c = v ? (v.chalans || []).find(x => x.chalanNo === it.chalanNo) : null;
+      const c = v ? ((v.chalans || []).find(x => x.chalanNo === it.chalanNo) || _chBring(v, it.chalanNo)) : null; // 🗄️ FM#604
       if(c && c.accounted){
         const okC = _chAccountCore(it.variant_id, it.chalanNo, { rate: Number(c.rate) || Number(it.cost) || 0, labor: c.sellLabor, isb: c.retail, rwp: c.wholesale, src: String(t.supplier_id) });
         if(okC) moved++; else failed++;
@@ -31709,6 +31824,7 @@ async function supChangePurchaseSupplier(supplierId, idx){
     po.movedFrom = s.name;
     t.purchaseHistory = t.purchaseHistory || []; t.purchaseHistory.unshift(po);
     (productsData || []).forEach(pp => (pp.variants || []).forEach(v => (v.chalans || []).forEach(c => { if(c && c.poRef === po.poId){ c.supplierId = t.supplier_id; c.supplierName = t.name; } })));
+    try{ (chalanArchiveData || []).forEach(e => { if(e && e.c && e.c.poRef === po.poId){ e.c = Object.assign({}, e.c, { supplierId: t.supplier_id, supplierName: t.name }); } }); saveToStorage('chalanArchive', chalanArchiveData); }catch(e){} // 🗄️ FM#604
     moved = 1;
   }
   persistAllData();
@@ -31762,7 +31878,7 @@ async function supEditPurchase(supplierId, idx){
   changes.forEach(ch => {
     const it = ch.it;
     const fv = (it.variant_id != null && it.chalanNo != null) ? findProductAndVariant(it.variant_id) : null;
-    const v = fv && fv.v, c = v ? (v.chalans || []).find(x => x.chalanNo === it.chalanNo) : null;
+    const v = fv && fv.v, c = v ? ((v.chalans || []).find(x => x.chalanNo === it.chalanNo) || _chBring(v, it.chalanNo)) : null; // 🗄️ FM#604
     if(po.isDaily && c && c.accounted){
       if(ch.del){
         if(c.bookedSupplierId != null){ const so = suppliersData.find(x => x.supplier_id === c.bookedSupplierId); if(so){ so.total_payable = (Number(so.total_payable) || 0) - (Number(c.bookedAmount) || 0); normalizeSupplierBalance(so); } }
@@ -57716,10 +57832,12 @@ window.openHelpDesk = openHelpDesk;
     return BK.busy;
   }
   function bkExtra(){ // جو چالان اب فون میں نہیں (صرف دیکھنے کو)
-    const out = []; if(!BK.map) return out;
+    const out = [];
     const have = new Set();
     (productsData || []).forEach(p => p && (p.variants || []).forEach(v => v && (v.chalans || []).forEach(c => c && have.add(v.variant_id + '|' + _chalanKey(c)))));
-    BK.map.forEach((x, k) => { if(!have.has(k)) out.push(x); });
+    const seen = new Set(); // 🗄️ FM#604: الماری والے چالان پہلے (سب سے تازہ)، پھر فون کے بیک اپ والے
+    (chalanArchiveData || []).forEach(e => { if(!e || !e.c || !e.c.ts || isLegacyChalan(e.c) || have.has(e.id) || seen.has(e.id)) return; seen.add(e.id); out.push({ vid: e.vid, c: e.c }); });
+    if(BK.map) BK.map.forEach((x, k) => { if(!have.has(k) && !seen.has(k)) out.push(x); });
     return out;
   }
   let RNG = null;
@@ -57874,7 +57992,7 @@ window.openHelpDesk = openHelpDesk;
 
   function chalanCount(prods){ let n = 0; (prods || []).forEach(p => ((p && p.variants) || []).forEach(v => { n += ((v && v.chalans) || []).length; })); return n; }
   function counts(b){
-    return { c: (b.customers || []).length, s: (b.suppliers || []).length, p: (b.products || []).length, ch: chalanCount(b.products),
+    return { c: (b.customers || []).length, s: (b.suppliers || []).length, p: (b.products || []).length, ch: chalanCount(b.products) + ((b.chalanArchive || []).length), /* 🗄️ FM#604: الماری والے بھی گنے */
       i: (b.invoices || []).length, pay: (b.payments || []).length, e: (b.expenses || []).length, cp: (b.cashPurchases || []).length,
       o: (b.advanceOrders || []).length, r: (b.recoveryList || []).length };
   }
@@ -58035,7 +58153,7 @@ window.openHelpDesk = openHelpDesk;
       (bp.variants || []).forEach(bv => {
         const v = (p.variants || []).find(x => x && x.variant_id === bv.variant_id);
         if(!v){ vAdd.push({ p, v: bv }); return; }
-        const hk = new Set((v.chalans || []).map(c => _chalanKey(c)));
+        const hk = new Set(_chAll(v).map(c => _chalanKey(c))); // 🗄️ FM#604: الماری والے غائب نہیں
         (bv.chalans || []).forEach(c => { const k = _chalanKey(c); if(!hk.has(k) && !chDel[String(k)]) chAdd.push({ v, c, name: (p.name || p.product_name || '') + ' ' + (bv.name || bv.variant_name || '') }); });
       });
     });
