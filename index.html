@@ -10608,8 +10608,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#610'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🧾 بل اب صرف اصل سٹاک سے رکتا ہے — دوسرے گاہکوں کی بکنگ کسی بل کو نہیں روکتی (بکنگ کی حد آرڈر لیتے وقت لگتی ہے)؛ بل بنتے ہی اسی گاہک کی بکنگ خود کٹتی ہے';
+const APP_BUILD_VERSION = 'FM#611'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🛰️ نگرانی: کسی بھی فون پر بل رکے تو ہمیں فوراً خود اطلاع پہنچتی ہے — آپ کے بتانے سے پہلے ہم ٹھیک کرنے لگ جاتے ہیں؛ بل صرف اصل سٹاک سے رکتا ہے';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -35655,6 +35655,18 @@ let billStockReturnCtx = null;
 //   بکنگ کی حد آرڈر لیتے وقت لگتی ہے (FM#592: بکنگ کبھی سٹاک سے زیادہ نہیں)۔ بل اب صرف اصل سٹاک سے رکتا ہے — بکنگ کسی بل کو نہیں روکتی؛
 //   بل کے بعد اسی گاہک کی بکنگ خود کٹتی ہے (fmConsumeBookings / ری کنسائل)۔ کوئی نیا بٹن نہیں۔
 function fmBillAvail610(v){ return Math.max(0, Number(v && v.stock) || 0); }
+// 🛰️ FM#611 (مالک کا حکم، 13 دسمبر 2026 — «مسئلہ گاہک کے بتانے سے پہلے ہمیں پتہ چلے»): جب بھی کسی فون پر بل «سٹاک ختم» پر رکے،
+//   خاموشی سے ہیلپ ڈیسک کی کریش فہرست میں اطلاع (چیز، سٹاک، بکنگ، کارٹ کی مقدار، گاہک، فون) — گاہک کو کچھ نظر نہیں آتا؛ ایک چیز دن میں ایک بار۔
+function fmWatchBill611(vid, avail, nm){
+  try{
+    if(!window.PBTHelp || typeof PBTHelp.crash !== 'function') return;
+    const fp = findProductAndVariant(Number(vid)); const v = fp && fp.v;
+    const inCart = ((typeof Billing !== 'undefined' && Billing.cart) || []).filter(c => Number(c.variant_id) === Number(vid)).reduce((t, c) => t + (Number(c.qty) || 0), 0);
+    let cust = ''; try{ const id = (document.getElementById('customerSelect') || {}).value; const c = (customersData || []).find(x => String(x.customer_id) === String(id)); cust = c ? c.name : ''; }catch(e){}
+    const role = (typeof AppState !== 'undefined' && AppState.currentRole) || '';
+    PBTHelp.crash(new Error('🧾 BILL-BLOCK ' + (nm || vid) + ' [' + vid + ']'), { file: 'stock: ' + (v ? v.stock : '?') + ' | booked: ' + (v ? (v.reserved || 0) : '?') + ' | cart: ' + inCart + ' | allowed: ' + avail + ' | customer: ' + cust + ' | role: ' + role });
+  }catch(e){}
+}
 function billStockOutPrompt(variantId, avail, retry, itemName, opts){
   const fp = findProductAndVariant(Number(variantId));
   const nm = itemName || (fp.p ? fp.p.name + (fp.v && fp.v.label ? ' (' + fp.v.label + ')' : '') : '');
@@ -35674,6 +35686,7 @@ function billStockOutPrompt(variantId, avail, retry, itemName, opts){
       <button type="button" onclick="closeBillStockOutPrompt()" style="width:100%; margin-top:8px; padding:11px; border:none; border-radius:12px; background:#f1f5f9; color:#334155; font-size:14px; font-weight:800; cursor:pointer;">↩️ بل پر واپس</button>
     </div>`;
   ov.classList.add('show');
+  fmWatchBill611(variantId, avail, nm);
 }
 // 🧾 FM#606 (صدام: «بند گوبھی کا سٹاک زیادہ، بکنگ کم، پھر بھی بل نہیں بنتا»): روک ٹھیک تھی (14 میں سے 12 دوسروں کے آرڈروں میں بک) مگر
 //   پیغام میں صرف «2 باقی» — سمجھ نہیں آتا تھا کیوں۔ اب ساتھ حساب: سٹاک − دوسروں کی بکنگ = آزاد، اور کن گاہکوں کی بکنگ ہے (ان کے آرڈر سے بل بنائیں)
