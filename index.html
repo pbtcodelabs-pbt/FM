@@ -10608,8 +10608,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#605'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🗄️ بیوپاری الماری: 60 دن سے پرانی خرید اور لین دین کلاؤڈ میں الگ الماری میں — بیوپاریوں کا ڈبہ ہلکا؛ فون میں کھاتہ، پرچی اور ساری تاریخ پہلے جیسی، کچھ حذف نہیں';
+const APP_BUILD_VERSION = 'FM#606'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🧾 بل میں «سٹاک میں صرف … باقی» کے ساتھ اب پورا حساب: سٹاک − دوسروں کی بکنگ = آزاد، اور کن گاہکوں کی بکنگ ہے';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -35646,11 +35646,29 @@ function billStockOutPrompt(variantId, avail, retry, itemName){
   ov.innerHTML = `<div class="modalBox" dir="rtl" style="max-width:380px; text-align:center; font-family:'JameelNooriNastaleeqKasheeda','JameelNooriNastaleeq','Noto Nastaliq Urdu',serif;">
       <div style="font-size:40px; line-height:1.2;">📦</div>
       ${nm ? `<div style="font-weight:900; font-size:17px; color:#134e2c; margin:4px 0;">${nm}</div>` : ''}
-      <div style="font-weight:800; font-size:15px; color:#b91c1c; margin:6px 0 14px; line-height:2;">${smStockMsg(avail)}</div>
+      <div style="font-weight:800; font-size:15px; color:#b91c1c; margin:6px 0 14px; line-height:2;">${smStockMsg(avail)}</div>${fmBkWho606(variantId)}
       <button type="button" onclick="billStockGoAdd()" style="width:100%; padding:13px; border:none; border-radius:12px; background:linear-gradient(180deg,#16a34a,#15803d); color:#fff; font-size:16px; font-weight:900; cursor:pointer; box-shadow:0 3px 8px rgba(21,128,61,.35);">➕ سٹاک ایڈ کریں</button>
       <button type="button" onclick="closeBillStockOutPrompt()" style="width:100%; margin-top:8px; padding:11px; border:none; border-radius:12px; background:#f1f5f9; color:#334155; font-size:14px; font-weight:800; cursor:pointer;">↩️ بل پر واپس</button>
     </div>`;
   ov.classList.add('show');
+}
+// 🧾 FM#606 (صدام: «بند گوبھی کا سٹاک زیادہ، بکنگ کم، پھر بھی بل نہیں بنتا»): روک ٹھیک تھی (14 میں سے 12 دوسروں کے آرڈروں میں بک) مگر
+//   پیغام میں صرف «2 باقی» — سمجھ نہیں آتا تھا کیوں۔ اب ساتھ حساب: سٹاک − دوسروں کی بکنگ = آزاد، اور کن گاہکوں کی بکنگ ہے (ان کے آرڈر سے بل بنائیں)
+function fmBkWho606(vid){
+  try{
+    const fp = findProductAndVariant(Number(vid)); if(!fp || !fp.v) return '';
+    const st = Number(fp.v.stock) || 0, res = Number(fp.v.reserved) || 0; if(res <= 0.0001) return '';
+    const held = (typeof fmCustHeld592 === 'function') ? (fmCustHeld592(vid) || 0) : 0;
+    const by = new Map();
+    (advanceOrdersData || []).forEach(o => { if(!o || !_ordHoldsStock(o)) return;
+      (o.items || []).forEach(i => { if(i && Number(i.variant_id) === Number(vid) && (Number(i.qty) || 0) > 0){ const k = String(o.customerName || '—').trim(); by.set(k, _chRound((by.get(k) || 0) + (Number(i.qty) || 0))); } }); });
+    const others = _chRound(Math.max(0, res - held));
+    const rows = [...by.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([n, q]) => `<div style="display:flex;justify-content:space-between;gap:8px;"><bdi dir="auto">${escRlHtml(n)}</bdi><b>${q}</b></div>`).join('');
+    return `<div style="background:#fff7ed;border:1px solid #fdba74;border-radius:12px;padding:8px 10px;margin:-6px 0 12px;font-size:13px;line-height:1.9;color:#7c2d12;text-align:right;">
+      <div style="font-weight:900;">📦 سٹاک ${_chRound(st)} − 🔖 دوسرے گاہکوں کی بکنگ ${others} = ✅ آزاد ${_chRound(Math.max(0, st - others))}</div>
+      ${rows ? `<div style="margin-top:4px;font-weight:800;">🔖 بکنگ کن کی ہے:</div>${rows}<div style="margin-top:4px;font-size:12px;">بکنگ والے گاہک کا بل اس کے <b>آرڈر سے</b> بنائیں، یا جو آرڈر پورا ہو چکا اس کی بکنگ ختم کریں۔</div>` : ''}
+    </div>`;
+  }catch(e){ return ''; }
 }
 function closeBillStockOutPrompt(){
   const ov = document.getElementById('billStockOutModal'); if(ov) ov.classList.remove('show');
