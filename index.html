@@ -10608,8 +10608,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#613'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🛰️ AWACS: ہر خبر کے ساتھ صاف اردو جملہ (کس نے، کس گاہک کا، کیا ہوا) اور اسی لمحے کی اسکرین کی تصویر — ہم مسئلہ فوراً سمجھ کر ٹھیک کرتے ہیں';
+const APP_BUILD_VERSION = 'FM#614'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🔖 بکنگ کا پکا اصول: جس گاہک کی بکنگ ہے اسے اس کا مال ضرور ملے گا — دوسرے گاہک کے بل میں بکنگ والا مال نہیں جائے گا؛ اور کوئی بل سٹاک سے زیادہ نہیں بنے گا۔ 🛰️ AWACS: ہر خبر کے ساتھ صاف اردو جملہ (کس نے، کس گاہک کا، کیا ہوا) اور اسی لمحے کی اسکرین کی تصویر — ہم مسئلہ فوراً سمجھ کر ٹھیک کرتے ہیں';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -35654,7 +35654,46 @@ let billStockReturnCtx = null;
 // 🧾 FM#610 (مالک کا اصول، 13 دسمبر 2026 — «بکنگ اتنی ہوگی جتنا سٹاک ہے؛ سٹاک کے اندر بکنگ ہے تو بل کیوں نہیں بنتا»):
 //   بکنگ کی حد آرڈر لیتے وقت لگتی ہے (FM#592: بکنگ کبھی سٹاک سے زیادہ نہیں)۔ بل اب صرف اصل سٹاک سے رکتا ہے — بکنگ کسی بل کو نہیں روکتی؛
 //   بل کے بعد اسی گاہک کی بکنگ خود کٹتی ہے (fmConsumeBookings / ری کنسائل)۔ کوئی نیا بٹن نہیں۔
-function fmBillAvail610(v){ return Math.max(0, Number(v && v.stock) || 0); }
+// 🧾 FM#614 (مالک کا اصول، 13 دسمبر 2026 — «سٹاک سے زیادہ بل نہیں بنے گا، اور جس گاہک کی بکنگ ہے اسے اس کا مال ضرور ملے»):
+//   بل میں دستیاب = اصل سٹاک − دوسرے گاہکوں کی بکنگ۔ اسی گاہک کی اپنی بکنگ (اس کا آرڈر بلنگ میں ہو یا گاہک چنا ہو) اس کے بل کے لیے کھلی۔
+//   یوں عام بل بکنگ والا مال نہیں کھا سکتا، اور بکنگ والے کا بل ہمیشہ پورا بنتا ہے۔ پرانی لٹکی بکنگ ری کنسائل (FM#608) سے خود صاف۔ کوئی نیا بٹن نہیں۔
+let _bk614 = null;
+function fmSame614(o, cid, cname){
+  try{
+    if(!o) return false;
+    if(typeof fmSameCust609 === 'function') return fmSameCust609(o, cid, cname);
+    if(o.customer_id != null && cid != null && String(o.customer_id) === String(cid)) return true;
+    const k = x => { const t = String(x || '').replace(/\s+/g, ' ').trim().toLowerCase(); const m = t.match(/^(\d+)\s*[=\-:]\s*(.+)$/); return m ? m[2].trim() : t; };
+    const c = cid != null ? (customersData || []).find(x => x && String(x.customer_id) === String(cid)) : null;
+    const a = k(o.customerName), b = k(cname || (c && c.name));
+    return !!(a && b && a === b);
+  }catch(e){ return false; }
+}
+function fmBkMap614(){
+  let cid = null, src = null;
+  try{ cid = (document.getElementById('customerSelect') || {}).value || null; }catch(e){}
+  try{ if(typeof Billing !== 'undefined' && Billing && Billing.sourceAdvanceOrderId != null) src = (advanceOrdersData || []).find(o => o && o.id === Billing.sourceAdvanceOrderId) || null; }catch(e){}
+  const key = String(cid) + '|' + (src ? src.id : '') + '|' + ((advanceOrdersData || []).length);
+  const now = Date.now();
+  if(_bk614 && _bk614.key === key && now - _bk614.t < 400) return _bk614.m;
+  const m = new Map();
+  try{
+    (advanceOrdersData || []).forEach(o => {
+      if(!o || !_ordHoldsStock(o)) return;
+      if(cid && fmSame614(o, cid, null)) return;                                   // اسی گاہک کی اپنی بکنگ
+      if(src && (o.id === src.id || fmSame614(o, src.customer_id, src.customerName))) return; // بلنگ میں کھلا آرڈر / اسی کا گاہک
+      (o.items || []).forEach(i => { if(!i || i.variant_id == null) return; const k = Number(i.variant_id); m.set(k, (m.get(k) || 0) + (Number(i.qty) || 0)); });
+    });
+  }catch(e){}
+  _bk614 = { key, t: now, m };
+  return m;
+}
+function fmOthersBk614(vid){ return Math.round((fmBkMap614().get(Number(vid)) || 0) * 100) / 100; }
+function fmBillAvail610(v){
+  const st = Math.max(0, Number(v && v.stock) || 0);
+  if(!v || v.variant_id == null) return st;
+  return Math.max(0, Math.round((st - fmOthersBk614(v.variant_id)) * 100) / 100);
+}
 // 🛰️ FM#611 (مالک کا حکم، 13 دسمبر 2026 — «مسئلہ گاہک کے بتانے سے پہلے ہمیں پتہ چلے»): جب بھی کسی فون پر بل «سٹاک ختم» پر رکے،
 //   خاموشی سے ہیلپ ڈیسک کی کریش فہرست میں اطلاع (چیز، سٹاک، بکنگ، کارٹ کی مقدار، گاہک، فون) — گاہک کو کچھ نظر نہیں آتا؛ ایک چیز دن میں ایک بار۔
 // 🩺 FM#612 (مالک کا حکم — «کوئی بھی خرابی ہو، پہلے ہمیں پتہ چلے»): ایڈمن کے فون پر روز ایک بار (ایپ کھلنے کے 100 سیکنڈ بعد) ڈیٹا کی خاموش جانچ —
@@ -35687,8 +35726,8 @@ function fmWatchBill611(vid, avail, nm){
     const role = (typeof AppState !== 'undefined' && AppState.currentRole) || '';
     const RL = { admin: 'ایڈمن', salesman: 'سیلزمین', munshi: 'منشی' }; let uname = ''; try{ uname = (AppState.currentUser && AppState.currentUser.name) || ''; }catch(e){}
     const by = (uname ? uname + ' (' + (RL[role] || role || 'صارف') + ')' : (RL[role] || 'صارف'));
-    const ur = 'فروٹ منڈی میں ' + by + ' ' + (cust ? '«' + cust + '» کا ' : '') + 'بل بنا رہے تھے: «' + (nm || vid) + '» کا سٹاک صرف ' + (v ? v.stock : '?') + ' تھا، بل میں اس سے زیادہ ڈالنے کی کوشش ہوئی (کارٹ میں ' + inCart + ') — اس لیے بل رک گیا۔ بکنگ: ' + (v ? (v.reserved || 0) : '?');
-    PBTHelp.crash(new Error('🧾 BILL-BLOCK ' + (nm || vid) + ' [' + vid + ']'), { file: 'stock: ' + (v ? v.stock : '?') + ' | booked: ' + (v ? (v.reserved || 0) : '?') + ' | cart: ' + inCart + ' | allowed: ' + avail + ' | customer: ' + cust + ' | role: ' + role, ur: ur, shot: true });
+    const ur = 'فروٹ منڈی میں ' + by + ' ' + (cust ? '«' + cust + '» کا ' : '') + 'بل بنا رہے تھے: «' + (nm || vid) + '» کا سٹاک ' + (v ? v.stock : '?') + ' تھا، اس میں سے ' + fmOthersBk614(vid) + ' دوسرے گاہکوں کی بکنگ میں — اس گاہک کے لیے آزاد ' + avail + '؛ بل میں اس سے زیادہ ڈالنے کی کوشش ہوئی (کارٹ میں ' + inCart + ')، اس لیے بل رک گیا۔';
+    PBTHelp.crash(new Error('🧾 BILL-BLOCK ' + (nm || vid) + ' [' + vid + ']'), { file: 'stock: ' + (v ? v.stock : '?') + ' | booked: ' + (v ? (v.reserved || 0) : '?') + ' | othersBooked: ' + fmOthersBk614(vid) + ' | cart: ' + inCart + ' | allowed: ' + avail + ' | customer: ' + cust + ' | role: ' + role, ur: ur, shot: true });
   }catch(e){}
 }
 function billStockOutPrompt(variantId, avail, retry, itemName, opts){
@@ -35705,7 +35744,7 @@ function billStockOutPrompt(variantId, avail, retry, itemName, opts){
   ov.innerHTML = `<div class="modalBox" dir="rtl" style="max-width:380px; text-align:center; font-family:'JameelNooriNastaleeqKasheeda','JameelNooriNastaleeq','Noto Nastaliq Urdu',serif;">
       <div style="font-size:40px; line-height:1.2;">📦</div>
       ${nm ? `<div style="font-weight:900; font-size:17px; color:#134e2c; margin:4px 0;">${nm}</div>` : ''}
-      <div style="font-weight:800; font-size:15px; color:#b91c1c; margin:6px 0 14px; line-height:2;">${smStockMsg(avail)}</div>
+      <div style="font-weight:800; font-size:15px; color:#b91c1c; margin:6px 0 14px; line-height:2;">${smStockMsg(avail)}</div>${fmBkWho606(variantId)}
       <button type="button" onclick="billStockGoAdd()" style="width:100%; padding:13px; border:none; border-radius:12px; background:linear-gradient(180deg,#16a34a,#15803d); color:#fff; font-size:16px; font-weight:900; cursor:pointer; box-shadow:0 3px 8px rgba(21,128,61,.35);">➕ سٹاک ایڈ کریں</button>
       <button type="button" onclick="closeBillStockOutPrompt()" style="width:100%; margin-top:8px; padding:11px; border:none; border-radius:12px; background:#f1f5f9; color:#334155; font-size:14px; font-weight:800; cursor:pointer;">↩️ بل پر واپس</button>
     </div>`;
@@ -35717,14 +35756,14 @@ function billStockOutPrompt(variantId, avail, retry, itemName, opts){
 function fmBkWho606(vid){
   try{
     const fp = findProductAndVariant(Number(vid)); if(!fp || !fp.v) return '';
-    const st = Number(fp.v.stock) || 0, res = Number(fp.v.reserved) || 0; if(res <= 0.0001) return '';
+    const st = Number(fp.v.stock) || 0, res = fmOthersBk614(vid); if(res <= 0.0001) return ''; /* FM#614 */
     const held = (typeof fmCustHeld592 === 'function') ? (fmCustHeld592(vid) || 0) : 0;
     const by = new Map();
     let _cid = null; try{ _cid = (document.getElementById('customerSelect') || {}).value || null; }catch(e){}
     (advanceOrdersData || []).forEach(o => { if(!o || !_ordHoldsStock(o)) return;
       if(_cid && fmSameCust609(o, _cid, null)) return; // FM#609: اپنے آرڈر «دوسروں» میں نہیں
       (o.items || []).forEach(i => { if(i && Number(i.variant_id) === Number(vid) && (Number(i.qty) || 0) > 0){ const k = String(o.customerName || '—').trim(); by.set(k, _chRound((by.get(k) || 0) + (Number(i.qty) || 0))); } }); });
-    const others = _chRound(Math.max(0, res - held));
+    const others = res; /* FM#614 */
     const rows = [...by.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([n, q]) => `<div style="display:flex;justify-content:space-between;gap:8px;"><bdi dir="auto">${escRlHtml(n)}</bdi><b>${q}</b></div>`).join('');
     return `<div style="background:#fff7ed;border:1px solid #fdba74;border-radius:12px;padding:8px 10px;margin:-6px 0 12px;font-size:13px;line-height:1.9;color:#7c2d12;text-align:right;">
       <div style="font-weight:900;">📦 سٹاک ${_chRound(st)} − 🔖 دوسرے گاہکوں کی بکنگ ${others} = ✅ آزاد ${_chRound(Math.max(0, st - others))}</div>
