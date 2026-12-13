@@ -10606,8 +10606,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#599'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '⚠️ ہوم پر «بکنگ سٹاک سے زیادہ» کی بڑی سرخ پٹی ختم — اب اوپر چھوٹی پٹی، دبانے پر ہر چیز کے آرڈر اور ایک بٹن سے پرانی بکنگ ختم / سٹاک ڈالیں';
+const APP_BUILD_VERSION = 'FM#600'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🚑 منشی کے آرڈر / بل اب فوراً ایڈمن تک — کلاؤڈ کا ڈبہ بھرنے پر بھیجنا خاموشی سے رک جاتا تھا (اگلے دن پہنچتے)، اب خود جگہ بنا کر فوراً؛ نہ پہنچیں تو منشی کو لال پٹی';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -22822,14 +22822,19 @@ async function _advReadCloud(){
 // دستاویز میں جاتے ہیں (حد 1MB)۔ مکمل ہو چکے پرانے آرڈر کبھی صاف نہیں ہوتے تھے، دستاویز بھر گئی — آرڈر کا پہلا چھوٹا حصہ چلا
 // گیا، پوری چیزوں والا بڑا حصہ رد ہوتا رہا۔ اب: مکمل/جاری شدہ آرڈر 3 دن بعد اس فہرست سے ہٹ جاتے ہیں (ان کا بل اپنی جگہ)
 // =====================================================================
-const ADV_MAX_BYTES = 880000;
-function _advDone(o){ return !!o && o.status === 'fulfilled'; } // 🐞 FM2710TU457: بلنگ کے لیے کھولا (stockReleased) آرڈر ابھی مکمل نہیں — کبھی نہ ہٹے
-function _advAgeDays(o){ const t = Date.parse((o && (o.fulfilledAt || o.finalSentAt || o.createdAt)) || ''); return isNaN(t) ? 999 : (Date.now() - t) / 86400000; }
-function _advPrune(list){
+// 🚑 FM#600 (مالک کا حکم، 13 دسمبر — «منشی کی بکنگ 24 گھنٹے بعد پہنچی»): پہلے سائز حروف (JSON.length) میں ناپا جاتا تھا جبکہ فائربیس کی
+//   1MB حد بائٹس میں ہے — اردو کا ہر حرف 2 بائٹ۔ 880,000 «حروف» اصل میں ~1.1MB تھے: صفائی نہیں ہوتی تھی، ہر فون کا بھیجنا 400 سے خاموشی
+//   سے رد، اور 3 دن پرانے آرڈر ہٹنے پر ہی (اگلے دن) جگہ بنتی — تب رکے ہوئے آرڈر پہنچتے۔ اب بائٹس (`_u8`)، اور «بکنگ ختم» والے پرانے آرڈر بھی صاف
+const ADV_MAX_BYTES = 900000;
+function _u8(a){ try{ return new TextEncoder().encode(typeof a === 'string' ? a : JSON.stringify(a)).length; }catch(e){ try{ return unescape(encodeURIComponent(JSON.stringify(a))).length; }catch(x){ return 0; } } }
+function _fbTooBig(t){ return /exceed|too large|maximum|size/i.test(String(t || '')); }
+function _advDone(o){ return !!o && (o.status === 'fulfilled' || !!o.bookingClearedAt); } // 🐞 FM2710TU457: بلنگ کے لیے کھولا (stockReleased) آرڈر ابھی مکمل نہیں — کبھی نہ ہٹے
+function _advAgeDays(o){ const t = Date.parse((o && (o.fulfilledAt || (o.status !== 'fulfilled' && o.bookingClearedAt) || o.finalSentAt || o.createdAt)) || ''); return isNaN(t) ? 999 : (Date.now() - t) / 86400000; }
+function _advPrune(list, hard){
   let out = (list || []).filter(o => o && !(_advDone(o) && _advAgeDays(o) >= 3));
-  const size = a => { try{ return JSON.stringify(a).length; }catch(e){ return 0; } };
-  if(size(out) > ADV_MAX_BYTES) out = out.filter(o => !(_advDone(o) && _advAgeDays(o) >= 1));
-  if(size(out) > ADV_MAX_BYTES) out = out.filter(o => !_advDone(o));
+  const size = _u8, LIM = hard ? ADV_MAX_BYTES * 0.8 : ADV_MAX_BYTES; // hard = کلاؤڈ نے «بہت بڑا» کہہ کر رد کیا
+  if(size(out) > LIM) out = out.filter(o => !(_advDone(o) && _advAgeDays(o) >= 1));
+  if(size(out) > LIM) out = out.filter(o => !_advDone(o));
   return out;
 }
 // ---------- 🔒 FM0111SU485 (اسد بھائی/صدام: «منشی نے 78 بیچے، کہیں 86 دکھے کہیں 62»): سٹاک اور آرڈر کا بھیجنا/لینا اب ایک وقت میں ایک —
@@ -22852,12 +22857,12 @@ async function _pushAdvanceOrdersRaw(){
   saveToStorage('nextAdvOrderId', nextAdvOrderId);
   if(_advPushBusy){ _advPushAgain = true; return true; }
   _advPushBusy = true;
-  let _ok = false;
+  let _ok = false, _hard = false, _err = '';
   try{
-    for(let attempt = 0; attempt < 3; attempt++){
+    for(let attempt = 0; attempt < 4; attempt++){
       const cloud = await _advReadCloud();
-      if(!cloud.ok) break;
-      advanceOrdersData = _advPrune(mergeAdvanceOrderLists(advanceOrdersData, cloud.list));
+      if(!cloud.ok){ _err = 'read'; break; }
+      advanceOrdersData = _advPrune(mergeAdvanceOrderLists(advanceOrdersData, cloud.list), _hard);
       if(advanceOrdersData.some(o => o.id >= nextAdvOrderId)) nextAdvOrderId = Math.max(...advanceOrdersData.map(o => Number(o.id) || 0)) + 1;
       saveToStorage('advanceOrders', advanceOrdersData);
       try{ recomputeReservedFromOrders(); }catch(e){}
@@ -22874,17 +22879,39 @@ async function _pushAdvanceOrdersRaw(){
         }})
       });
       if(res && res.ok){ _ok = true; _advSetBase(JSON.parse(sentAdvJson)); if(JSON.stringify(advanceOrdersData) !== sentAdvJson) _advPushAgain = true; break; } // 🐞 FM510MO317
+      _err = String(res ? res.status : 'net');
+      if(res && res.status === 400 && _fbTooBig(await res.text().catch(() => ''))){ _hard = true; _err = 'big'; continue; } // 🚑 FM#600: دستاویز بھری — اور صاف کر کے فوراً دوبارہ
       if(!(res && (res.status === 400 || res.status === 409 || res.status === 412))) break; // دوسری غلطی — اگلی بار
     }
-  }catch(e){ /* آف لائن — مقامی محفوظ ہے */ }
+  }catch(e){ _err = (e && e.message) || 'net'; /* آف لائن — مقامی محفوظ ہے */ }
   _advPushBusy = false;
-  try{ saveToStorage('advPushPending', !_ok); }catch(e){}
+  try{ saveToStorage('advPushPending', !_ok); saveToStorage('advPushErr', _ok ? null : {at: Date.now(), e: _err}); }catch(e){}
+  try{ if(typeof window._advSyncStrip600 === 'function') window._advSyncStrip600(); }catch(e){}
   if(_advPushAgain){ _advPushAgain = false; setTimeout(() => { try{ pushAdvanceOrdersToCloud(); }catch(e){} }, 300); }
   return _ok;
 }
 // 📶 FM2110WE431: انٹرنیٹ نہ ہونے سے آرڈر کلاؤڈ پر نہ گیا ہو تو انٹرنیٹ آتے ہی اور ہر 30 سیکنڈ میں خود دوبارہ بھیجیں
 window.addEventListener('online', () => { try{ if(loadFromStorage('advPushPending', false)) pushAdvanceOrdersToCloud(); }catch(e){} });
-setInterval(() => { try{ if(!document.hidden && loadFromStorage('advPushPending', false)) pushAdvanceOrdersToCloud(); }catch(e){} }, 30000);
+setInterval(() => { try{ if(!document.hidden && loadFromStorage('advPushPending', false)) pushAdvanceOrdersToCloud(); }catch(e){} try{ window._advSyncStrip600(); }catch(e){} }, 30000);
+// 🚑 FM#600: ایپ دوبارہ سامنے آتے ہی / کھلتے ہی رکے ہوئے آرڈر فوراً (پہلے 30 سیکنڈ انتظار) + منشی کو صاف لال پٹی جب تک نہ پہنچیں (بل والی پٹی جیسی)
+document.addEventListener('visibilitychange', () => { try{ if(!document.hidden && loadFromStorage('advPushPending', false)) setTimeout(() => pushAdvanceOrdersToCloud(), 1500); }catch(e){} });
+setTimeout(() => { try{ if(loadFromStorage('advPushPending', false)) pushAdvanceOrdersToCloud(); }catch(e){} try{ window._advSyncStrip600(); }catch(e){} }, 6000);
+window._advSyncStrip600 = function(){
+  let el = document.getElementById('advSyncPill600');
+  let show = false;
+  try{ show = !!loadFromStorage('advPushPending', false) && !!AppState.currentRole && AppState.currentRole !== 'customer' && AppState.currentRole !== 'admin'; }catch(e){}
+  if(!show){ if(el) el.style.display = 'none'; return; }
+  if(!el){
+    el = document.createElement('div'); el.id = 'advSyncPill600'; el.setAttribute('dir', 'rtl');
+    el.style.cssText = 'position:fixed; left:50%; transform:translateX(-50%); bottom:122px; z-index:99990; padding:8px 14px; border-radius:999px; background:#dc2626; color:#fff; font:800 14px/1.7 UrduAll,"JameelNooriNastaleeq",serif; box-shadow:0 4px 14px rgba(0,0,0,.3); cursor:pointer; max-width:92vw; text-align:center;';
+    el.onclick = () => { el.textContent = '⏳ بھیج رہا ہے…'; Promise.resolve(pushAdvanceOrdersToCloud()).then(ok => { window._advSyncStrip600(); if(ok) alert('✅ سب آرڈر ایڈمن تک پہنچ گئے۔'); }); };
+    document.body.appendChild(el);
+  }
+  let why = '';
+  try{ const e = loadFromStorage('advPushErr', null); if(e && /net|fetch|offline/i.test(e.e)) why = ' (انٹرنیٹ)'; }catch(x){}
+  el.textContent = '⚠️ آرڈر ابھی ایڈمن تک نہیں پہنچے' + why + ' — یہاں دبا کر دوبارہ بھیجیں';
+  el.style.display = 'block';
+};
 function fetchAdvanceOrdersFromCloud(silent){ return _sqRun('adv', 'adv:fetch', () => _fetchAdvanceOrdersRaw(silent)); }
 async function _fetchAdvanceOrdersRaw(silent){
   try{
@@ -45709,9 +45736,9 @@ let _pbBusy = false, _pbAgain = false;
 // "بھیج دیا گیا" لکھا آتا)۔ اب: منظور شدہ 3 دن، مسترد 7 دن بعد اس فہرست سے ہٹ جاتے ہیں (اصل بل/ہسٹری اپنی جگہ محفوظ)،
 // سائز پھر بھی بڑا ہو تو اور ہلکا کیا جاتا ہے؛ نہ پہنچے تو ہر 30 سیکنڈ خود دوبارہ؛ منشی کو سچ بتایا جاتا ہے
 // =====================================================================
-const PB_MAX_BYTES = 880000;
+const PB_MAX_BYTES = 900000;
 function _pbAgeDays(p){ const t = Date.parse((p && (p.approved_at || p.rejected_at || p.submitted_at)) || ''); return isNaN(t) ? 999 : (Date.now() - t) / 86400000; }
-function _pbPrune(list){
+function _pbPrune(list, hard){
   let out = (list || []).filter(p => {
     if(!p) return false;
     const st = p.status || 'pending';
@@ -45719,12 +45746,12 @@ function _pbPrune(list){
     if(st === 'rejected') return _pbAgeDays(p) < 7;
     return true; // منتظر کبھی نہیں ہٹتا
   });
-  const size = a => { try{ return JSON.stringify(a).length; }catch(e){ return 0; } };
-  if(size(out) > PB_MAX_BYTES) out = out.filter(p => (p.status || 'pending') === 'pending' || _pbAgeDays(p) < 1);
-  if(size(out) > PB_MAX_BYTES) out = out.filter(p => (p.status || 'pending') === 'pending');
-  if(size(out) > PB_MAX_BYTES){ // آخری حل: پرانی پیمنٹ رسیدوں کی تصویر ہٹائیں (رقم/تفصیل وہی)
+  const size = _u8, PB_MAX = hard ? PB_MAX_BYTES * 0.8 : PB_MAX_BYTES; // 🚑 FM#600: بائٹس میں (اردو = 2 بائٹ)
+  if(size(out) > PB_MAX) out = out.filter(p => (p.status || 'pending') === 'pending' || _pbAgeDays(p) < 1);
+  if(size(out) > PB_MAX) out = out.filter(p => (p.status || 'pending') === 'pending');
+  if(size(out) > PB_MAX){ // آخری حل: پرانی پیمنٹ رسیدوں کی تصویر ہٹائیں (رقم/تفصیل وہی)
     const withShot = out.filter(p => p.screenshot_base64).sort((a, b) => String(a.submitted_at || '').localeCompare(String(b.submitted_at || '')));
-    for(const p of withShot){ if(size(out) <= PB_MAX_BYTES) break; p.screenshot_base64 = ''; p.screenshot_removed = true; }
+    for(const p of withShot){ if(size(out) <= PB_MAX) break; p.screenshot_base64 = ''; p.screenshot_removed = true; }
   }
   return out;
 }
@@ -45752,12 +45779,12 @@ async function pushPendingBillsToCloud(){
   saveToStorage('nextPendingId', nextPendingId);
   if(_pbBusy){ _pbAgain = true; return true; }
   _pbBusy = true;
-  let ok = false;
+  let ok = false, hard = false;
   try{
-    for(let attempt = 0; attempt < 4 && !ok; attempt++){
+    for(let attempt = 0; attempt < 5 && !ok; attempt++){
       const cloud = await _pbReadCloud();
       if(!cloud.ok) break;
-      pendingBillsData = _pbPrune(_pbMerge(pendingBillsData, cloud.list));
+      pendingBillsData = _pbPrune(_pbMerge(pendingBillsData, cloud.list), hard);
       saveToStorage('pendingBills', pendingBillsData);
       saveToStorage('nextPendingId', nextPendingId);
       const sent = JSON.stringify(pendingBillsData);
@@ -45772,6 +45799,7 @@ async function pushPendingBillsToCloud(){
         }})
       });
       if(res && res.ok){ ok = true; _xSetBase(_PB_DEF, JSON.parse(sent)); if(JSON.stringify(pendingBillsData) !== sent) _pbAgain = true; break; }
+      if(res && res.status === 400 && _fbTooBig(await res.text().catch(() => ''))){ hard = true; continue; } // 🚑 FM#600
       if(!(res && (res.status === 400 || res.status === 409 || res.status === 412))) break; // دوسری غلطی — اگلی بار
     }
   }catch(e){ ok = false; }
