@@ -10608,8 +10608,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#608'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🧾 «پھر بھی ڈالیں» والا بٹن ختم — جس گاہک کی بکنگ ہے اس کا بل خود بنتا ہے؛ بن چکے بلوں کی لٹکی بکنگ خود کٹتی ہے، تاکہ سٹاک کے اندر کی بکنگ کبھی بل نہ روکے';
+const APP_BUILD_VERSION = 'FM#609'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🧾 آرڈر سے بنتا بل اپنے ہی آرڈر کی بکنگ سے نہیں رکتا؛ «254=نام» جیسے آرڈر بھی اسی گاہک کے پہچانے جاتے ہیں، بل بنتے ہی ان کی بکنگ کٹتی ہے';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -20979,7 +20979,7 @@ function releaseOrderStock(items){
 function _ordHoldsStock(o){
   if(!o || o.status === 'fulfilled') return false;
   if(o.bookingClearedAt) return false; // 🧹 FM#594: «ساری بکنگ ختم» دبانے کے بعد وہ آرڈر مال بک نہیں رکھتا (پہلے یہ بٹن کام ہی نہیں کرتا تھا)
-  if(o.stockReleased){ try{ if(typeof Billing !== 'undefined' && Billing && Billing.sourceAdvanceOrderId === o.id) return false; }catch(e){} }
+  try{ if(typeof Billing !== 'undefined' && Billing && Billing.sourceAdvanceOrderId != null && Billing.sourceAdvanceOrderId === o.id) return false; }catch(e){} // 🧾 FM#609: بلنگ میں کھلا آرڈر اپنے ہی بل کو نہیں روکتا (دوسرے فون سے آئی کاپی میں stockReleased نہ ہو تب بھی)
   return true;
 }
 function recomputeReservedFromOrders(){
@@ -23104,6 +23104,23 @@ function offerCloseOrdersForDirectBill(invoice){
   //   کھلے آرڈر کی اتنی ہی بکنگ خودکار کم (پورا ہو گیا تو آرڈر مکمل، ورنہ باقی مقدار بکنگ میں)
   try{ fmConsumeBookings(invoice); }catch(e){}
 }
+// 🧾 FM#609 (صدام: آرڈر میں «254=wahab king» / «22= Nadeem king» — شروع میں گاہک کا سیریل): گاہک پہچان = نمبر، یا پورا نام
+//   (سیریل والا سابقہ ہٹا کر)، یا آرڈر کے نام کا سیریل = بل والے گاہک کا سیریل
+function fmCustKey609(name){ const t = String(name || '').replace(/\s+/g, ' ').trim(); const m = t.match(/^(\d+)\s*[=\-:]\s*(.+)$/); return m ? { sn: m[1], nm: m[2].toLowerCase().trim() } : { sn: null, nm: t.toLowerCase() }; }
+function fmSameCust609(o, cid, cname){
+  try{
+    if(!o) return false;
+    if(o.customer_id != null && cid != null && String(o.customer_id) === String(cid)) return true;
+    const c = cid != null ? (customersData || []).find(x => x && String(x.customer_id) === String(cid)) : null;
+    const a = fmCustKey609(o.customerName), b = fmCustKey609(cname || (c && c.name));
+    if(a.nm && b.nm && a.nm === b.nm) return true;
+    const csn = (c && c.serial_no != null) ? String(c.serial_no) : b.sn;
+    if(a.sn && csn && a.sn === csn) return true;
+    const oc = o.customer_id != null ? (customersData || []).find(x => x && String(x.customer_id) === String(o.customer_id)) : null;
+    if(oc){ const k = fmCustKey609(oc.name); if(k.nm && b.nm && k.nm === b.nm) return true; if(oc.serial_no != null && csn && String(oc.serial_no) === csn) return true; }
+    return false;
+  }catch(e){ return false; }
+}
 function fmConsumeBookings(invoice, opts){
   try{
     if(!invoice || !Array.isArray(invoice.items) || !invoice.items.length) return false;
@@ -23112,7 +23129,7 @@ function fmConsumeBookings(invoice, opts){
     if(cid == null && !nm) return false;
     // 🧾 FM#607: پہلے دونوں طرف نمبر ہو تو صرف نمبر دیکھا جاتا — منشی کا آرڈر اسی نام کے دوسرے کسٹمر ریکارڈ (دہرا / خودکار بنا) پر ہو تو
     //   بل کے بعد بھی بکنگ نہ کٹتی اور اگلے بل پر «سٹاک ختم»۔ اب نمبر ملے یا پورا نام ملے — دونوں صورت اسی گاہک کا آرڈر
-    const isHis = o => (o.customer_id != null && cid != null && String(o.customer_id) === String(cid)) || (nm !== '' && nn(o.customerName) === nm);
+    const isHis = o => fmSameCust609(o, cid, invoice.customer_name); // 🧾 FM#609
     // ڈرافٹ آرڈر (منشی ابھی لکھ رہا ہے) کو نہیں چھیڑتے — اس کی چیزیں منشی کے فون سے بدلتی رہتی ہیں
     const orders = (advanceOrdersData || []).filter(o => o && o.isDraft !== true && _ordHoldsStock(o) && isHis(o) && (!opts || !opts.upTo || (Date.parse(o.createdAt) || 0) <= opts.upTo))
       .sort((a, b) => (Date.parse(a.createdAt) || 0) - (Date.parse(b.createdAt) || 0));
@@ -35662,7 +35679,9 @@ function fmBkWho606(vid){
     const st = Number(fp.v.stock) || 0, res = Number(fp.v.reserved) || 0; if(res <= 0.0001) return '';
     const held = (typeof fmCustHeld592 === 'function') ? (fmCustHeld592(vid) || 0) : 0;
     const by = new Map();
+    let _cid = null; try{ _cid = (document.getElementById('customerSelect') || {}).value || null; }catch(e){}
     (advanceOrdersData || []).forEach(o => { if(!o || !_ordHoldsStock(o)) return;
+      if(_cid && fmSameCust609(o, _cid, null)) return; // FM#609: اپنے آرڈر «دوسروں» میں نہیں
       (o.items || []).forEach(i => { if(i && Number(i.variant_id) === Number(vid) && (Number(i.qty) || 0) > 0){ const k = String(o.customerName || '—').trim(); by.set(k, _chRound((by.get(k) || 0) + (Number(i.qty) || 0))); } }); });
     const others = _chRound(Math.max(0, res - held));
     const rows = [...by.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([n, q]) => `<div style="display:flex;justify-content:space-between;gap:8px;"><bdi dir="auto">${escRlHtml(n)}</bdi><b>${q}</b></div>`).join('');
@@ -59826,7 +59845,7 @@ html body .pbtPw686:active{transform:scale(.92)}
       return c ? {id: String(c.customer_id), name: nn(c.name)} : null;
     }catch(e){ return null; }
   }
-  function isHis(o, c){ return !!c && ((o.customer_id != null && String(o.customer_id) === c.id) || (c.name && nn(o.customerName) === c.name)); } /* 🧾 FM#607: نام ملے تو بھی اپنا (دہرا کسٹمر ریکارڈ) */
+  function isHis(o, c){ return !!c && fmSameCust609(o, c.id, null); } /* 🧾 FM#609: نمبر / نام / سیریل */
   function hisOrders(c, skipId){
     return (advanceOrdersData || []).filter(function(o){ return o && o.id !== skipId && _ordHoldsStock(o) && isHis(o, c); });
   }
