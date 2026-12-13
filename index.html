@@ -10608,8 +10608,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#609'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🧾 آرڈر سے بنتا بل اپنے ہی آرڈر کی بکنگ سے نہیں رکتا؛ «254=نام» جیسے آرڈر بھی اسی گاہک کے پہچانے جاتے ہیں، بل بنتے ہی ان کی بکنگ کٹتی ہے';
+const APP_BUILD_VERSION = 'FM#610'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🧾 بل اب صرف اصل سٹاک سے رکتا ہے — دوسرے گاہکوں کی بکنگ کسی بل کو نہیں روکتی (بکنگ کی حد آرڈر لیتے وقت لگتی ہے)؛ بل بنتے ہی اسی گاہک کی بکنگ خود کٹتی ہے';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -16820,7 +16820,7 @@ function renderBillingProductTable(grid){
   // ---------- 🔗 صدام کی ہدایت (22 ستمبر): منشی جیسے ہی آرڈر صدام حسین کو بھیجے (پینڈنگ بنے) اسی وقت اس کا سٹاک
   // v.reserved میں بک ہو جاتا ہے (reserveOrderStock) — یہاں بلنگ ٹیبل میں اب خام v.stock کی بجائے "دستیاب"
   // (v.stock - v.reserved) دکھایا جائے گا، بالکل اسی طرح جیسے آرڈر ٹیکنگ سکرین پر otAvailableStock() کرتا ہے ---------- -->
-  let stockWBl = autoColWidth('سٹاک', flat.map(v => Math.max(0, (v.stock||0) - (v.reserved||0))), measNumFontBl, {min:36, max:64, pad:14});
+  let stockWBl = autoColWidth('سٹاک', flat.map(v => fmBillAvail610(v)), measNumFontBl, {min:36, max:64, pad:14});
   let qtyWBl = Math.max(96, autoColWidth('مقدار', flat.map(v => { const ci = Billing.cart.find(c => c.variant_id === v.variant_id); return ci ? ci.qty : ''; }), measNumFontBl, {min:30, max:60, pad:10}) + 66);
   // ---------- خالی بچی سکرین کی چوڑائی "مقدار" کالم کو دے دیں (بالکل آرڈر ٹیکنگ جدول جیسا) ---------- -->
   const blAvailW = (grid.clientWidth || grid.offsetWidth || 0) - 4;
@@ -16845,7 +16845,7 @@ function renderBillingProductTable(grid){
     const pName = (productsData.find(p => p.product_id === v.product_id)?.name) || v.name;
     // ---------- 🔗 صدام کی ہدایت (22 ستمبر): خام سٹاک نہیں، "دستیاب" سٹاک (v.stock - v.reserved) دکھائیں — منشی
     // کے بھیجے پینڈنگ بل فوراً یہاں جھلکیں، تاکہ بل ایڈٹ کرتے وقت پتا چل سکے کہ یہ چیز فی الحال کتنی بچی ہے ---------- -->
-    const available = Math.max(0, (v.stock||0) - (v.reserved||0));
+    const available = fmBillAvail610(v); // 🧾 FM#610: بلنگ میں اصل سٹاک
     const stockColor = available <= 0 ? '#b91c1c' : '#134e2c';
     const rowTd = `background:${rowBg};`;
     return `
@@ -16891,7 +16891,7 @@ function setBillQtyTableManual(variantId, value, inputEl){
   if(!product) return;
   // ---------- 🔗 صدام کی ہدایت (22 ستمبر): Track Inventory کی حد اب خام stock نہیں، "دستیاب" (stock - reserved) کے
   // خلاف چیک ہو — منشی کے بھیجے پینڈنگ بلوں میں بک شدہ مقدار کو یہاں دوبارہ فروخت نہ ہونے دیں ---------- -->
-  const availableQtyBl = Math.max(0, (product.stock||0) - Math.max(0, (product.reserved||0) - (typeof fmCustHeld592 === 'function' ? fmCustHeld592(variantId) : 0)));
+  const availableQtyBl = fmBillAvail610(product); // 🧾 FM#610: بل صرف اصل سٹاک سے رکتا ہے، بکنگ سے نہیں
   if(qty > 0 && stockGuardOn() && qty > availableQtyBl){
     billStockOutPrompt(variantId, availableQtyBl, () => setBillQtyTableManual(variantId, value));
     qty = availableQtyBl;
@@ -16937,7 +16937,7 @@ function addToCart(variantId){
 
   // ---------- Track Inventory (Settings) آن ہو تو دستیاب سٹاک سے زیادہ کارٹ میں شامل نہیں ہونے دیں گے ----------
   // ---------- 🔗 صدام کی ہدایت (22 ستمبر): خام product.stock نہیں، "دستیاب" (stock - reserved) کے خلاف چیک کریں ---------- -->
-  const availableAddBl = Math.max(0, (product.stock||0) - Math.max(0, (product.reserved||0) - (typeof fmCustHeld592 === 'function' ? fmCustHeld592(variantId) : 0)));
+  const availableAddBl = fmBillAvail610(product); // 🧾 FM#610
   if(stockGuardOn() && (qtyAlreadyInCart + 1) > availableAddBl){
     billStockOutPrompt(variantId, availableAddBl, () => addToCart(variantId));
     return;
@@ -17114,7 +17114,7 @@ function addReverseCalcToCart(){
 
   // ---------- Track Inventory آن ہو تو یہاں بھی دستیاب سٹاک سے زیادہ شامل نہ ہو ----------
   // ---------- 🔗 صدام کی ہدایت (22 ستمبر): خام v.stock نہیں، "دستیاب" (stock - reserved) کے خلاف چیک کریں ---------- -->
-  const availableGramsBl = Math.max(0, (v.stock||0) - Math.max(0, (v.reserved||0) - (typeof fmCustHeld592 === 'function' ? fmCustHeld592(v.variant_id) : 0)));
+  const availableGramsBl = fmBillAvail610(v); // 🧾 FM#610
   if(stockGuardOn() && resultGrams > availableGramsBl){
     billStockOutPrompt(v.variant_id, availableGramsBl, null);
     return;
@@ -17253,7 +17253,7 @@ function changeQty(variantId, delta){
   if(delta > 0 && stockGuardOn()){
     const product = getFlatVariants().find(p => p.variant_id === variantId);
     // ---------- 🔗 صدام کی ہدایت (22 ستمبر): خام product.stock نہیں، "دستیاب" (stock - reserved) کے خلاف چیک کریں ---------- -->
-    const availableChgBl = product ? Math.max(0, (product.stock||0) - Math.max(0, (product.reserved||0) - (typeof fmCustHeld592 === 'function' ? fmCustHeld592(variantId) : 0))) : 0;
+    const availableChgBl = product ? fmBillAvail610(product) : 0; // 🧾 FM#610
     if(product && (item.qty + delta) > availableChgBl){
       billStockOutPrompt(variantId, availableChgBl, () => changeQty(variantId, delta));
       return;
@@ -18102,7 +18102,7 @@ function finalizeInvoice(){
     for(const item of Billing.cart){
       const v = flatVariants.find(f => f.variant_id === item.variant_id);
       const _othersReserved = v ? Math.max(0, (Number(v.reserved) || 0) - _myReservedFor(item.variant_id) - (typeof fmCustHeld592 === 'function' ? fmCustHeld592(item.variant_id) : 0)) : 0;
-      const availableFinalizeBl = v ? Math.max(0, (v.stock||0) - _othersReserved) : 0;
+      const availableFinalizeBl = v ? fmBillAvail610(v) : 0; // 🧾 FM#610: بکنگ (_othersReserved) اب بل نہیں روکتی
       if(v && item.qty > availableFinalizeBl + 0.0001){
         billStockOutPrompt(item.variant_id, availableFinalizeBl, null, item.name, {retry2: () => finalizeInvoice()}); // 🔄 FM#594: «ختم» کہنے سے پہلے تازہ سٹاک دیکھ کر دوبارہ جانچ
         return;
@@ -35651,6 +35651,10 @@ function smAvailForVariant(vid, mineQty){
 // دبانے پر سٹاک ایڈ والا پاپ اپ اسی چیز کی تلاش کے ساتھ کھلتا ہے؛ ✅ دبا کر سٹاک جمع ہوتے ہی خودکار واپس بل پر
 // اور جو چیز ڈالنی تھی وہ خود بل میں چلی جاتی ہے (وقت ضائع نہ ہو) ----------
 let billStockReturnCtx = null;
+// 🧾 FM#610 (مالک کا اصول، 13 دسمبر 2026 — «بکنگ اتنی ہوگی جتنا سٹاک ہے؛ سٹاک کے اندر بکنگ ہے تو بل کیوں نہیں بنتا»):
+//   بکنگ کی حد آرڈر لیتے وقت لگتی ہے (FM#592: بکنگ کبھی سٹاک سے زیادہ نہیں)۔ بل اب صرف اصل سٹاک سے رکتا ہے — بکنگ کسی بل کو نہیں روکتی؛
+//   بل کے بعد اسی گاہک کی بکنگ خود کٹتی ہے (fmConsumeBookings / ری کنسائل)۔ کوئی نیا بٹن نہیں۔
+function fmBillAvail610(v){ return Math.max(0, Number(v && v.stock) || 0); }
 function billStockOutPrompt(variantId, avail, retry, itemName, opts){
   const fp = findProductAndVariant(Number(variantId));
   const nm = itemName || (fp.p ? fp.p.name + (fp.v && fp.v.label ? ' (' + fp.v.label + ')' : '') : '');
@@ -35665,7 +35669,7 @@ function billStockOutPrompt(variantId, avail, retry, itemName, opts){
   ov.innerHTML = `<div class="modalBox" dir="rtl" style="max-width:380px; text-align:center; font-family:'JameelNooriNastaleeqKasheeda','JameelNooriNastaleeq','Noto Nastaliq Urdu',serif;">
       <div style="font-size:40px; line-height:1.2;">📦</div>
       ${nm ? `<div style="font-weight:900; font-size:17px; color:#134e2c; margin:4px 0;">${nm}</div>` : ''}
-      <div style="font-weight:800; font-size:15px; color:#b91c1c; margin:6px 0 14px; line-height:2;">${smStockMsg(avail)}</div>${fmBkWho606(variantId)}
+      <div style="font-weight:800; font-size:15px; color:#b91c1c; margin:6px 0 14px; line-height:2;">${smStockMsg(avail)}</div>
       <button type="button" onclick="billStockGoAdd()" style="width:100%; padding:13px; border:none; border-radius:12px; background:linear-gradient(180deg,#16a34a,#15803d); color:#fff; font-size:16px; font-weight:900; cursor:pointer; box-shadow:0 3px 8px rgba(21,128,61,.35);">➕ سٹاک ایڈ کریں</button>
       <button type="button" onclick="closeBillStockOutPrompt()" style="width:100%; margin-top:8px; padding:11px; border:none; border-radius:12px; background:#f1f5f9; color:#334155; font-size:14px; font-weight:800; cursor:pointer;">↩️ بل پر واپس</button>
     </div>`;
@@ -59873,7 +59877,7 @@ html body .pbtPw686:active{transform:scale(.92)}
     try{
       var fp = findProductAndVariant(Number(vid)); if(!fp || !fp.v) return 0;
       var held = (typeof fmCustHeld592 === 'function') ? fmCustHeld592(vid) : 0;
-      return Math.max(0, (Number(fp.v.stock) || 0) - Math.max(0, (Number(fp.v.reserved) || 0) - held));
+      return fmBillAvail610(fp.v); /* FM#610 */
     }catch(e){ return 0; }
   }
   if(typeof _bp === 'function') window.billStockOutPrompt = function(variantId, avail, retry, itemName, opts){
