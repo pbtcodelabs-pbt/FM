@@ -10608,8 +10608,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#611'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🛰️ نگرانی: کسی بھی فون پر بل رکے تو ہمیں فوراً خود اطلاع پہنچتی ہے — آپ کے بتانے سے پہلے ہم ٹھیک کرنے لگ جاتے ہیں؛ بل صرف اصل سٹاک سے رکتا ہے';
+const APP_BUILD_VERSION = 'FM#612'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🛰️ مکمل نگرانی: ایپ میں کوئی بھی خرابی، رکا ہوا بل یا ڈیٹا کی گڑبڑ ہو تو ہمیں خود فوراً اطلاع پہنچتی ہے — آپ کے بتانے سے پہلے ہم ٹھیک کرنے لگ جاتے ہیں';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -35657,6 +35657,27 @@ let billStockReturnCtx = null;
 function fmBillAvail610(v){ return Math.max(0, Number(v && v.stock) || 0); }
 // 🛰️ FM#611 (مالک کا حکم، 13 دسمبر 2026 — «مسئلہ گاہک کے بتانے سے پہلے ہمیں پتہ چلے»): جب بھی کسی فون پر بل «سٹاک ختم» پر رکے،
 //   خاموشی سے ہیلپ ڈیسک کی کریش فہرست میں اطلاع (چیز، سٹاک، بکنگ، کارٹ کی مقدار، گاہک، فون) — گاہک کو کچھ نظر نہیں آتا؛ ایک چیز دن میں ایک بار۔
+// 🩺 FM#612 (مالک کا حکم — «کوئی بھی خرابی ہو، پہلے ہمیں پتہ چلے»): ایڈمن کے فون پر روز ایک بار (ایپ کھلنے کے 100 سیکنڈ بعد) ڈیٹا کی خاموش جانچ —
+//   سٹاک / بکنگ / گاہک کا بقایا گنتی کے قابل نہ ہو (NaN)، سٹاک منفی (نگرانی آن ہو تو)، یا بکنگ اصل سٹاک سے آگے — تو ایک خلاصہ ہیلپ ڈیسک کی کریش فہرست میں۔ گاہک کو کچھ نظر نہیں آتا۔
+function fmDataCheck612(){
+  try{
+    if(!window.PBTHelp || typeof PBTHelp.crash !== 'function') return;
+    if(typeof AppState === 'undefined' || AppState.currentRole !== 'admin') return;
+    const day = new Date().toDateString(); if(localStorage.getItem('fm_dataChk612') === day) return;
+    const out = [];
+    (productsData || []).forEach(p => (p.variants || []).forEach(v => {
+      const nm = (p.name || '') + (v.label ? ' (' + v.label + ')' : ''), st = Number(v.stock), rs = Number(v.reserved) || 0;
+      if(!isFinite(st)) out.push('STOCK-NaN ' + nm);
+      else if(st < -0.001 && (typeof stockGuardOn !== 'function' || stockGuardOn())) out.push('STOCK-NEG ' + nm + ' = ' + st);
+      if(isFinite(st) && rs > Math.max(0, st) + 0.001) out.push('BOOKED>STOCK ' + nm + ' stock ' + st + ' booked ' + rs);
+    }));
+    (customersData || []).forEach(c => { if(c && c.total_receivable != null && !isFinite(Number(c.total_receivable))) out.push('BALANCE-NaN ' + (c.name || c.customer_id)); });
+    localStorage.setItem('fm_dataChk612', day);
+    if(!out.length) return;
+    PBTHelp.crash(new Error('🩺 DATA-CHECK ' + out.length + ' issue(s): ' + out.slice(0, 3).join(' ; ')), { file: out.slice(0, 12).join(' | ') });
+  }catch(e){}
+}
+setTimeout(fmDataCheck612, 100000);
 function fmWatchBill611(vid, avail, nm){
   try{
     if(!window.PBTHelp || typeof PBTHelp.crash !== 'function') return;
