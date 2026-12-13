@@ -10608,8 +10608,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#612'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🛰️ مکمل نگرانی: ایپ میں کوئی بھی خرابی، رکا ہوا بل یا ڈیٹا کی گڑبڑ ہو تو ہمیں خود فوراً اطلاع پہنچتی ہے — آپ کے بتانے سے پہلے ہم ٹھیک کرنے لگ جاتے ہیں';
+const APP_BUILD_VERSION = 'FM#613'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🛰️ AWACS: ہر خبر کے ساتھ صاف اردو جملہ (کس نے، کس گاہک کا، کیا ہوا) اور اسی لمحے کی اسکرین کی تصویر — ہم مسئلہ فوراً سمجھ کر ٹھیک کرتے ہیں';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -35664,17 +35664,17 @@ function fmDataCheck612(){
     if(!window.PBTHelp || typeof PBTHelp.crash !== 'function') return;
     if(typeof AppState === 'undefined' || AppState.currentRole !== 'admin') return;
     const day = new Date().toDateString(); if(localStorage.getItem('fm_dataChk612') === day) return;
-    const out = [];
+    const out = [], urs = [];
     (productsData || []).forEach(p => (p.variants || []).forEach(v => {
       const nm = (p.name || '') + (v.label ? ' (' + v.label + ')' : ''), st = Number(v.stock), rs = Number(v.reserved) || 0;
-      if(!isFinite(st)) out.push('STOCK-NaN ' + nm);
-      else if(st < -0.001 && (typeof stockGuardOn !== 'function' || stockGuardOn())) out.push('STOCK-NEG ' + nm + ' = ' + st);
-      if(isFinite(st) && rs > Math.max(0, st) + 0.001) out.push('BOOKED>STOCK ' + nm + ' stock ' + st + ' booked ' + rs);
+      if(!isFinite(st)){ out.push('STOCK-NaN ' + nm); urs.push('«' + nm + '» کا سٹاک خراب ہے (نمبر نہیں رہا)'); }
+      else if(st < -0.001 && (typeof stockGuardOn !== 'function' || stockGuardOn())){ out.push('STOCK-NEG ' + nm + ' = ' + st); urs.push('«' + nm + '» کا سٹاک منفی (' + st + ') ہو گیا'); }
+      if(isFinite(st) && rs > Math.max(0, st) + 0.001){ out.push('BOOKED>STOCK ' + nm + ' stock ' + st + ' booked ' + rs); urs.push('«' + nm + '» کی بکنگ ' + rs + ' ہے مگر سٹاک صرف ' + st + ' — آگے کسی بکنگ والے گاہک کا بل رکے گا'); }
     }));
-    (customersData || []).forEach(c => { if(c && c.total_receivable != null && !isFinite(Number(c.total_receivable))) out.push('BALANCE-NaN ' + (c.name || c.customer_id)); });
+    (customersData || []).forEach(c => { if(c && c.total_receivable != null && !isFinite(Number(c.total_receivable))){ out.push('BALANCE-NaN ' + (c.name || c.customer_id)); urs.push('گاہک «' + (c.name || c.customer_id) + '» کا بقایا خراب ہے'); } });
     localStorage.setItem('fm_dataChk612', day);
     if(!out.length) return;
-    PBTHelp.crash(new Error('🩺 DATA-CHECK ' + out.length + ' issue(s): ' + out.slice(0, 3).join(' ; ')), { file: out.slice(0, 12).join(' | ') });
+    PBTHelp.crash(new Error('🩺 DATA-CHECK ' + out.length + ' issue(s): ' + out.slice(0, 3).join(' ; ')), { file: out.slice(0, 12).join(' | '), ur: 'فروٹ منڈی کی روز کی ڈیٹا جانچ میں (' + urs.length + ') خرابیاں ملیں: ' + urs.slice(0, 3).join('؛ ') + (urs.length > 3 ? ' … اور ' + (urs.length - 3) + ' مزید' : '') });
   }catch(e){}
 }
 setTimeout(fmDataCheck612, 100000);
@@ -35685,7 +35685,10 @@ function fmWatchBill611(vid, avail, nm){
     const inCart = ((typeof Billing !== 'undefined' && Billing.cart) || []).filter(c => Number(c.variant_id) === Number(vid)).reduce((t, c) => t + (Number(c.qty) || 0), 0);
     let cust = ''; try{ const id = (document.getElementById('customerSelect') || {}).value; const c = (customersData || []).find(x => String(x.customer_id) === String(id)); cust = c ? c.name : ''; }catch(e){}
     const role = (typeof AppState !== 'undefined' && AppState.currentRole) || '';
-    PBTHelp.crash(new Error('🧾 BILL-BLOCK ' + (nm || vid) + ' [' + vid + ']'), { file: 'stock: ' + (v ? v.stock : '?') + ' | booked: ' + (v ? (v.reserved || 0) : '?') + ' | cart: ' + inCart + ' | allowed: ' + avail + ' | customer: ' + cust + ' | role: ' + role });
+    const RL = { admin: 'ایڈمن', salesman: 'سیلزمین', munshi: 'منشی' }; let uname = ''; try{ uname = (AppState.currentUser && AppState.currentUser.name) || ''; }catch(e){}
+    const by = (uname ? uname + ' (' + (RL[role] || role || 'صارف') + ')' : (RL[role] || 'صارف'));
+    const ur = 'فروٹ منڈی میں ' + by + ' ' + (cust ? '«' + cust + '» کا ' : '') + 'بل بنا رہے تھے: «' + (nm || vid) + '» کا سٹاک صرف ' + (v ? v.stock : '?') + ' تھا، بل میں اس سے زیادہ ڈالنے کی کوشش ہوئی (کارٹ میں ' + inCart + ') — اس لیے بل رک گیا۔ بکنگ: ' + (v ? (v.reserved || 0) : '?');
+    PBTHelp.crash(new Error('🧾 BILL-BLOCK ' + (nm || vid) + ' [' + vid + ']'), { file: 'stock: ' + (v ? v.stock : '?') + ' | booked: ' + (v ? (v.reserved || 0) : '?') + ' | cart: ' + inCart + ' | allowed: ' + avail + ' | customer: ' + cust + ' | role: ' + role, ur: ur, shot: true });
   }catch(e){}
 }
 function billStockOutPrompt(variantId, avail, retry, itemName, opts){
