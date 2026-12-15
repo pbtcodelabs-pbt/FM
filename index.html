@@ -10608,8 +10608,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#616'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🧹 چوکیدارے کا بل اب نہیں رکتا: جس گاہک کو مال نہیں گیا اس کا بچا مال چوکیدارے کے بل میں پورا ملتا ہے (سٹاک سے زیادہ کبھی نہیں)، اور اس گاہک کی بکنگ خود ختم ہو جاتی ہے';
+const APP_BUILD_VERSION = 'FM#617'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '📦 ہوم کی سبسکرپشن پٹی واپس: تاریخ، ایکسپائری اور باقی دن پھر نظر آتے ہیں، اور ساتھ چھوٹا «پیکج پلان» بٹن (3 دن رہ جائیں تو «پیکج منگوائیں» لال)';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -11715,6 +11715,14 @@ function maybeShowPaidReminder(daysLeft){
     const todayStr = new Date().toISOString().slice(0,10);
     if(AppState.settings.paidReminderShownOn === todayStr) return;
     AppState.settings.paidReminderShownOn = todayStr; persistAllData();
+    if(daysLeft <= 3){ /* FM#617 (ہیلپ ڈیسک #694): 3 دن یا کم رہ جائیں تو روزانہ ایک بار ہلکا سا چھوٹا پیغام (بڑے پاپ اپ کی جگہ) */
+      const tt = document.createElement('div'); tt.id = 'paidSoonToast'; tt.dir = 'rtl';
+      tt.style.cssText = "position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:2147483000;max-width:92%;background:#fff7ed;color:#9a3412;border:1.5px solid #fdba74;border-radius:12px;padding:7px 14px;font-size:14px;font-weight:800;line-height:1.9;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.18);font-family:'JameelNooriNastaleeqKasheeda','JameelNooriNastaleeq','Noto Nastaliq Urdu',serif;";
+      tt.textContent = (daysLeft <= 0 ? '⏳ آپ کے پیکج کا آج آخری دن ہے' : '⏳ آپ کا پیکج ' + daysLeft + ' دن باقی ہے') + ' — ابھی نئے پیکج پلان کے لیے درخواست بھیج دیں تاکہ آپ کا کام رکے نہیں اور ایپ چلنے میں کوئی رکاوٹ نہ آئے';
+      tt.onclick = () => { tt.remove(); try{ if(window.fmWantOpen) window.fmWantOpen(); }catch(e){} };
+      document.body.appendChild(tt); setTimeout(() => { try{ tt.remove(); }catch(e){} }, 7000);
+      return;
+    }
     const ov = document.createElement('div');
     ov.style.cssText = 'position:fixed;inset:0;z-index:2147483500;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl';
     const red = daysLeft <= 3;
@@ -58829,7 +58837,13 @@ window.openHelpDesk = openHelpDesk;
     try{
       if(!ownerPhone() && !me().id){ document.querySelectorAll('.fmIdCard,#fmWantHome').forEach(x => x.remove()); return; }   /* FM0412FR573: لاگ اِن صفحے پر (ابھی ایڈمن نہیں) بھی اسی فون کی FM ID + «📦 پیکج منگوائیں» */
       try{ const sr = document.getElementById('subBoxRow'); let hb = document.getElementById('fmWantHome');
-        if(sr && ownerPhone() && me().id && sr.style.display !== 'none'){ if(!hb){ hb = document.createElement('button'); hb.type = 'button'; hb.id = 'fmWantHome'; hb.onclick = () => window.fmWantOpen(); hb.textContent = '📦 پیکج منگوائیں — چلتے پیکج میں بھی (باقی دن جمع ہوں گے)'; hb.style.cssText = 'display:block;width:auto!important;margin:6px auto 4px!important;padding:7px 16px!important;border:0!important;border-radius:999px!important;background:#f59e0b!important;color:#fff!important;font-size:14px!important;font-weight:900;box-shadow:0 2px 6px rgba(180,83,9,.35);' + K; } if(hb.previousElementSibling !== sr) sr.insertAdjacentElement('afterend', hb); }
+        if(sr && ownerPhone() && me().id && sr.style.display !== 'none'){ if(!hb){ hb = document.createElement('button'); hb.type = 'button'; hb.id = 'fmWantHome'; hb.onclick = () => window.fmWantOpen(); }
+          /* FM#617 (ہیلپ ڈیسک #694): سبسکرپشن کی پٹی ہمیشہ پوری نظر آئے — «پیکج پلان» اسی پٹی کے اندر چھوٹا سا بٹن؛ 3 دن یا کم رہ جائیں تو لال «پیکج منگوائیں» */
+          let dl = 99; try{ dl = daysLeftInSubscription(); }catch(e){} const urgent = dl <= 3;
+          const lbl = urgent ? '📦 پیکج منگوائیں' : '📦 پیکج پلان'; if(hb.textContent !== lbl) hb.textContent = lbl;
+          hb.title = 'پیکج پلان / تجدید کے لیے ہم سے رابطہ کریں';
+          hb.style.cssText = 'display:block;flex:0 0 auto;width:auto!important;min-width:0!important;margin:0!important;padding:2px 7px!important;border:0!important;border-radius:8px!important;background:' + (urgent ? '#dc2626' : '#f59e0b') + '!important;color:#fff!important;font-size:11px!important;font-weight:900;line-height:1.5;white-space:nowrap;' + K;
+          if(hb.parentNode !== sr) sr.appendChild(hb); }
         else if(hb) hb.remove(); }catch(e){}
       const h = cardHTML(false), lb = document.getElementById('loginLicenseInfoBox');
       if(lb && h){ let c = document.getElementById('fmIdLogin'); if(!c){ c = document.createElement('div'); c.id = 'fmIdLogin'; } if(c.nextElementSibling !== lb) lb.before(c); if(c.innerHTML !== h) c.innerHTML = h; }
