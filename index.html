@@ -10608,8 +10608,9 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#623'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🧾 بکنگ اب کبھی سٹاک سے آگے نہیں: منظوری والا بل بھی دوسروں کی بکنگ دیکھتا ہے، بل بنتے ہی منشی کے کچے آرڈر کی بکنگ بھی کٹتی ہے، اور منشی کی اسکرین کلاؤڈ سے تازہ سٹاک دیکھ کر حد لگاتی ہے۔'; // FM#623 (مالک کا حکم): بکنگ کے تین سوراخ بند
+const APP_BUILD_VERSION = 'FM#624'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '📄 ریکارڈر اب ہر بل، بکنگ، منشی کا بھیجا صفحہ، وصولی، ادائیگی، ریکوری، نقد خریداری اور چالان کی پوری شکل بھی محفوظ کرتا ہے — ہیلپ ڈیسک میں «پورا دیکھیں / ملائیں / بقایا کا سفر»۔ ایپ کا کوئی حساب نہیں بدلا۔'; // FM#624 (مالک کا حکم): ریکارڈر pk / XF — لائن کا خانہ f
+const UPDATE_NOTE_623 = '🧾 بکنگ اب کبھی سٹاک سے آگے نہیں: منظوری والا بل بھی دوسروں کی بکنگ دیکھتا ہے، بل بنتے ہی منشی کے کچے آرڈر کی بکنگ بھی کٹتی ہے، اور منشی کی اسکرین کلاؤڈ سے تازہ سٹاک دیکھ کر حد لگاتی ہے۔'; // FM#623 (مالک کا حکم): بکنگ کے تین سوراخ بند
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -59842,7 +59843,7 @@ function chEditAll(variantId, chalanNo){
     return v;
   }
   function snap(){
-    var S = { v: {}, o: {}, i: {}, p: {}, c: {}, bk: {}, sp: {}, cp: {}, ex: {}, pb: {}, rc: {}, us: {}, me: '', ml: 0 };
+    var S = { v: {}, o: {}, i: {}, p: {}, c: {}, bk: {}, sp: {}, cp: {}, ex: {}, pb: {}, rc: {}, us: {}, me: '', ml: 0, R: { i: {}, o: {}, p: {}, pb: {}, rc: {}, cp: {} } };   /* 📄 FM#624: R = اصل ریکارڈ (پوری شکل کے لیے) */
     function gid(x){ return x.id != null ? x.id : x.bill_id != null ? x.bill_id : x.pending_id != null ? x.pending_id : x.invoice_id; }
     function amt(x){ return r2(x.amount != null ? x.amount : x.total != null ? x.total : x.grand_total); }
     try{ (productsData || []).forEach(function(p){ (p && p.variants || []).forEach(function(v){
@@ -59855,17 +59856,17 @@ function chEditAll(variantId, chalanNo){
     try{ (advanceOrdersData || []).forEach(function(o){
       if(!o || o.id == null) return;
       var q = {}, h = holds(o); (o.items || []).forEach(function(i){ if(i && i.variant_id != null) q[i.variant_id] = r2((q[i.variant_id] || 0) + (Number(i.qty) || 0)); });
-      S.o[o.id] = { c: o.customerName || '', h: h, st: o.status || '', cl: o.bookingClearedAt ? 1 : 0, q: q, by: o.employeeName || '' };
+      S.R.o[o.id] = o; S.o[o.id] = { c: o.customerName || '', h: h, st: o.status || '', cl: o.bookingClearedAt ? 1 : 0, q: q, by: o.employeeName || '' };
       if(h) Object.keys(q).forEach(function(k){ S.bk[k] = r2((S.bk[k] || 0) + q[k]); });
     }); }catch(e){}
-    try{ (invoicesData || []).forEach(function(x){ if(x && x.invoice_id != null) S.i[x.invoice_id] = invQ(x); }); }catch(e){}
-    try{ (paymentsData || []).forEach(function(x){ if(x && x.payment_id != null) S.p[x.payment_id] = { n: x.party_name || x.customer_name || x.supplier_name || '', a: r2(x.amount), dir: x.direction || '', pt: x.party_type || '', ty: x.type || '', del: !!x.deleted }; }); }catch(e){}
+    try{ (invoicesData || []).forEach(function(x){ if(x && x.invoice_id != null){ S.i[x.invoice_id] = invQ(x); S.R.i[x.invoice_id] = x; } }); }catch(e){}
+    try{ (paymentsData || []).forEach(function(x){ if(x && x.payment_id != null) S.R.p[x.payment_id] = x; if(x && x.payment_id != null) S.p[x.payment_id] = { n: x.party_name || x.customer_name || x.supplier_name || '', a: r2(x.amount), dir: x.direction || '', pt: x.party_type || '', ty: x.type || '', del: !!x.deleted }; }); }catch(e){}
     try{ (customersData || []).forEach(function(c){ if(c && c.customer_id != null) S.c[c.customer_id] = { n: c.name || '', r: r2(c.total_receivable), w: r2(c.wallet_balance) }; }); }catch(e){}
     try{ (suppliersData || []).forEach(function(c){ if(c && c.supplier_id != null) S.sp[c.supplier_id] = { n: c.name || '', r: r2(c.total_payable), w: r2(c.wallet_balance) }; }); }catch(e){}
-    try{ (cashPurchasesData || []).forEach(function(x){ if(!x || x.id == null) return; var q = {}; (x.items || []).forEach(function(i){ if(i && i.variant_id != null) q[i.variant_id] = r2((q[i.variant_id] || 0) + (Number(i.qty) || 0)); }); S.cp[x.id] = { by: x.by || '', t: r2(x.total), q: q }; }); }catch(e){}
+    try{ (cashPurchasesData || []).forEach(function(x){ if(!x || x.id == null) return; var q = {}; (x.items || []).forEach(function(i){ if(i && i.variant_id != null) q[i.variant_id] = r2((q[i.variant_id] || 0) + (Number(i.qty) || 0)); }); S.R.cp[x.id] = x; S.cp[x.id] = { by: x.by || '', t: r2(x.total), q: q }; }); }catch(e){}
     try{ (expenseData || []).forEach(function(x){ if(x && x.id != null) S.ex[x.id] = { n: x.category || x.name || '', a: r2(x.amount), nt: x.note || '' }; }); }catch(e){}
-    try{ (pendingBillsData || []).forEach(function(x){ var id = x && gid(x); if(id != null) S.pb[id] = { c: x.customer_name || '', t: amt(x), st: x.status || '', by: x.sold_by || x.submitted_by || '' }; }); }catch(e){}
-    try{ (recoveryListData || []).forEach(function(x){ var id = x && gid(x); if(id != null) S.rc[id] = { n: x.customer_name || x.customerName || x.name || '', a: amt(x), by: x.by || x.employeeName || '' }; }); }catch(e){}
+    try{ (pendingBillsData || []).forEach(function(x){ var id = x && gid(x); if(id != null) S.R.pb[id] = x; if(id != null) S.pb[id] = { c: x.customer_name || '', t: amt(x), st: x.status || '', by: x.sold_by || x.submitted_by || '' }; }); }catch(e){}
+    try{ (recoveryListData || []).forEach(function(x){ var id = x && gid(x); if(id != null) S.R.rc[id] = x; if(id != null) S.rc[id] = { n: x.customer_name || x.customerName || x.name || '', a: amt(x), by: x.by || x.employeeName || '' }; }); }catch(e){}
     try{ (usersData || []).forEach(function(u){ if(u && u.user_id != null) S.us[u.user_id] = { n: u.name || '', r: u.role || '', a: u.is_active !== false, k: String(u.pin || '').length + ':' + String(u.pin || '').slice(-6) }; }); }catch(e){}   /* PIN کبھی نہیں لکھا جاتا — صرف «بدلا» */
     try{ S.me = ((AppState.currentUser && AppState.currentUser.name) || '') + '|' + (AppState.currentRole || ''); }catch(e){}
     try{ S.ml = (munshiStockLogData || []).length; }catch(e){}
@@ -59914,6 +59915,23 @@ function chEditAll(variantId, chalanNo){
 
   /* ---------- موازنہ ---------- */
   function qtxt(q, S){ return Object.keys(q).map(function(k){ var v = S.v[k]; return (v ? v.n : '#' + k) + ' ' + q[k]; }).join('، '); }
+  /* 📄 FM#624 (مالک کا حکم — «پورا بل اور ملائیں»): بل / بکنگ / منشی کا صفحہ / وصولی / ادائیگی / ریکوری / نقد خریداری / چالان کی پوری شکل لائن کے خانے f میں
+     (ہیلپ ڈیسک «📄 پورا دیکھیں» / «🔍 ملائیں» / «📒 بقایا کا سفر»)۔ صرف عام خانے؛ تصویر (data:) / لمبا متن / PIN کبھی نہیں۔ چیزیں: [نام، مقدار، ریٹ، یونٹ، مزدوری]۔ */
+  var PK_NO = /pin|pass|token|image|img|slip|photo|sign/i;
+  function pk(x){
+    if(!x || typeof x !== 'object') return undefined;
+    var o = {};
+    Object.keys(x).forEach(function(k){
+      var v = x[k]; if(v == null || v === '' || PK_NO.test(k)) return;
+      if((k === 'items' || k === 'split' || k === 'lines') && Array.isArray(v)){ o.it = v.filter(Boolean).slice(0, 80).map(function(i){ return typeof i === 'object' ? [String(i.name || i.customer_name || i.customerName || '') + (i.label ? ' (' + i.label + ')' : ''), r2(i.qty != null ? i.qty : 1), r2(i.unitPrice != null ? i.unitPrice : i.cost != null ? i.cost : i.price != null ? i.price : i.rate != null ? i.rate : i.amount), String(i.unit || ''), r2(i.laborPerUnit)] : [String(i), 1, 0, '', 0]; }); return; }
+      if(typeof v === 'number' || typeof v === 'boolean') o[k] = v;
+      else if(typeof v === 'string'){ if(v.length <= 160 && v.indexOf('data:') !== 0) o[k] = v; }
+      else if(Array.isArray(v) && v.length){ try{ var j = JSON.stringify(v); if(j.length <= 400 && j.indexOf('data:') < 0) o[k] = v; }catch(e){} }
+    });
+    return o;
+  }
+  function chRaw(vid, no){ try{ var r; (productsData || []).some(function(p){ return (p && p.variants || []).some(function(v){ if(v && String(v.variant_id) === String(vid)){ r = (v.chalans || []).filter(function(c){ return c && String(c.chalanNo) === String(no); })[0]; if(r) r = Object.assign({ variant: vName(p, v) }, r); return true; } return false; }); }); return r; }catch(e){ return undefined; } }
+  function XF(X, raw){ var f = pk(raw); return f ? Object.assign({ f: f }, X) : X; }
   function diff(A, B, src){
     var L = [], soldD = {}, chIn = {}, X = src.s ? { s: src.s, sk: src.k } : { sk: src.k };
     var tag = src.t ? ' (' + src.t + ')' : '';
@@ -59921,43 +59939,43 @@ function chEditAll(variantId, chalanNo){
     Object.keys(B.i).forEach(function(id){
       var b = B.i[id], a = A.i[id];
       if(!a){ Object.keys(b.q).forEach(function(k){ soldD[k] = (soldD[k] || 0) + (b.d ? 0 : b.q[k]); });
-        L.push(line('bl', 'b' + id, b.c, (b.d ? '🗑️ حذف شدہ بل آیا' : '🆕 بل بنا') + (b.no ? ' نمبر ' + b.no : '') + ' — Rs ' + b.t + (b.src ? ' (آرڈر والا #' + b.src + ')' : '') + ' — ' + qtxt(b.q, B) + (b.by ? ' — بنانے والا: ' + b.by : '') + tag, X)); return; }
+        L.push(line('bl', 'b' + id, b.c, (b.d ? '🗑️ حذف شدہ بل آیا' : '🆕 بل بنا') + (b.no ? ' نمبر ' + b.no : '') + ' — Rs ' + b.t + (b.src ? ' (آرڈر والا #' + b.src + ')' : '') + ' — ' + qtxt(b.q, B) + (b.by ? ' — بنانے والا: ' + b.by : '') + tag, XF(X, B.R.i[id]))); return; }
       if(a.d !== b.d){ Object.keys(a.q).forEach(function(k){ soldD[k] = (soldD[k] || 0) + (b.d ? -a.q[k] : a.q[k]); });
-        L.push(line('bl', 'b' + id, b.c, (b.d ? '🗑️ بل حذف' : '↩️ حذف شدہ بل واپس') + (b.no ? ' نمبر ' + b.no : '') + ' — Rs ' + a.t + ' — ' + qtxt(a.q, B) + tag, X)); return; }
+        L.push(line('bl', 'b' + id, b.c, (b.d ? '🗑️ بل حذف' : '↩️ حذف شدہ بل واپس') + (b.no ? ' نمبر ' + b.no : '') + ' — Rs ' + a.t + ' — ' + qtxt(a.q, B) + tag, XF(X, B.R.i[id]))); return; }
       if(a.t !== b.t || JSON.stringify(a.q) !== JSON.stringify(b.q)){
         var ch = [], ks = {}; Object.keys(a.q).concat(Object.keys(b.q)).forEach(function(k){ ks[k] = 1; });
         Object.keys(ks).forEach(function(k){ var x = r2((b.q[k] || 0) - (a.q[k] || 0)); if(x){ soldD[k] = (soldD[k] || 0) + (b.d ? 0 : x); var v = B.v[k]; ch.push((v ? v.n : '#' + k) + ' ' + (a.q[k] || 0) + ' → ' + (b.q[k] || 0)); } });
-        L.push(line('bl', 'b' + id, b.c, '✏️ بل بدلا' + (b.no ? ' نمبر ' + b.no : '') + ' — Rs ' + a.t + ' → ' + b.t + (ch.length ? ' — ' + ch.join('، ') : '') + tag, Object.assign({ b: a.t, a: b.t }, X)));
+        L.push(line('bl', 'b' + id, b.c, '✏️ بل بدلا' + (b.no ? ' نمبر ' + b.no : '') + ' — Rs ' + a.t + ' → ' + b.t + (ch.length ? ' — ' + ch.join('، ') : '') + tag, XF(Object.assign({ b: a.t, a: b.t }, X), B.R.i[id])));
       }
     });
     Object.keys(A.i).forEach(function(id){ if(B.i[id]) return; var a = A.i[id];
       if(!a.d) Object.keys(a.q).forEach(function(k){ soldD[k] = (soldD[k] || 0) - a.q[k]; });
-      L.push(line('bl', 'b' + id, a.c, '🗑️ بل فون سے ہٹ گیا' + (a.no ? ' نمبر ' + a.no : '') + ' — Rs ' + a.t + ' — ' + qtxt(a.q, A) + tag, X)); });
+      L.push(line('bl', 'b' + id, a.c, '🗑️ بل فون سے ہٹ گیا' + (a.no ? ' نمبر ' + a.no : '') + ' — Rs ' + a.t + ' — ' + qtxt(a.q, A) + tag, XF(X, A.R.i[id]))); });
     /* بکنگ */
     Object.keys(B.o).forEach(function(id){
       var b = B.o[id], a = A.o[id];
-      if(!a){ L.push(line('bk', 'o' + id, b.c, '🆕 بکنگ' + (b.h ? '' : ' (مال بک نہیں)') + ' — ' + qtxt(b.q, B) + (b.by ? ' — لکھنے والا: ' + b.by : '') + tag, X)); return; }
+      if(!a){ L.push(line('bk', 'o' + id, b.c, '🆕 بکنگ' + (b.h ? '' : ' (مال بک نہیں)') + ' — ' + qtxt(b.q, B) + (b.by ? ' — لکھنے والا: ' + b.by : '') + tag, XF(X, B.R.o[id]))); return; }
       var ch = [], ks = {}; Object.keys(a.q).concat(Object.keys(b.q)).forEach(function(k){ ks[k] = 1; });
       Object.keys(ks).forEach(function(k){ if((a.q[k] || 0) !== (b.q[k] || 0)){ var v = B.v[k]; ch.push((v ? v.n : '#' + k) + ' ' + (a.q[k] || 0) + ' → ' + (b.q[k] || 0)); } });
-      if(ch.length) L.push(line('bk', 'o' + id, b.c, '✏️ بکنگ بدلی — ' + ch.join('، ') + tag, X));
+      if(ch.length) L.push(line('bk', 'o' + id, b.c, '✏️ بکنگ بدلی — ' + ch.join('، ') + tag, XF(X, B.R.o[id])));
       if(a.h !== b.h || a.st !== b.st || a.cl !== b.cl){
         var why = b.st === 'fulfilled' && a.st !== 'fulfilled' ? '✅ بکنگ پوری (بل بن گیا)' : b.cl && !a.cl ? '🧹 بکنگ ختم (ساری بکنگ ختم)' : (!b.h && a.h ? '⏸️ بکنگ نے مال چھوڑا' : b.h && !a.h ? '▶️ بکنگ نے مال پھر روکا' : '🔁 بکنگ کی حالت ' + (a.st || '—') + ' → ' + (b.st || '—'));
-        L.push(line('bk', 'o' + id, b.c, why + ' — ' + qtxt(b.q, B) + tag, X));
+        L.push(line('bk', 'o' + id, b.c, why + ' — ' + qtxt(b.q, B) + tag, XF(X, B.R.o[id])));
       }
     });
-    Object.keys(A.o).forEach(function(id){ if(!B.o[id]){ var a = A.o[id]; L.push(line('bk', 'o' + id, a.c, '🗑️ بکنگ حذف — ' + qtxt(a.q, A) + tag, X)); } });
+    Object.keys(A.o).forEach(function(id){ if(!B.o[id]){ var a = A.o[id]; L.push(line('bk', 'o' + id, a.c, '🗑️ بکنگ حذف — ' + qtxt(a.q, A) + tag, XF(X, A.R.o[id]))); } });
     /* وصولی / ادائیگی */
     Object.keys(B.p).forEach(function(id){
       var b = B.p[id], a = A.p[id], kind = b.pt === 'supplier' || b.dir === 'out' ? '💸 بیوپاری کو ادائیگی' : '💵 گاہک سے وصولی';
-      if(!a){ L.push(line('py', 'p' + id, b.n, '🆕 ' + kind + ' Rs ' + b.a + tag, X)); return; }
-      if(a.a !== b.a || a.del !== b.del) L.push(line('py', 'p' + id, b.n, (b.del && !a.del ? '🗑️ ' + kind + ' حذف' : '✏️ ' + kind + ' بدلی') + ' Rs ' + a.a + ' → ' + b.a + tag, Object.assign({ b: a.a, a: b.a }, X)));
+      if(!a){ L.push(line('py', 'p' + id, b.n, '🆕 ' + kind + ' Rs ' + b.a + tag, XF(X, B.R.p[id]))); return; }
+      if(a.a !== b.a || a.del !== b.del) L.push(line('py', 'p' + id, b.n, (b.del && !a.del ? '🗑️ ' + kind + ' حذف' : '✏️ ' + kind + ' بدلی') + ' Rs ' + a.a + ' → ' + b.a + tag, XF(Object.assign({ b: a.a, a: b.a }, X), B.R.p[id])));
     });
-    Object.keys(A.p).forEach(function(id){ if(!B.p[id]){ var a = A.p[id]; L.push(line('py', 'p' + id, a.n, '🗑️ وصولی / ادائیگی فون سے ہٹ گئی Rs ' + a.a + tag, X)); } });
+    Object.keys(A.p).forEach(function(id){ if(!B.p[id]){ var a = A.p[id]; L.push(line('py', 'p' + id, a.n, '🗑️ وصولی / ادائیگی فون سے ہٹ گئی Rs ' + a.a + tag, XF(X, A.R.p[id]))); } });
     /* گاہک کا بقایا */
     Object.keys(B.c).forEach(function(id){ var a = A.c[id], b = B.c[id]; if(a && a.r !== b.r) L.push(line('cu', 'c' + id, b.n, 'بقایا Rs ' + a.r + ' → ' + b.r + ' (' + sg(b.r - a.r) + ')' + tag, Object.assign({ b: a.r, a: b.r }, X))); });
     /* FM#622: باقی سب */
-    function nd(K, k, pre, nm, f){ Object.keys(B[K]).forEach(function(id){ var b = B[K][id], a = A[K][id]; var m = f(a, b); if(m) L.push(line(k, pre + id, nm(b), m + tag, X)); });
-      Object.keys(A[K]).forEach(function(id){ if(!B[K][id]){ var m = f(A[K][id], null); if(m) L.push(line(k, pre + id, nm(A[K][id]), m + tag, X)); } }); }
+    function nd(K, k, pre, nm, f){ Object.keys(B[K]).forEach(function(id){ var b = B[K][id], a = A[K][id]; var m = f(a, b); if(m) L.push(line(k, pre + id, nm(b), m + tag, B.R[K] ? XF(X, B.R[K][id]) : X)); });
+      Object.keys(A[K]).forEach(function(id){ if(!B[K][id]){ var m = f(A[K][id], null); if(m) L.push(line(k, pre + id, nm(A[K][id]), m + tag, A.R[K] ? XF(X, A.R[K][id]) : X)); } }); }
     nd('sp', 'sp', 's', function(x){ return x.n; }, function(a, b){ if(!a) return '🆕 نیا بیوپاری'; if(!b) return '🗑️ بیوپاری حذف (بقایا Rs ' + a.r + ')';
       var m = []; if(a.r !== b.r) m.push('بقایا Rs ' + a.r + ' → ' + b.r + ' (' + sg(b.r - a.r) + ')'); if(a.w !== b.w) m.push('والٹ Rs ' + a.w + ' → ' + b.w); return m.join('، '); });
     nd('cp', 'cp', 'cp', function(x){ return x.by; }, function(a, b){ if(!a) return '🆕 نقد خریداری Rs ' + b.t + ' — ' + qtxt(b.q, B); if(!b) return '🗑️ نقد خریداری حذف Rs ' + a.t; return a.t !== b.t ? '✏️ نقد خریداری Rs ' + a.t + ' → ' + b.t : ''; });
@@ -59980,7 +59998,7 @@ function chEditAll(variantId, chalanNo){
     var un = [];
     Object.keys(B.v).forEach(function(id){
       var b = B.v[id], a = A.v[id]; if(!a) return;
-      Object.keys(b.co).forEach(function(no){ if(!(no in a.co)){ chIn[id] = (chIn[id] || 0) + b.co[no]; L.push(line('ch', 'v' + id, b.n, '📥 نیا چالان #' + no + ' — ' + b.co[no] + tag, X)); } });
+      Object.keys(b.co).forEach(function(no){ if(!(no in a.co)){ chIn[id] = (chIn[id] || 0) + b.co[no]; L.push(line('ch', 'v' + id, b.n, '📥 نیا چالان #' + no + ' — ' + b.co[no] + tag, XF(X, chRaw(id, no)))); } });
       Object.keys(a.co).forEach(function(no){ if(!(no in b.co)) L.push(line('ch', 'v' + id, b.n, '🗑️ چالان #' + no + ' ہٹا (' + a.co[no] + ')' + tag, X)); else if(a.co[no] !== b.co[no]){ chIn[id] = (chIn[id] || 0) + (b.co[no] - a.co[no]); L.push(line('ch', 'v' + id, b.n, '✏️ چالان #' + no + ' کی مقدار ' + a.co[no] + ' → ' + b.co[no] + tag, X)); } });
       var bA = A.bk[id] || 0, bB = B.bk[id] || 0;
       if(a.s !== b.s){
@@ -60011,8 +60029,9 @@ function chEditAll(variantId, chalanNo){
   function keep(list){
     if(!list.length) return;
     var q = jget(Q_K, []), l = jget(L_K, []);
-    list.forEach(function(e){ var s = JSON.stringify(strip(e)); q.push(s); l.push(s); });
+    list.forEach(function(e){ var o = strip(e), s = JSON.stringify(o); q.push(s); if(o.f){ delete o.f; s = JSON.stringify(o); } l.push(s); });
     if(q.length > 6000) q = q.slice(-6000);
+    try{ var qs = JSON.stringify(q); while(qs.length > 2500000 && q.length > 100){ q = q.slice(Math.ceil(q.length / 10)); qs = JSON.stringify(q); } }catch(e){}   /* 📄 FM#624: فون کی جگہ — پوری شکل والی قطار 2.5MB سے زیادہ نہیں */
     if(l.length > 1500) l = l.slice(-1500);
     jset(Q_K, q); jset(L_K, l);
     try{ var dk = dayKey(); warnN = 0; l.forEach(function(s){ if(s.indexOf('"w":1') >= 0){ try{ if(dayKey(JSON.parse(s).t) === dk) warnN++; }catch(x){} } }); fresh(); }catch(e){}
