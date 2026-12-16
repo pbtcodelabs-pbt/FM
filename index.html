@@ -10608,8 +10608,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#622'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '📼 ریکارڈر میں اب سب کچھ: بیوپاری کا بقایا، نقد خریداری، خرچے، منظوری والے بل، ریکوری، نئی سبزی / ریٹ، گاہک / والٹ، ملازم / PIN، لاگ اِن / لاگ آؤٹ، «بل رکا» کا لمحہ اور ریسٹور۔'; // FM#622 (مالک کا حکم): fmRec621js میں باقی چیزیں
+const APP_BUILD_VERSION = 'FM#623'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🧾 بکنگ اب کبھی سٹاک سے آگے نہیں: منظوری والا بل بھی دوسروں کی بکنگ دیکھتا ہے، بل بنتے ہی منشی کے کچے آرڈر کی بکنگ بھی کٹتی ہے، اور منشی کی اسکرین کلاؤڈ سے تازہ سٹاک دیکھ کر حد لگاتی ہے۔'; // FM#623 (مالک کا حکم): بکنگ کے تین سوراخ بند
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -18544,10 +18544,12 @@ function approvePendingBill(){
       for(const _vid of Object.keys(_need)){
         const _fp = findProductAndVariant(Number(_vid));
         if(!_fp || !_fp.v) continue;
-        const _st = Math.max(0, Number(_fp.v.stock) || 0);
+        // 🧾 #623 (مالک کا حکم، 16 دسمبر 2026 — بکنگ سٹاک سے آگے نکلنے کا سوراخ 1): پہلے منظوری صرف کل سٹاک دیکھتی تھی، دوسرے گاہکوں کی بکنگ نہیں —
+        //   بغیر بکنگ والے گاہک کا بل بکنگ والا مال کھا جاتا اور بعد میں بکنگ والوں کے بل رکتے۔ اب وہی اصول جو سیدھے بل میں ہے: سٹاک − دوسروں کی بکنگ
+        const _st = fmPendAvail623(Number(_vid), p.customer_id, p.customer_name);
         if(_need[_vid] > _st + 0.0001){
           const _nm = _fp.p ? _fp.p.name + (_fp.v.label ? ' (' + _fp.v.label + ')' : '') : '';
-          billStockOutPrompt(Number(_vid), _st, () => approvePendingBill(), _nm, {getAvail: () => { const f2 = findProductAndVariant(Number(_vid)); return f2 && f2.v ? Math.max(0, Number(f2.v.stock) || 0) : 0; }});
+          billStockOutPrompt(Number(_vid), _st, () => approvePendingBill(), _nm, {getAvail: () => fmPendAvail623(Number(_vid), p.customer_id, p.customer_name)});
           return;
         }
       }
@@ -23141,8 +23143,10 @@ function fmConsumeBookings(invoice, opts){
     //   بل کے بعد بھی بکنگ نہ کٹتی اور اگلے بل پر «سٹاک ختم»۔ اب نمبر ملے یا پورا نام ملے — دونوں صورت اسی گاہک کا آرڈر
     const isHis = o => fmSameCust609(o, cid, invoice.customer_name); // 🧾 FM#609
     // ڈرافٹ آرڈر (منشی ابھی لکھ رہا ہے) کو نہیں چھیڑتے — اس کی چیزیں منشی کے فون سے بدلتی رہتی ہیں
-    const orders = (advanceOrdersData || []).filter(o => o && o.isDraft !== true && _ordHoldsStock(o) && isHis(o) && (!opts || !opts.upTo || (Date.parse(o.createdAt) || 0) <= opts.upTo))
-      .sort((a, b) => (Date.parse(a.createdAt) || 0) - (Date.parse(b.createdAt) || 0));
+    // 🧾 #623 (مالک کا حکم، 16 دسمبر 2026 — سوراخ 2): پہلے منشی کا ڈرافٹ (کچا) آرڈر چھوڑ دیا جاتا تھا — بل سے سٹاک کم ہو جاتا مگر ڈرافٹ کی بکنگ
+    //   جوں کی توں، یوں ایک ہی مال دو بار گنا جاتا اور اگلے بل رکتے۔ اب پہلے پکے آرڈر، پھر اسی گاہک کا ڈرافٹ بھی کٹتا ہے (itemsTs سے ملاپ میں یہی کاپی جیتتی ہے)
+    const orders = (advanceOrdersData || []).filter(o => o && _ordHoldsStock(o) && isHis(o) && (!opts || !opts.upTo || (Date.parse(o.createdAt) || 0) <= opts.upTo))
+      .sort((a, b) => ((a.isDraft === true) - (b.isDraft === true)) || ((Date.parse(a.createdAt) || 0) - (Date.parse(b.createdAt) || 0)));
     if(!orders.length) return false;
     const left = {};
     invoice.items.forEach(it => { if(it && it.variant_id != null){ const q = Number(it.qty) || 0; if(q > 0) left[it.variant_id] = _chRound((left[it.variant_id] || 0) + q); } });
@@ -35765,6 +35769,22 @@ function fmChokNote616(vid){
     return '<div style="background:#fef3c7; border:1.5px solid #f59e0b; border-radius:12px; padding:8px 10px; margin:-6px 0 12px; font-size:14px; line-height:1.9; color:#78350f; font-weight:700;">🧹 ایپ میں یہ چیز پہلے ہی صفر ہے — چوکیدارے کو دینے کی ضرورت نہیں۔ اگر مال واقعی بچا پڑا ہے تو جس گاہک کو مال نہیں گیا اس کا بنا ہوا بل «↩️ واپسی» کریں، پھر چوکیدارے کو دیں۔</div>';
   }catch(e){ return ''; }
 }
+// 🧾 #623: منظوری والے بل کا دستیاب مال — بالکل fmBillAvail610 والا اصول، مگر گاہک بل والا (نہ کہ اسکرین پر چنا)
+function fmPendAvail623(vid, cid, cname){
+  try{
+    const fp = findProductAndVariant(Number(vid)); const v = fp && fp.v; if(!v) return 0;
+    const st = Math.max(0, Number(v.stock) || 0);
+    let others = 0, mine = 0;
+    (advanceOrdersData || []).forEach(o => {
+      if(!o || !_ordHoldsStock(o)) return;
+      const own = (cid != null || cname) && fmSame614(o, cid, cname);
+      (o.items || []).forEach(i => { if(i && Number(i.variant_id) === Number(vid)){ const q = Number(i.qty) || 0; if(own) mine += q; else others += q; } });
+    });
+    const free = Math.max(0, Math.round((st - others) * 100) / 100);
+    mine = Math.round(mine * 100) / 100;
+    return mine > 0 ? Math.max(free, Math.min(st, mine)) : free;
+  }catch(e){ return 0; }
+}
 function fmBillAvail610(v){
   const st = Math.max(0, Number(v && v.stock) || 0);
   if(!v || v.variant_id == null) return st;
@@ -36875,6 +36895,15 @@ function pdOnQtyChange(el){
 }
 // ---------- اصل کام: کسٹمر کے ایک ہی کھلے ڈرافٹ میں اس سبزی کی مقدار لگانا/بدلنا/ہٹانا ----------
 async function pdApplyQty(cid, q, vid, chNo){
+  // 🧾 #623 (مالک کا حکم، 16 دسمبر 2026 — سوراخ 3): منشی کی اسکرین صرف اپنے فون کا پرانا ریکارڈ دیکھتی تھی — دو فون ایک ساتھ لکھیں تو دونوں کو پورا مال خالی دکھتا۔
+  //   اب مقدار بڑھانے سے پہلے کلاؤڈ سے تازہ سٹاک + سب فونوں کی بکنگ (ہر 6 سیکنڈ میں ایک بار، زیادہ سے زیادہ 7 سیکنڈ؛ نیٹ نہ ہو تو اسی فون کا ریکارڈ)
+  try{
+    if(q > 0 && navigator.onLine !== false && typeof window._bkFreshen590 === 'function' && Date.now() - (window._pdFresh623 || 0) > 6000){
+      window._pdFresh623 = Date.now();
+      await window._bkFreshen590();
+      window._pdFresh623 = Date.now();
+    }
+  }catch(e){}
   const cust = (customersData || []).find(c => c.customer_id === cid);
   if(!cust) return {ok: false, msg: '❌ کسٹمر نہیں ملا'};
   const fp = findProductAndVariant(vid);
