@@ -10608,8 +10608,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#620'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🧹 چوکیدارے کے بل میں اب صرف آزاد مال — گاہکوں کے آرڈر میں بُک مال چوکیدارے کو نہیں جاتا، اس لیے بعد کے بل نہیں رکیں گے';
+const APP_BUILD_VERSION = 'FM#621'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '📼 نیا «ریکارڈر» — دکان کی ہر حرکت (سٹاک، چالان، بکنگ، بل، وصولی، ادائیگی) وقت اور بندے کے نام کے ساتھ محفوظ؛ ایڈمن کے لیے اوپر 📼 بٹن اور ہر سبزی کی «📜 کہانی»۔'; // FM#621 (مالک کا حکم، ہیلپ ڈیسک #704): fmRec621js
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -59740,6 +59740,427 @@ function chEditAll(variantId, chalanNo){
   function tick(){ gate(); setTimeout(eve, 1500); }
   setTimeout(tick, 9000); setInterval(tick, 5 * 60 * 1000);
   document.addEventListener('visibilitychange', function(){ if(!document.hidden) setTimeout(tick, 2500); });
+})();
+</script>
+<style id="fmRec621css">
+/* 📼 FM#621 ریکارڈر — ایڈمن کا بٹن + شیٹ */
+#fmRec621b{position:relative;width:40px;height:40px;border-radius:50%;border:2px solid #86efac;background:#fff;font-size:20px;line-height:1;cursor:pointer;margin-inline:4px;padding:0;flex:0 0 auto}
+#fmRec621b i{position:absolute;top:-4px;left:-4px;min-width:16px;height:16px;border-radius:9px;background:#dc2626;color:#fff;font:700 11px/16px Arial,sans-serif;font-style:normal;padding:0 3px}
+#fmRec621s{position:fixed;inset:0;z-index:99995;background:rgba(10,40,20,.6);display:none;align-items:flex-end;justify-content:center;direction:rtl}
+#fmRec621s.on{display:flex}
+#fmRec621s .sh{background:#fff;width:100%;max-width:640px;max-height:92vh;border-radius:18px 18px 0 0;display:flex;flex-direction:column;box-shadow:0 -6px 24px rgba(0,0,0,.3);font-family:inherit}
+#fmRec621s .hd{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #e2e8f0;color:#14532d}
+#fmRec621s .hd b{flex:1;font-size:18px}
+#fmRec621s .hd button{border:0;background:#f1f5f9;border-radius:10px;padding:6px 10px;font:inherit;cursor:pointer}
+#fmRec621s .fl{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px;border-bottom:1px solid #f1f5f9}
+#fmRec621s .fl input,#fmRec621s .fl select{font:inherit;font-size:14px;border:1px solid #cbd5e1;border-radius:10px;padding:6px 8px;min-width:0}
+#fmRec621s .fl input{flex:1 1 140px}
+#fmRec621s .ob{padding:6px 12px;background:#fefce8;color:#854d0e;font-size:14px;display:none}
+#fmRec621s .ls{overflow-y:auto;padding:6px 10px 16px;flex:1}
+#fmRec621s .ln{border-bottom:1px dashed #e2e8f0;padding:6px 2px;font-size:14px;line-height:1.9;color:#1f2937;word-break:break-word}
+#fmRec621s .ln.w{background:#fef2f2;color:#991b1b;border-radius:8px;padding:6px}
+#fmRec621s .ln .m{font-size:12px;color:#64748b}
+#fmRec621s .ln .o{display:inline-block;border:1px solid #bbf7d0;background:#f0fdf4;color:#166534;border-radius:8px;padding:0 6px;margin-inline-start:4px;cursor:pointer;font-size:12px}
+#fmRec621s .em{text-align:center;color:#64748b;padding:24px}
+.fmRec621k{border:1px solid #86efac;background:#f0fdf4;color:#14532d;border-radius:10px;padding:6px 10px;font:inherit;font-weight:700;cursor:pointer;margin:8px auto 0;display:block}
+</style>
+<script type="text/fm-boot" id="fmRec621js">
+/* 📼 FM#621 (مالک کا حکم، 16 دسمبر 2026 — ایمرجنسی، ہیلپ ڈیسک #701–704): «ریکارڈر» — ایپ کی ہر حرکت اسی لمحے ایک سادہ اردو لائن میں۔
+   ⚠️ یہ حصہ کوئی حساب / ڈیٹا نہیں بدلتا — صرف دیکھتا ہے (پہلے → بعد کا موازنہ) اور لکھتا ہے۔
+   کیسے: ہر `saveToStorage` / `persistAllData` (اور ہر 4 سیکنڈ) پر پوری حالت کی چھوٹی تصویر (snap) لے کر پچھلی سے موازنہ (diff):
+     سٹاک / چالان (productsData.variants)، بکنگ (advanceOrdersData)، بل (invoicesData)، وصولی / ادائیگی (paymentsData)، گاہک کا بقایا (customersData)۔
+   ہر لائن کے ساتھ: وقت، بندہ / رول / فون، فون کا نشان، چیز، پہلے → بعد، اور «کس فنکشن سے» (اسی لمحے کا JS stack — مثلاً finalizeInvoice، _advVaultHeal، fetch…FromCloud)۔
+   کہاں: صدام کی اپنی فائربیس fm-saddam-mandi → shopData/rec_<YYYYMMDD>_<HH> کے خانے L میں (appendMissingElements = صرف جڑتا ہے، کبھی مٹتا / بدلتا نہیں)۔
+     انٹرنیٹ نہ ہو تو فون میں قطار (fmRec621_q) — بعد میں خود جاتی ہے۔ فون میں آخری 1500 لائنیں (fmRec621_l) «📜 کہانی» کے لیے۔
+   فوری جانچ (ہر تبدیلی پر، ہر چیز / قسم دن میں ایک بار): منفی سٹاک، بکنگ > سٹاک، سٹاک ≠ چالانوں کا جوڑ، اور ایپ کی خود کی گئی (heal / vault / recover / پس منظر)
+     بغیر بل / چالان کی سٹاک تبدیلی → PBTHelp.crash('📼 REC-ALERT …') = ہیلپ ڈیسک AWC ٹکٹ، اس چیز کی آخری لائنیں + مشکوک فنکشن کا نام ساتھ (گٹھڑی میں خود)۔
+   رات 12 بجے (یا اگلی بار ایپ کھلنے پر): پورے دن کا ملاپ — ہر چیز: صبح کا سٹاک + چالان − بل ± باقی؛ بغیر وجہ فرق / اصول ٹوٹا ہو تو ٹکٹ۔
+   پڑھنے کا طریقہ: FM کی CLAUDE.md «📼 ریکارڈر»۔ */
+(function(){
+  'use strict';
+  if(window.fmRec621) return;
+  var W = window, D = document;
+  var Q_K = 'fmRec621_q', L_K = 'fmRec621_l', DAY_K = 'fmRec621_day', AL_K = 'fmRec621_al', DEV_K = 'fmRec621_dev';
+  var RL = { admin: 'ایڈمن', salesman: 'سیلزمین', munshi: 'منشی' };
+  var KN = { st: '📦 سٹاک', ch: '📥 چالان', bk: '📋 بکنگ', bl: '🧾 بل', py: '💵 وصولی / ادائیگی', cu: '👥 بقایا', ap: '⚙️ ایپ خود', al: '⚠️ گڑبڑ', dy: '🌙 دن کا ملاپ' };
+  function r2(n){ return Math.round((Number(n) || 0) * 100) / 100; }
+  function sg(n){ n = r2(n); return (n > 0 ? '+' : '') + n; }
+  function pad(n){ return (n < 10 ? '0' : '') + n; }
+  function dayKey(t){ var d = new Date(t || Date.now()); return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()); }
+  function hm(t){ var d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); }
+  function E(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function jget(k, d){ try{ var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
+  function jset(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+  var DEV = localStorage.getItem(DEV_K); if(!DEV){ DEV = Math.random().toString(36).slice(2, 6).toUpperCase(); try{ localStorage.setItem(DEV_K, DEV); }catch(e){} }
+  function who(){
+    var u = '', r = '', p = '';
+    try{ u = (AppState.currentUser && AppState.currentUser.name) || ''; r = AppState.currentRole || ''; }catch(e){}
+    try{ var x = (usersData || []).filter(function(z){ return z && z.name === u; })[0]; p = (x && (x.phone || x.mobile)) || ''; }catch(e){}
+    return { u: u, r: r, p: p };
+  }
+  function vName(p, v){ return (p.name || '') + (v.label ? ' (' + v.label + ')' : ''); }
+  function holds(o){ try{ return typeof _ordHoldsStock === 'function' ? _ordHoldsStock(o) : (o && o.status !== 'fulfilled' && !o.bookingClearedAt); }catch(e){ return false; } }
+
+  /* ---------- حالت کی چھوٹی تصویر ---------- */
+  var invMemo = new Map();
+  function invQ(x){
+    var k = (x.items || []).length + '|' + x.grand_total + '|' + (x.deleted ? 1 : 0) + '|' + (x.status || '') + '|' + (x.updated_at || x.edited_at || '');
+    var m = invMemo.get(x.invoice_id);
+    if(m && m.k === k) return m.v;
+    var q = {}; (x.items || []).forEach(function(i){ if(i && i.variant_id != null){ q[i.variant_id] = r2((q[i.variant_id] || 0) + (Number(i.qty) || 0)); } });
+    var v = { c: x.customer_name || '', t: r2(x.grand_total), d: !!(x.deleted || x.status === 'deleted'), q: q, no: x.cust_bill_no || x.custBillNo || '', by: x.sold_by || '', src: x.source_order_id || x.advance_order_id || x.sourceAdvanceOrderId || '' };
+    invMemo.set(x.invoice_id, { k: k, v: v });
+    return v;
+  }
+  function snap(){
+    var S = { v: {}, o: {}, i: {}, p: {}, c: {}, bk: {} };
+    try{ (productsData || []).forEach(function(p){ (p && p.variants || []).forEach(function(v){
+      if(!v || v.variant_id == null) return;
+      var co = {}, cq = 0, has = Array.isArray(v.chalans) && v.chalans.length > 0;
+      (v.chalans || []).forEach(function(c){ if(!c) return; cq += Number(c.qty) || 0; co[c.chalanNo] = r2(c.origQty != null ? c.origQty : c.qty); });
+      S.v[v.variant_id] = { n: vName(p, v), s: r2(v.stock), cq: r2(cq), has: has, co: co };
+    }); }); }catch(e){}
+    try{ (advanceOrdersData || []).forEach(function(o){
+      if(!o || o.id == null) return;
+      var q = {}, h = holds(o); (o.items || []).forEach(function(i){ if(i && i.variant_id != null) q[i.variant_id] = r2((q[i.variant_id] || 0) + (Number(i.qty) || 0)); });
+      S.o[o.id] = { c: o.customerName || '', h: h, st: o.status || '', cl: o.bookingClearedAt ? 1 : 0, q: q, by: o.employeeName || '' };
+      if(h) Object.keys(q).forEach(function(k){ S.bk[k] = r2((S.bk[k] || 0) + q[k]); });
+    }); }catch(e){}
+    try{ (invoicesData || []).forEach(function(x){ if(x && x.invoice_id != null) S.i[x.invoice_id] = invQ(x); }); }catch(e){}
+    try{ (paymentsData || []).forEach(function(x){ if(x && x.payment_id != null) S.p[x.payment_id] = { n: x.party_name || x.customer_name || x.supplier_name || '', a: r2(x.amount), dir: x.direction || '', pt: x.party_type || '', ty: x.type || '', del: !!x.deleted }; }); }catch(e){}
+    try{ (customersData || []).forEach(function(c){ if(c && c.customer_id != null) S.c[c.customer_id] = { n: c.name || '', r: r2(c.total_receivable) }; }); }catch(e){}
+    return S;
+  }
+
+  /* ---------- کس نے کیا: اسی لمحے کا stack ---------- */
+  var SKIP = /^(g|fmRec621w|mark|run|raise|wrap|cb|UtilityScript|saveToStorage|persistAllData|_lsWrite|saveProductsLight|saveCustomersLight|saveSuppliersLight|fmRec621|recMark|recRun|Array\.|Object\.|Promise|new |eval|HTMLButtonElement|HTMLElement|HTMLDocument|EventTarget|setTimeout|setInterval|async |<anonymous>|anonymous)/;
+  function fnNames(st){
+    var out = [], re = /at (?:async )?([\w$.]+) \(/g, m;
+    while((m = re.exec(String(st || ''))) && out.length < 6){ var n = m[1].replace(/^Object\./, '').replace(/^window\./, ''); if(!SKIP.test(n) && out.indexOf(n) < 0) out.push(n); }
+    return out;
+  }
+  /* کلاؤڈ سے پڑھائی کا وقت — بغیر نام والی تبدیلی اس کے 15 سیکنڈ اندر ہو تو «کلاؤڈ ملاپ» */
+  var lastPull = 0;
+  (function(){ var f0 = W.fetch; if(typeof f0 !== 'function') return; W.fetch = function(input, init){ var p = f0.apply(this, arguments);
+    try{ var u = typeof input === 'string' ? input : (input && input.url) || '', m = String((init && init.method) || 'GET').toUpperCase();
+      if(u.indexOf('firestore.googleapis.com') >= 0 && (m === 'GET' || /:runQuery|:batchGet/.test(u))) p.then(function(){ lastPull = Date.now(); }, function(){}); }catch(e){}
+    return p; }; })();
+  var SYNC_RE = /FromCloud|[Ss]ync|[Mm]erge|[Pp]ull|[Ff]etch|_shard|Shard|poll|Poll|applyRemote|cloudLoad|loadFromCloud/;
+  var HEAL_RE = /[Hh]eal|[Vv]ault|fmRecoverRun|_recover|[Rr]estore|[Rr]epair/;
+  function srcOf(names){
+    if(!names.length) return Date.now() - lastPull < 8000 ? { s: '', k: 'sync', t: 'کلاؤڈ ملاپ (دوسرا فون)' } : { s: '', k: 'auto', t: 'ایپ خود (پس منظر)' };
+    var j = names.join(' ');
+    if(HEAL_RE.test(j)) return { s: names.slice(0, 3).join(' ← '), k: 'heal', t: 'ایپ خود (درستی / الماری)' };
+    if(SYNC_RE.test(j)) return { s: names.slice(0, 3).join(' ← '), k: 'sync', t: 'کلاؤڈ ملاپ (دوسرا فون)' };
+    return { s: names.slice(0, 3).join(' ← '), k: 'user', t: '' };
+  }
+
+  /* ---------- لائن بنانا ---------- */
+  var seq = 0, pend = [];
+  function line(k, o, n, x, extra){
+    var w = who(), t = Date.now();
+    var e = { t: t, d: DEV, k: k, u: w.u, r: w.r, p: w.p, o: o || '', n: n || '', x: x };
+    if(extra) Object.keys(extra).forEach(function(z){ if(extra[z] !== '' && extra[z] != null) e[z] = extra[z]; });
+    e.i = DEV + '-' + t.toString(36) + '-' + (seq++).toString(36);
+    pend.push(e);
+    return e;
+  }
+  function txt(e){   /* پڑھنے والی پوری لائن (ٹکٹ / گٹھڑی / ہیلپ ڈیسک) */
+    return hm(e.t) + ' · ' + (e.u || '—') + (e.r ? ' (' + (RL[e.r] || e.r) + ')' : '') + (e.p ? ' 📞' + e.p : '') + ' · 📱' + e.d
+      + ' · ' + (KN[e.k] || e.k) + (e.n ? ' «' + e.n + '»' : '') + (e.o ? ' [' + e.o + ']' : '') + ' · ' + e.x
+      + (e.s ? ' · ⚙️ ' + e.s : '') + (e.w ? ' · ⚠️' : '');
+  }
+  W.fmRec621Txt = txt;
+
+  /* ---------- موازنہ ---------- */
+  function qtxt(q, S){ return Object.keys(q).map(function(k){ var v = S.v[k]; return (v ? v.n : '#' + k) + ' ' + q[k]; }).join('، '); }
+  function diff(A, B, src){
+    var L = [], soldD = {}, chIn = {}, X = src.s ? { s: src.s, sk: src.k } : { sk: src.k };
+    var tag = src.t ? ' (' + src.t + ')' : '';
+    /* بل */
+    Object.keys(B.i).forEach(function(id){
+      var b = B.i[id], a = A.i[id];
+      if(!a){ Object.keys(b.q).forEach(function(k){ soldD[k] = (soldD[k] || 0) + (b.d ? 0 : b.q[k]); });
+        L.push(line('bl', 'b' + id, b.c, (b.d ? '🗑️ حذف شدہ بل آیا' : '🆕 بل بنا') + (b.no ? ' نمبر ' + b.no : '') + ' — Rs ' + b.t + (b.src ? ' (آرڈر والا #' + b.src + ')' : '') + ' — ' + qtxt(b.q, B) + (b.by ? ' — بنانے والا: ' + b.by : '') + tag, X)); return; }
+      if(a.d !== b.d){ Object.keys(a.q).forEach(function(k){ soldD[k] = (soldD[k] || 0) + (b.d ? -a.q[k] : a.q[k]); });
+        L.push(line('bl', 'b' + id, b.c, (b.d ? '🗑️ بل حذف' : '↩️ حذف شدہ بل واپس') + (b.no ? ' نمبر ' + b.no : '') + ' — Rs ' + a.t + ' — ' + qtxt(a.q, B) + tag, X)); return; }
+      if(a.t !== b.t || JSON.stringify(a.q) !== JSON.stringify(b.q)){
+        var ch = [], ks = {}; Object.keys(a.q).concat(Object.keys(b.q)).forEach(function(k){ ks[k] = 1; });
+        Object.keys(ks).forEach(function(k){ var x = r2((b.q[k] || 0) - (a.q[k] || 0)); if(x){ soldD[k] = (soldD[k] || 0) + (b.d ? 0 : x); var v = B.v[k]; ch.push((v ? v.n : '#' + k) + ' ' + (a.q[k] || 0) + ' → ' + (b.q[k] || 0)); } });
+        L.push(line('bl', 'b' + id, b.c, '✏️ بل بدلا' + (b.no ? ' نمبر ' + b.no : '') + ' — Rs ' + a.t + ' → ' + b.t + (ch.length ? ' — ' + ch.join('، ') : '') + tag, Object.assign({ b: a.t, a: b.t }, X)));
+      }
+    });
+    Object.keys(A.i).forEach(function(id){ if(B.i[id]) return; var a = A.i[id];
+      if(!a.d) Object.keys(a.q).forEach(function(k){ soldD[k] = (soldD[k] || 0) - a.q[k]; });
+      L.push(line('bl', 'b' + id, a.c, '🗑️ بل فون سے ہٹ گیا' + (a.no ? ' نمبر ' + a.no : '') + ' — Rs ' + a.t + ' — ' + qtxt(a.q, A) + tag, X)); });
+    /* بکنگ */
+    Object.keys(B.o).forEach(function(id){
+      var b = B.o[id], a = A.o[id];
+      if(!a){ L.push(line('bk', 'o' + id, b.c, '🆕 بکنگ' + (b.h ? '' : ' (مال بک نہیں)') + ' — ' + qtxt(b.q, B) + (b.by ? ' — لکھنے والا: ' + b.by : '') + tag, X)); return; }
+      var ch = [], ks = {}; Object.keys(a.q).concat(Object.keys(b.q)).forEach(function(k){ ks[k] = 1; });
+      Object.keys(ks).forEach(function(k){ if((a.q[k] || 0) !== (b.q[k] || 0)){ var v = B.v[k]; ch.push((v ? v.n : '#' + k) + ' ' + (a.q[k] || 0) + ' → ' + (b.q[k] || 0)); } });
+      if(ch.length) L.push(line('bk', 'o' + id, b.c, '✏️ بکنگ بدلی — ' + ch.join('، ') + tag, X));
+      if(a.h !== b.h || a.st !== b.st || a.cl !== b.cl){
+        var why = b.st === 'fulfilled' && a.st !== 'fulfilled' ? '✅ بکنگ پوری (بل بن گیا)' : b.cl && !a.cl ? '🧹 بکنگ ختم (ساری بکنگ ختم)' : (!b.h && a.h ? '⏸️ بکنگ نے مال چھوڑا' : b.h && !a.h ? '▶️ بکنگ نے مال پھر روکا' : '🔁 بکنگ کی حالت ' + (a.st || '—') + ' → ' + (b.st || '—'));
+        L.push(line('bk', 'o' + id, b.c, why + ' — ' + qtxt(b.q, B) + tag, X));
+      }
+    });
+    Object.keys(A.o).forEach(function(id){ if(!B.o[id]){ var a = A.o[id]; L.push(line('bk', 'o' + id, a.c, '🗑️ بکنگ حذف — ' + qtxt(a.q, A) + tag, X)); } });
+    /* وصولی / ادائیگی */
+    Object.keys(B.p).forEach(function(id){
+      var b = B.p[id], a = A.p[id], kind = b.pt === 'supplier' || b.dir === 'out' ? '💸 بیوپاری کو ادائیگی' : '💵 گاہک سے وصولی';
+      if(!a){ L.push(line('py', 'p' + id, b.n, '🆕 ' + kind + ' Rs ' + b.a + tag, X)); return; }
+      if(a.a !== b.a || a.del !== b.del) L.push(line('py', 'p' + id, b.n, (b.del && !a.del ? '🗑️ ' + kind + ' حذف' : '✏️ ' + kind + ' بدلی') + ' Rs ' + a.a + ' → ' + b.a + tag, Object.assign({ b: a.a, a: b.a }, X)));
+    });
+    Object.keys(A.p).forEach(function(id){ if(!B.p[id]){ var a = A.p[id]; L.push(line('py', 'p' + id, a.n, '🗑️ وصولی / ادائیگی فون سے ہٹ گئی Rs ' + a.a + tag, X)); } });
+    /* گاہک کا بقایا */
+    Object.keys(B.c).forEach(function(id){ var a = A.c[id], b = B.c[id]; if(a && a.r !== b.r) L.push(line('cu', 'c' + id, b.n, 'بقایا Rs ' + a.r + ' → ' + b.r + ' (' + sg(b.r - a.r) + ')' + tag, Object.assign({ b: a.r, a: b.r }, X))); });
+    /* سٹاک / چالان */
+    var un = [];
+    Object.keys(B.v).forEach(function(id){
+      var b = B.v[id], a = A.v[id]; if(!a) return;
+      Object.keys(b.co).forEach(function(no){ if(!(no in a.co)){ chIn[id] = (chIn[id] || 0) + b.co[no]; L.push(line('ch', 'v' + id, b.n, '📥 نیا چالان #' + no + ' — ' + b.co[no] + tag, X)); } });
+      Object.keys(a.co).forEach(function(no){ if(!(no in b.co)) L.push(line('ch', 'v' + id, b.n, '🗑️ چالان #' + no + ' ہٹا (' + a.co[no] + ')' + tag, X)); else if(a.co[no] !== b.co[no]){ chIn[id] = (chIn[id] || 0) + (b.co[no] - a.co[no]); L.push(line('ch', 'v' + id, b.n, '✏️ چالان #' + no + ' کی مقدار ' + a.co[no] + ' → ' + b.co[no] + tag, X)); } });
+      var bA = A.bk[id] || 0, bB = B.bk[id] || 0;
+      if(a.s !== b.s){
+        var d = r2(b.s - a.s), exp = r2((chIn[id] || 0) - (soldD[id] || 0)), rest = r2(d - exp), why = [];
+        if(soldD[id]) why.push('بل ' + sg(-soldD[id]));
+        if(chIn[id]) why.push('چالان ' + sg(chIn[id]));
+        if(rest) why.push((src.k === 'sync' ? 'دوسرے فون سے ' : 'بغیر بل / چالان ') + sg(rest));
+        var e = line('st', 'v' + id, b.n, 'سٹاک ' + a.s + ' → ' + b.s + ' (' + sg(d) + ')' + (why.length ? ' — ' + why.join('، ') : '') + ' · بکنگ ' + bB + tag, Object.assign({ b: a.s, a: b.s }, X));
+        L.push(e);
+        if(rest && src.k !== 'sync'){ e.w = 1; un.push({ id: id, n: b.n, rest: rest, e: e }); }
+        dayAdd(id, b.n, a.s, b.s, chIn[id] || 0, soldD[id] || 0, src.k === 'sync' ? rest : 0, src.k === 'sync' ? 0 : rest);
+      }
+    });
+    return { L: L, un: un };
+  }
+
+  /* ---------- دن کا حساب (رات 12 بجے کے ملاپ کے لیے) ---------- */
+  var DY = jget(DAY_K, null);
+  function dayAdd(id, n, s0, s1, cin, sold, syn, un){
+    var dk = dayKey(); if(!DY || DY.day !== dk) return;
+    var r = DY.v[id] || (DY.v[id] = { n: n, o: s0, c: s0, in: 0, sold: 0, syn: 0, un: 0 });
+    r.n = n; r.c = s1; r.in = r2(r.in + cin); r.sold = r2(r.sold + sold); r.syn = r2(r.syn + syn); r.un = r2(r.un + un);
+    jset(DAY_K, DY);
+  }
+
+  /* ---------- قطار + فائربیس (صرف جڑتا ہے) ---------- */
+  function strip(e){ var o = {}; Object.keys(e).forEach(function(k){ if(e[k] !== '' && e[k] != null && k !== 'x2') o[k] = e[k]; }); return o; }
+  function keep(list){
+    if(!list.length) return;
+    var q = jget(Q_K, []), l = jget(L_K, []);
+    list.forEach(function(e){ var s = JSON.stringify(strip(e)); q.push(s); l.push(s); });
+    if(q.length > 6000) q = q.slice(-6000);
+    if(l.length > 1500) l = l.slice(-1500);
+    jset(Q_K, q); jset(L_K, l);
+    try{ var dk = dayKey(); warnN = 0; l.forEach(function(s){ if(s.indexOf('"w":1') >= 0){ try{ if(dayKey(JSON.parse(s).t) === dk) warnN++; }catch(x){} } }); fresh(); }catch(e){}
+  }
+  var warnN = 0;
+  async function fsPost(op, body){
+    var tok = await ensureFirebaseAuth(); if(!tok) throw new Error('no-auth');
+    return fetch('https://firestore.googleapis.com/v1/projects/' + FIREBASE_PROJECT_ID + '/databases/(default)/documents:' + op + '?key=' + FIREBASE_API_KEY,
+      { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok }, body: JSON.stringify(body) });
+  }
+  var flushing = false;
+  function canCloud(){ try{ return typeof ensureFirebaseAuth === 'function' && typeof _isOwnerAuth === 'function' && _isOwnerAuth(AppState.settings.fbAuth) && navigator.onLine !== false; }catch(e){ return false; } }
+  async function flush(){
+    if(flushing || !canCloud()) return;
+    var q = jget(Q_K, []); if(!q.length) return;
+    flushing = true;
+    try{
+      var batch = q.slice(0, 200), by = {};
+      batch.forEach(function(s){ var t = 0; try{ t = JSON.parse(s).t; }catch(e){} var d = new Date(t || Date.now()); var k = dayKey(t) + '_' + pad(d.getHours()); (by[k] = by[k] || []).push({ stringValue: s }); });
+      var writes = Object.keys(by).map(function(k){ return { transform: { document: 'projects/' + FIREBASE_PROJECT_ID + '/databases/(default)/documents/shopData/rec_' + k,
+        fieldTransforms: [{ fieldPath: 'L', appendMissingElements: { values: by[k] } }, { fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }] } }; });
+      var res = await fsPost('commit', { writes: writes });
+      if(res && res.ok){ var q2 = jget(Q_K, []); jset(Q_K, q2.slice(batch.length)); W.fmRec621Last = Date.now(); }
+      else W.fmRec621Err = 'HTTP ' + (res && res.status);
+    }catch(e){ W.fmRec621Err = String(e && e.message || e); }
+    flushing = false;
+  }
+
+  /* ---------- 🚨 فوری جانچ ---------- */
+  function alOnce(key){ var a = jget(AL_K, {}), dk = dayKey(); if(a.day !== dk) a = { day: dk, s: {} }; if(a.s[key]) return false; a.s[key] = 1; jset(AL_K, a); return true; }
+  function storyLines(o, n){ var l = jget(L_K, []), out = []; for(var i = l.length - 1; i >= 0 && out.length < n; i--){ try{ var e = JSON.parse(l[i]); if(!o || e.o === o) out.push(txt(e)); }catch(x){} } return out.reverse(); }
+  function raise(kind, vid, name, ur, sus){
+    try{
+      if(!alOnce(kind + '|' + vid)) return;
+      var e = line('al', vid ? 'v' + vid : '', name, '🚨 ' + ur, sus && sus.length ? { s: sus.join(' ← '), w: 1 } : { w: 1 });
+      keep(pend.splice(0)); setTimeout(flush, 500);
+      if(!W.PBTHelp || typeof PBTHelp.crash !== 'function') return;
+      var st = '📼 ریکارڈر — «' + (name || '') + '» کی آخری لائنیں (پرانی سے نئی):\n' + storyLines(vid ? 'v' + vid : '', 14).join('\n')
+        + '\n🔎 مشکوک فنکشن: ' + ((sus && sus.length) ? sus.join(', ') : '(پس منظر / نامعلوم — اوپر کی لائنوں کا ⚙️ دیکھیں)')
+        + '\n📖 پڑھنے کا طریقہ: FM ریپو کی CLAUDE.md «📼 ریکارڈر» — پورا دن: shopData/rec_' + dayKey() + '_HH (fm-saddam-mandi)';
+      var err = new Error('📼 REC-ALERT ' + kind + ' ' + (name || '') + (vid ? ' [' + vid + ']' : ''));
+      try{ err.stack = st.slice(0, 3500); }catch(x){}
+      PBTHelp.crash(err, { file: kind + ' | ' + (name || '') + ' | v' + (vid || '') + ' | sus: ' + ((sus || []).join(',') || '-') + ' | dev: ' + DEV, ur: 'فروٹ منڈی ریکارڈر: ' + ur, shot: false });
+    }catch(e){}
+  }
+  function checks(A, B, src, un){
+    var sus = src.s ? src.s.split(' ← ') : [];
+    Object.keys(B.v).forEach(function(id){
+      var a = A.v[id], b = B.v[id], bB = B.bk[id] || 0, bA = A.bk[id] || 0;
+      if(!a) return;
+      if(b.s < -0.001 && !(a.s < -0.001)) raise('NEG-STOCK', id, b.n, '«' + b.n + '» کا سٹاک منفی ہو گیا: ' + a.s + ' → ' + b.s, sus);
+      if(bB > Math.max(0, b.s) + 0.001 && !(bA > Math.max(0, a.s) + 0.001)) raise('BOOKED>STOCK', id, b.n, '«' + b.n + '» کی بکنگ ' + bB + ' مگر سٹاک صرف ' + b.s + ' (پہلے: بکنگ ' + bA + ' / سٹاک ' + a.s + ') — ' + (b.s < a.s ? 'سٹاک گھٹنے سے' : bB > bA ? 'نئی بکنگ سے' : 'حالت بدلنے سے'), sus);
+      if(b.has && Math.abs(b.s - b.cq) > 0.01 && !(a.has && Math.abs(a.s - a.cq) > 0.01)) raise('STOCK≠CHALAN', id, b.n, '«' + b.n + '» کا سٹاک ' + b.s + ' مگر چالانوں کا جوڑ ' + b.cq + ' — دونوں برابر ہونے چاہییں', sus);
+    });
+    un.forEach(function(u){ if(src.k === 'heal' || src.k === 'auto') raise('UNEXPLAINED', u.id, u.n, '«' + u.n + '» کا سٹاک بغیر بل / چالان ' + sg(u.rest) + ' بدلا — ' + (src.t || 'ایپ خود'), sus); });
+  }
+
+  /* ---------- چلانا ---------- */
+  var last = null, sched = 0, hint = null;
+  function run(names){
+    sched = 0;
+    try{
+      var B = snap();
+      if(!last){ last = B; startDay(B); return; }
+      if(!names.length && hint && Date.now() - hint.t < 8000) names = [hint.n];
+      var src = srcOf(names), r = diff(last, B, src), A = last; last = B;
+      if(r.L.length){ keep(pend.splice(0)); checks(A, B, src, r.un); }
+      else pend.length = 0;
+    }catch(e){ pend.length = 0; W.fmRec621Bad = String(e && e.stack || e).slice(0, 300); }
+  }
+  function mark(nm){ if(sched) return; var st = ''; try{ st = new Error().stack; }catch(e){} var n = fnNames(st); if(nm && n.indexOf(nm) < 0) n.unshift(nm); sched = 1; Promise.resolve().then(function(){ run(n); }); }
+  function wrap(name, cb){
+    try{ var f = W[name]; if(typeof f !== 'function' || f.__rec621) return;
+      var fmRec621w = function(){ var r = f.apply(this, arguments); try{ cb(r); }catch(e){} return r; };
+      fmRec621w.__rec621 = 1; W[name] = fmRec621w; }catch(e){}
+  }
+  ['saveToStorage', 'persistAllData', 'saveProductsLight', 'saveCustomersLight'].forEach(function(n){ wrap(n, function(){ mark(); }); });
+  /* بٹن والے کام (جو بعد میں خودکار محفوظ ہوں) — انہیں «اشارہ» بنائیں تاکہ 4 سیکنڈ والی جانچ بھی بندے / فنکشن کا نام لکھے */
+  ['saveAdvanceOrder', 'bookingDeleteOrder', 'clearAllBookings', 'fmConsumeBookings', 'finalizeInvoice', 'recordPaymentEntry', 'saveRecordPaymentModal', 'saveCollectReceivable',
+   'confirmBatchReturn', 'confirmReturnCredit', 'confirmSupplierReturn', 'saveChalanRate', 'saveChalanAccounting', 'saveChalanSplit', 'saveAndCloseVariantCard', 'saveNewProduct',
+   'saveEditBillCustomer', 'savePurchaseOrder', 'saveOtDraftAndNext', '_advVaultHeal', 'fmRecoverRun', 'recomputeReservedFromOrders'].forEach(function(n){
+    wrap(n, function(r){ hint = { n: n, t: Date.now() }; mark(n); if(r && typeof r.then === 'function') r.then(function(){ hint = { n: n, t: Date.now() }; mark(n); }, function(){}); });
+  });
+  setInterval(function(){ if(!sched){ sched = 1; run([]); } }, 4000);
+  setInterval(flush, 8000); setTimeout(flush, 5000);
+  D.addEventListener('visibilitychange', function(){ if(D.hidden){ run([]); flush(); } });
+  W.addEventListener('online', function(){ setTimeout(flush, 1500); });
+
+  /* ---------- 🌙 رات 12 بجے کا ملاپ ---------- */
+  function startDay(B){
+    var dk = dayKey();
+    if(DY && DY.day !== dk) nightly(DY, B);
+    if(!DY || DY.day !== dk){ DY = { day: dk, v: {} }; jset(DAY_K, DY); }
+  }
+  function nightly(old, B){
+    try{
+      if(!old || localStorage.getItem('fmRec621_nd') === old.day) return;   /* ایک دن کا ملاپ ایک ہی بار */
+      try{ localStorage.setItem('fmRec621_nd', old.day); }catch(x){}
+      var rows = Object.keys(old.v).map(function(k){ return [k, old.v[k]]; }), bad = [];
+      rows.forEach(function(x){ var r = x[1]; if(Math.abs(r.un) > 0.001) bad.push('«' + r.n + '» صبح ' + r.o + ' + چالان ' + r.in + ' − بل ' + r.sold + (r.syn ? ' ± دوسرا فون ' + sg(r.syn) : '') + ' ⇒ ' + r2(r.o + r.in - r.sold + r.syn) + ' مگر رات ' + r.c + ' (بغیر وجہ ' + sg(r.un) + ')'); });
+      var inv = [];
+      Object.keys(B.v).forEach(function(id){ var v = B.v[id], bk = B.bk[id] || 0;
+        if(v.s < -0.001) inv.push('«' + v.n + '» منفی ' + v.s);
+        if(v.has && Math.abs(v.s - v.cq) > 0.01) inv.push('«' + v.n + '» سٹاک ' + v.s + ' ≠ چالان ' + v.cq);
+        if(bk > Math.max(0, v.s) + 0.001) inv.push('«' + v.n + '» بکنگ ' + bk + ' > سٹاک ' + v.s); });
+      var ok = !bad.length && !inv.length;
+      var e = line('dy', '', '', (ok ? '✅ ' : '⚠️ ') + 'دن ' + old.day + ' کا ملاپ — ' + rows.length + ' چیزوں میں حرکت' + (ok ? '، سب ٹھیک' : ' — ' + bad.concat(inv).slice(0, 8).join('؛ ')), ok ? null : { w: 1 });
+      keep(pend.splice(0)); setTimeout(flush, 800);
+      var sus = {}; jget(L_K, []).forEach(function(x){ try{ var z = JSON.parse(x); if(z.w && z.s && dayKey(z.t) === old.day) z.s.split(' ← ').forEach(function(f){ sus[f] = 1; }); }catch(y){} });
+      if(!ok) jset('fmRec621_nt', { day: old.day, L: bad.concat(inv), S: Object.keys(sus).slice(0, 8) });   /* ٹکٹ: جب ایڈمن لاگ اِن ہو (nightSend) */
+      nightSend();
+    }catch(e){}
+  }
+  function nightSend(){
+    try{
+      var n = jget('fmRec621_nt', null); if(!n || !n.L || !n.L.length) return;
+      if(!(AppState.currentRole === 'admin') || !W.PBTHelp || typeof PBTHelp.crash !== 'function') return;
+      localStorage.removeItem('fmRec621_nt');
+      var err = new Error('📼 REC-ALERT NIGHT ' + n.day + ' (' + n.L.length + ')');
+      try{ err.stack = ('📼 ریکارڈر — رات کا ملاپ ' + n.day + ':\n' + n.L.join('\n') + '\n🔎 مشکوک فنکشن: ' + ((n.S && n.S.length) ? n.S.join(', ') : '(نامعلوم / پس منظر)') + '\n🔎 انہی چیزوں کی ⚠️ والی لائنیں (shopData/rec_' + n.day + '_HH) دیکھیں — ⚙️ میں فنکشن کا نام\n📖 FM کی CLAUDE.md «📼 ریکارڈر»').slice(0, 3500); }catch(x){}
+      PBTHelp.crash(err, { file: 'NIGHT ' + n.day + ' | dev: ' + DEV, ur: 'فروٹ منڈی ریکارڈر — دن ' + n.day + ' کا ملاپ نہیں ملا: ' + n.L.slice(0, 2).join('؛ '), shot: false });
+    }catch(e){}
+  }
+  setInterval(function(){ try{ nightSend(); if(DY && DY.day !== dayKey() && last){ var B = snap(); nightly(DY, B); DY = { day: dayKey(), v: {} }; jset(DAY_K, DY); } }catch(e){} }, 60000);
+
+  /* ---------- 📜 کہانی (ایڈمن) ---------- */
+  var F = { o: '', q: '', k: '', day: 0 }, cloudCache = {};
+  function isAdmin(){ try{ return AppState.currentRole === 'admin'; }catch(e){ return false; } }
+  async function cloudDay(dk){
+    if(!canCloud()) return null;
+    try{
+      var res = await fsPost('runQuery', { structuredQuery: {
+        from: [{ collectionId: 'shopData' }], where: { compositeFilter: { op: 'AND', filters: [
+          { fieldFilter: { field: { fieldPath: '__name__' }, op: 'GREATER_THAN_OR_EQUAL', value: { referenceValue: 'projects/' + FIREBASE_PROJECT_ID + '/databases/(default)/documents/shopData/rec_' + dk + '_00' } } },
+          { fieldFilter: { field: { fieldPath: '__name__' }, op: 'LESS_THAN_OR_EQUAL', value: { referenceValue: 'projects/' + FIREBASE_PROJECT_ID + '/databases/(default)/documents/shopData/rec_' + dk + '_99' } } }] } } } });
+      if(!res || !res.ok) return null;
+      var j = await res.json(), out = [];
+      (j || []).forEach(function(r){ var L = r && r.document && r.document.fields && r.document.fields.L; ((L && L.arrayValue && L.arrayValue.values) || []).forEach(function(v){ try{ out.push(JSON.parse(v.stringValue)); }catch(x){} }); });
+      return out;
+    }catch(e){ return null; }
+  }
+  function el(){
+    var o = D.getElementById('fmRec621s'); if(o) return o;
+    o = D.createElement('div'); o.id = 'fmRec621s';
+    o.innerHTML = '<div class="sh"><div class="hd"><span style="font-size:22px">📼</span><b>ریکارڈر — ہر حرکت کی کہانی</b><button type="button" data-r="x">✕</button></div>'
+      + '<div class="fl"><input type="search" data-r="q" placeholder="🔍 چیز / گاہک / بندہ / بل نمبر"><select data-r="k"><option value="">سب قسمیں</option>'
+      + Object.keys(KN).map(function(k){ return '<option value="' + k + '">' + KN[k] + '</option>'; }).join('') + '<option value="!">⚠️ صرف مشکوک</option></select>'
+      + '<select data-r="day"><option value="0">آج</option><option value="1">کل</option><option value="2">پرسوں</option></select></div>'
+      + '<div class="ob" data-r="ob"></div><div class="ls" data-r="ls"></div></div>';
+    o.addEventListener('click', function(e){
+      if(e.target === o) return close();
+      var b = e.target.closest('[data-r]'); if(!b) return;
+      if(b.dataset.r === 'x') close();
+      else if(b.dataset.r === 'ob'){ F.o = ''; draw(); }
+      else if(b.dataset.r === 'obj'){ F.o = b.dataset.o; F.on = b.dataset.n; draw(); }
+    });
+    o.addEventListener('input', function(e){ var t = e.target; if(t.dataset.r === 'q'){ F.q = t.value; draw(); } });
+    o.addEventListener('change', function(e){ var t = e.target; if(t.dataset.r === 'k'){ F.k = t.value; draw(); } if(t.dataset.r === 'day'){ F.day = +t.value; draw(true); } });
+    D.body.appendChild(o); return o;
+  }
+  function close(){ var o = D.getElementById('fmRec621s'); if(o) o.classList.remove('on'); }
+  async function draw(reload){
+    var o = el(), ls = o.querySelector('[data-r="ls"]'), ob = o.querySelector('[data-r="ob"]');
+    ob.style.display = F.o ? 'block' : 'none'; ob.innerHTML = F.o ? '📜 صرف «' + E(F.on || F.o) + '» کی کہانی — ✕ سب دیکھیں' : '';
+    var dk = dayKey(Date.now() - F.day * 864e5), list = null;
+    if(cloudCache[dk] && !reload) list = cloudCache[dk];
+    else { ls.innerHTML = '<div class="em">⏳ کلاؤڈ سے سب فونوں کا ریکارڈ آ رہا ہے…</div>'; list = await cloudDay(dk); if(list) cloudCache[dk] = list; }
+    var seen = {}, all = [];
+    (list || []).concat(jget(L_K, []).map(function(s){ try{ return JSON.parse(s); }catch(x){ return null; } })).forEach(function(e){ if(e && e.i && !seen[e.i] && dayKey(e.t) === dk){ seen[e.i] = 1; all.push(e); } });
+    var q = F.q.trim().toLowerCase();
+    all = all.filter(function(e){ return (!F.o || e.o === F.o) && (!F.k || (F.k === '!' ? e.w : e.k === F.k)) && (!q || txt(e).toLowerCase().indexOf(q) >= 0); }).sort(function(a, b){ return b.t - a.t; });
+    if(!all.length){ ls.innerHTML = '<div class="em">' + (list ? 'اس دن کی کوئی لائن نہیں' : '📴 کلاؤڈ نہیں ملا — صرف اس فون کا ریکارڈ') + '</div>'; return; }
+    ls.innerHTML = all.slice(0, 800).map(function(e){
+      return '<div class="ln' + (e.w ? ' w' : '') + '"><div class="m">' + hm(e.t) + ' · ' + E(e.u || '—') + (e.r ? ' (' + E(RL[e.r] || e.r) + ')' : '') + (e.p ? ' 📞' + E(e.p) : '') + ' · 📱' + E(e.d) + (e.s ? ' · ⚙️ ' + E(e.s) : '') + '</div>'
+        + '<b>' + (KN[e.k] || E(e.k)) + '</b>' + (e.n ? ' <span class="o" data-r="obj" data-o="' + E(e.o) + '" data-n="' + E(e.n) + '">📜 ' + E(e.n) + '</span>' : '') + '<br>' + E(e.x) + '</div>';
+    }).join('');
+  }
+  function open(o, n){ if(!isAdmin()) return; F.o = o || ''; F.on = n || ''; var s = el(); s.classList.add('on'); var q = s.querySelector('[data-r="q"]'); if(q && !o) q.value = F.q; draw(true); }
+  W.fmRecStory = open;
+  /* اوپر کی پٹی میں 📼 بٹن (صرف ایڈمن) + مشکوک لائنوں کی گنتی */
+  function fresh(){
+    var b = D.getElementById('fmRec621b'); if(!b) return;
+    var n = warnN, h = '📼' + (n ? '<i>' + n + '</i>' : ''); if(b.innerHTML !== h) b.innerHTML = h;
+  }
+  function btn(){
+    try{
+      var lo = ['quickLogoutBtn', 'globalLogoutBtn'].map(function(i){ return D.getElementById(i); }).filter(function(x){ return x && x.getClientRects().length; })[0] || D.getElementById('quickLogoutBtn');
+      var b = D.getElementById('fmRec621b');
+      if(!isAdmin() || !lo || !lo.parentNode){ if(b) b.style.display = 'none'; return; }
+      if(!b){ b = D.createElement('button'); b.type = 'button'; b.id = 'fmRec621b'; b.title = 'ریکارڈر'; b.setAttribute('aria-label', 'Recorder'); b.onclick = function(){ open(); }; fresh(); }
+      var bk = D.getElementById('fmBk588'), at = bk && bk.parentNode === lo.parentNode ? bk : lo;
+      if(b.nextSibling !== at) lo.parentNode.insertBefore(b, at);
+      b.style.display = ''; fresh();
+    }catch(e){}
+  }
+  setInterval(btn, 2000); setTimeout(btn, 800);
+  /* بکنگ کی تفصیل اور «بل رک گیا» والے ڈبے میں «📜 کہانی» */
+  function kBtn(host, vid){
+    try{ if(!host || !isAdmin() || host.querySelector('.fmRec621k')) return; var fp = typeof findProductAndVariant === 'function' ? findProductAndVariant(Number(vid)) : null;
+      var n = fp && fp.p ? vName(fp.p, fp.v || {}) : String(vid);
+      var b = D.createElement('button'); b.type = 'button'; b.className = 'fmRec621k'; b.textContent = '📜 کہانی — «' + n + '» کی ہر حرکت';
+      b.onclick = function(ev){ ev.stopPropagation(); open('v' + vid, n); }; host.appendChild(b); }catch(e){}
+  }
+  (function(){ var f = W.renderBookingDetails; if(typeof f !== 'function') return; W.renderBookingDetails = function(vid){ var r = f.apply(this, arguments); try{ kBtn(D.getElementById('bookingDetailsBody'), vid); }catch(e){} return r; }; W.renderBookingDetails.__rec621 = 1; })();
+  (function(){ var f = W.billStockOutPrompt; if(typeof f !== 'function') return; W.billStockOutPrompt = function(vid){ var r = f.apply(this, arguments); try{ var m = D.getElementById('billStockOutModal'); kBtn(m && m.querySelector('.modalBox'), vid); }catch(e){} return r; }; W.billStockOutPrompt.__rec621 = 1; })();
+
+  W.fmRec621 = { snap: snap, flush: flush, story: storyLines, txt: txt, dev: DEV, run: function(){ run([]); }, last: function(){ return last; }, diff: diff };
+  /* پہلی تصویر: بڑی الماری کا ڈیٹا آنے کے بعد */
+  setTimeout(function(){ if(!last){ sched = 1; run([]); } }, 1500);
 })();
 </script>
 <script type="text/fm-boot">window.PBTLO_CFG = {logo:'icons/icon-192.png', name:'Fruit Mandi', wrap:[[window,'logout']], btns:'button[onclick="logout()"]'};</script>
