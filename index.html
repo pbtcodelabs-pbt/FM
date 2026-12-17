@@ -9293,6 +9293,8 @@ function _storageEmergencyFree(){
   try{ legacy.push(_sentKey(_invCfg())); }catch(e){}
   legacy.forEach(k => { const v = localStorage.getItem(STORAGE_PREFIX + k); if(v !== null){ freed += v.length; localStorage.removeItem(STORAGE_PREFIX + k); } });
   try{ invoicesSyncBase = null; }catch(e){}
+  /* 📼 FM#629: جگہ بھرے تو پہلے بلیک باکس اپنی جگہ چھوڑے (صرف جانچ کا ریکارڈ — دکان کا ڈیٹا نہیں) */
+  [['fmRec621_q', 300], ['fmRec621_l', 400]].forEach(z => { try{ const v = localStorage.getItem(z[0]); if(v && v.length > 50000){ const a = JSON.parse(v).slice(-z[1]); localStorage.setItem(z[0], JSON.stringify(a)); freed += v.length - JSON.stringify(a).length; } }catch(e){} });
   ['invShardSig', 'payShardSig', 'cashPurchasesShardSig'].forEach(k => { const v = localStorage.getItem(STORAGE_PREFIX + k); if(v !== null && v.length > 2000){ freed += v.length; localStorage.removeItem(STORAGE_PREFIX + k); } });
   return freed > 0;
 }
@@ -10608,8 +10610,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#628'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '📼 «ریکارڈر» کا نام اب «بلیک باکس» — ہیلپ ڈیسک کی ہر رپورٹ میں یہی نام۔'; const UPDATE_NOTE_627 = '⛔ پکا تالا: کسی چیز کا بچا ہوا سٹاک جب تک صفر نہ ہو (بکنگ سے یا چوکیدارے کو دے کر) منشی اگلی چیز پر نہیں جا سکتا — PIN والا راستہ ختم۔'; const UPDATE_NOTE_626 = '📦 پچھلے دن کا بغیر بل آرڈر اب آج کے سٹاک کو نہیں روکتا — ہوم پر الگ ڈبے «پچھلے دن کے بغیر بل آرڈر» میں (بل بنائیں / ختم کریں)؛ سٹاک زیرو پر بھیجے گئے آرڈروں کی بکنگ بھی ختم۔ پرانے بلوں کا حساب نہیں بدلا۔'; // FM#624 (مالک کا حکم): بلیک باکس pk / XF — لائن کا خانہ f
+const APP_BUILD_VERSION = 'FM#629'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '📼 بلیک باکس مضبوط: فون کی جگہ کبھی نہیں کھاتا، اور کلاؤڈ پر لکھائی کبھی نہیں رکتی۔'; const UPDATE_NOTE_628 = '📼 «ریکارڈر» کا نام اب «بلیک باکس» — ہیلپ ڈیسک کی ہر رپورٹ میں یہی نام۔'; const UPDATE_NOTE_627 = '⛔ پکا تالا: کسی چیز کا بچا ہوا سٹاک جب تک صفر نہ ہو (بکنگ سے یا چوکیدارے کو دے کر) منشی اگلی چیز پر نہیں جا سکتا — PIN والا راستہ ختم۔'; const UPDATE_NOTE_626 = '📦 پچھلے دن کا بغیر بل آرڈر اب آج کے سٹاک کو نہیں روکتا — ہوم پر الگ ڈبے «پچھلے دن کے بغیر بل آرڈر» میں (بل بنائیں / ختم کریں)؛ سٹاک زیرو پر بھیجے گئے آرڈروں کی بکنگ بھی ختم۔ پرانے بلوں کا حساب نہیں بدلا۔'; // FM#624 (مالک کا حکم): بلیک باکس pk / XF — لائن کا خانہ f
 const UPDATE_NOTE_623 = '🧾 بکنگ اب کبھی سٹاک سے آگے نہیں: منظوری والا بل بھی دوسروں کی بکنگ دیکھتا ہے، بل بنتے ہی منشی کے کچے آرڈر کی بکنگ بھی کٹتی ہے، اور منشی کی اسکرین کلاؤڈ سے تازہ سٹاک دیکھ کر حد لگاتی ہے۔'; // FM#623 (مالک کا حکم): بکنگ کے تین سوراخ بند
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
@@ -60031,7 +60033,7 @@ function chEditAll(variantId, chalanNo){
     var q = jget(Q_K, []), l = jget(L_K, []);
     list.forEach(function(e){ var o = strip(e), s = JSON.stringify(o); q.push(s); if(o.f){ delete o.f; s = JSON.stringify(o); } l.push(s); });
     if(q.length > 6000) q = q.slice(-6000);
-    try{ var qs = JSON.stringify(q); while(qs.length > 2500000 && q.length > 100){ q = q.slice(Math.ceil(q.length / 10)); qs = JSON.stringify(q); } }catch(e){}   /* 📄 FM#624: فون کی جگہ — پوری شکل والی قطار 2.5MB سے زیادہ نہیں */
+    try{ var qs = JSON.stringify(q); while(qs.length > 1000000 && q.length > 100){ q = q.slice(Math.ceil(q.length / 10)); qs = JSON.stringify(q); } }catch(e){}   /* 📄 FM#624: فون کی جگہ — پوری شکل والی قطار 2.5MB سے زیادہ نہیں */
     if(l.length > 1500) l = l.slice(-1500);
     jset(Q_K, q); jset(L_K, l);
     try{ var dk = dayKey(); warnN = 0; l.forEach(function(s){ if(s.indexOf('"w":1') >= 0){ try{ if(dayKey(JSON.parse(s).t) === dk) warnN++; }catch(x){} } }); fresh(); }catch(e){}
@@ -60042,20 +60044,23 @@ function chEditAll(variantId, chalanNo){
     return fetch('https://firestore.googleapis.com/v1/projects/' + FIREBASE_PROJECT_ID + '/databases/(default)/documents:' + op + '?key=' + FIREBASE_API_KEY,
       { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok }, body: JSON.stringify(body) });
   }
-  var flushing = false;
+  var flushing = false, flFail = 0;
   function canCloud(){ try{ return typeof ensureFirebaseAuth === 'function' && typeof _isOwnerAuth === 'function' && _isOwnerAuth(AppState.settings.fbAuth) && navigator.onLine !== false; }catch(e){ return false; } }
   async function flush(){
     if(flushing || !canCloud()) return;
     var q = jget(Q_K, []); if(!q.length) return;
     flushing = true;
     try{
-      var batch = q.slice(0, 200), by = {};
-      batch.forEach(function(s){ var t = 0; try{ t = JSON.parse(s).t; }catch(e){} var d = new Date(t || Date.now()); var k = dayKey(t) + '_' + pad(d.getHours()); (by[k] = by[k] || []).push({ stringValue: s }); });
+      var batch = q.slice(0, flFail >= 2 ? 40 : 200), by = {};
+      batch.forEach(function(s){ var t = 0; try{ t = JSON.parse(s).t; }catch(e){} var d = new Date(t || Date.now()); var k = dayKey(t) + '_' + pad(d.getHours()) + '_' + Math.floor(d.getMinutes() / 10); (by[k] = by[k] || []).push({ stringValue: s }); });   /* 📼 FM#629: 10 منٹ کا خانہ (فائربیس کی 1MB حد) */
       var writes = Object.keys(by).map(function(k){ return { transform: { document: 'projects/' + FIREBASE_PROJECT_ID + '/databases/(default)/documents/shopData/rec_' + k,
         fieldTransforms: [{ fieldPath: 'L', appendMissingElements: { values: by[k] } }, { fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }] } }; });
       var res = await fsPost('commit', { writes: writes });
-      if(res && res.ok){ var q2 = jget(Q_K, []); jset(Q_K, q2.slice(batch.length)); W.fmRec621Last = Date.now(); }
-      else W.fmRec621Err = 'HTTP ' + (res && res.status);
+      if(res && res.ok){ var q2 = jget(Q_K, []); jset(Q_K, q2.slice(batch.length)); W.fmRec621Last = Date.now(); flFail = 0; }
+      else { W.fmRec621Err = 'HTTP ' + (res && res.status); flFail++;
+        /* 📼 FM#629 (مالک کا حکم — «بلیک باکس صحیح کام کر رہا ہے؟»): کلاؤڈ نہ لے تو قطار کبھی نہ رکے — پہلے چھوٹی کھیپ، پھر پوری شکل (f) ہٹا کر صرف متن، 12 بار کے بعد وہ کھیپ چھوڑ دیں؛ 6ویں بار ہیلپ ڈیسک ٹکٹ */
+        if(res && res.status === 400 && flFail >= 3){ var q3 = jget(Q_K, []); for(var i3 = 0; i3 < batch.length && i3 < q3.length; i3++){ try{ var o3 = JSON.parse(q3[i3]); if(o3.f){ delete o3.f; o3.nf = 1; q3[i3] = JSON.stringify(o3); } }catch(x){} } if(flFail >= 12){ q3 = q3.slice(batch.length); W.fmRec621Drop = (W.fmRec621Drop || 0) + batch.length; flFail = 2; } jset(Q_K, q3); }
+        if(flFail === 6) setTimeout(function(){ raise('REC-FLUSH', '', 'بلیک باکس', 'بلیک باکس کی لائنیں کلاؤڈ پر نہیں جا رہیں (' + (W.fmRec621Err || '') + ') — فون میں قطار ' + jget(Q_K, []).length + ' لائنیں', []); }, 50); }
     }catch(e){ W.fmRec621Err = String(e && e.message || e); }
     flushing = false;
   }
