@@ -10610,8 +10610,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#629'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '📼 بلیک باکس مضبوط: فون کی جگہ کبھی نہیں کھاتا، اور کلاؤڈ پر لکھائی کبھی نہیں رکتی۔'; const UPDATE_NOTE_628 = '📼 «ریکارڈر» کا نام اب «بلیک باکس» — ہیلپ ڈیسک کی ہر رپورٹ میں یہی نام۔'; const UPDATE_NOTE_627 = '⛔ پکا تالا: کسی چیز کا بچا ہوا سٹاک جب تک صفر نہ ہو (بکنگ سے یا چوکیدارے کو دے کر) منشی اگلی چیز پر نہیں جا سکتا — PIN والا راستہ ختم۔'; const UPDATE_NOTE_626 = '📦 پچھلے دن کا بغیر بل آرڈر اب آج کے سٹاک کو نہیں روکتا — ہوم پر الگ ڈبے «پچھلے دن کے بغیر بل آرڈر» میں (بل بنائیں / ختم کریں)؛ سٹاک زیرو پر بھیجے گئے آرڈروں کی بکنگ بھی ختم۔ پرانے بلوں کا حساب نہیں بدلا۔'; // FM#624 (مالک کا حکم): بلیک باکس pk / XF — لائن کا خانہ f
+const APP_BUILD_VERSION = 'FM#630'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🗑️ بلیک باکس اب صرف آج، کل، پرسوں — اس سے پرانا کلاؤڈ سے خود صاف (گڑبڑ والا دن 14 دن محفوظ)؛ دکان کا ڈیٹا کبھی نہیں۔'; const UPDATE_NOTE_629 = '📼 بلیک باکس مضبوط: فون کی جگہ کبھی نہیں کھاتا، اور کلاؤڈ پر لکھائی کبھی نہیں رکتی۔'; const UPDATE_NOTE_628 = '📼 «ریکارڈر» کا نام اب «بلیک باکس» — ہیلپ ڈیسک کی ہر رپورٹ میں یہی نام۔'; const UPDATE_NOTE_627 = '⛔ پکا تالا: کسی چیز کا بچا ہوا سٹاک جب تک صفر نہ ہو (بکنگ سے یا چوکیدارے کو دے کر) منشی اگلی چیز پر نہیں جا سکتا — PIN والا راستہ ختم۔'; const UPDATE_NOTE_626 = '📦 پچھلے دن کا بغیر بل آرڈر اب آج کے سٹاک کو نہیں روکتا — ہوم پر الگ ڈبے «پچھلے دن کے بغیر بل آرڈر» میں (بل بنائیں / ختم کریں)؛ سٹاک زیرو پر بھیجے گئے آرڈروں کی بکنگ بھی ختم۔ پرانے بلوں کا حساب نہیں بدلا۔'; // FM#624 (مالک کا حکم): بلیک باکس pk / XF — لائن کا خانہ f
 const UPDATE_NOTE_623 = '🧾 بکنگ اب کبھی سٹاک سے آگے نہیں: منظوری والا بل بھی دوسروں کی بکنگ دیکھتا ہے، بل بنتے ہی منشی کے کچے آرڈر کی بکنگ بھی کٹتی ہے، اور منشی کی اسکرین کلاؤڈ سے تازہ سٹاک دیکھ کر حد لگاتی ہے۔'; // FM#623 (مالک کا حکم): بکنگ کے تین سوراخ بند
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
@@ -60054,7 +60054,7 @@ function chEditAll(variantId, chalanNo){
       var batch = q.slice(0, flFail >= 2 ? 40 : 200), by = {};
       batch.forEach(function(s){ var t = 0; try{ t = JSON.parse(s).t; }catch(e){} var d = new Date(t || Date.now()); var k = dayKey(t) + '_' + pad(d.getHours()) + '_' + Math.floor(d.getMinutes() / 10); (by[k] = by[k] || []).push({ stringValue: s }); });   /* 📼 FM#629: 10 منٹ کا خانہ (فائربیس کی 1MB حد) */
       var writes = Object.keys(by).map(function(k){ return { transform: { document: 'projects/' + FIREBASE_PROJECT_ID + '/databases/(default)/documents/shopData/rec_' + k,
-        fieldTransforms: [{ fieldPath: 'L', appendMissingElements: { values: by[k] } }, { fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }] } }; });
+        fieldTransforms: [{ fieldPath: 'L', appendMissingElements: { values: by[k] } }, { fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }].concat(by[k].some(function(v){ return /"k":"al"/.test(v.stringValue) || (/"k":"dy"/.test(v.stringValue) && /"w":1/.test(v.stringValue)); }) ? [{ fieldPath: 'al', increment: { integerValue: '1' } }] : []) } }; });   /* 🗑️ FM#630: گڑبڑ والا خانہ (al) — صفائی میں 14 دن محفوظ */
       var res = await fsPost('commit', { writes: writes });
       if(res && res.ok){ var q2 = jget(Q_K, []); jset(Q_K, q2.slice(batch.length)); W.fmRec621Last = Date.now(); flFail = 0; }
       else { W.fmRec621Err = 'HTTP ' + (res && res.status); flFail++;
@@ -60064,6 +60064,31 @@ function chEditAll(variantId, chalanNo){
     }catch(e){ W.fmRec621Err = String(e && e.message || e); }
     flushing = false;
   }
+
+  /* ---------- 🗑️ FM#630 (مالک کا حکم، 17 دسمبر 2026 — «آج، کل، پرسوں — تین دن والا نظام»): کلاؤڈ میں بلیک باکس صرف 3 منڈی دن ----------
+     منڈی کا دن صبح 4 بجے بدلتا ہے؛ ہر روز (4 بجے کے بعد پہلی بار، مالک کے لاگ اِن والے فون سے) پرسوں سے پرانے rec_ خانے کلاؤڈ سے خود مٹ جاتے ہیں۔
+     جس خانے میں 🚨 گڑبڑ / ⚠️ رات کا ملاپ نہ ملا (al > 0) وہ 14 دن تک محفوظ (ٹکٹ کا ثبوت)۔ صرف بلیک باکس کے خانے — دکان کا اصل ڈیٹا کبھی نہیں۔ */
+  var GC_K = 'fmRec621_gc';
+  async function recGc(){
+    try{
+      if(!canCloud()) return;
+      var now = Date.now() - 4 * 36e5, bd = dayKey(now); if(localStorage.getItem(GC_K) === bd) return;
+      var d2 = new Date(now); d2.setDate(d2.getDate() - 2); var cut = dayKey(d2.getTime()) + '_04';
+      var d14 = new Date(now); d14.setDate(d14.getDate() - 14); var cutAl = dayKey(d14.getTime()) + '_04';
+      var RB = 'projects/' + FIREBASE_PROJECT_ID + '/databases/(default)/documents/shopData/', COLL = 'shopData', PAR = {};
+      var res = await fsPost('runQuery', Object.assign({ structuredQuery: { from: [{ collectionId: COLL }], select: { fields: [{ fieldPath: 'al' }] }, where: { compositeFilter: { op: 'AND', filters: [
+        { fieldFilter: { field: { fieldPath: '__name__' }, op: 'GREATER_THAN_OR_EQUAL', value: { referenceValue: RB + 'rec_2' } } },
+        { fieldFilter: { field: { fieldPath: '__name__' }, op: 'LESS_THAN', value: { referenceValue: RB + 'rec_' + cut } } }] } }, limit: 300 } }, PAR));
+      if(!res || !res.ok) return;
+      var j = await res.json(), del = [];
+      (j || []).forEach(function(r){ var d = r && r.document; if(!d || !d.name) return; var m = /\/rec_(\d{8}_\d{2}(?:_\d)?)$/.exec(d.name); if(!m || m[1] >= cut) return;
+        var al = d.fields && d.fields.al ? +(d.fields.al.integerValue || 0) : 0; if(al > 0 && m[1] >= cutAl) return; del.push({ delete: d.name }); });
+      for(var i = 0; i < del.length; i += 100){ var r2 = await fsPost('commit', { writes: del.slice(i, i + 100) }); if(!r2 || !r2.ok) return; }
+      W.fmRec621Gc = { at: Date.now(), n: del.length };
+      if((j || []).length < 290) localStorage.setItem(GC_K, bd);
+    }catch(e){}
+  }
+  setTimeout(recGc, 30000); setInterval(recGc, 3600000);
 
   /* ---------- 🚨 فوری جانچ ---------- */
   function alOnce(key){ var a = jget(AL_K, {}), dk = dayKey(); if(a.day !== dk) a = { day: dk, s: {} }; if(a.s[key]) return false; a.s[key] = 1; jset(AL_K, a); return true; }
