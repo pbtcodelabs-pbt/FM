@@ -10608,8 +10608,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#625'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = 'ریکارڈر کا 📼 بٹن اور «📜 کہانی» ایپ سے ہٹا دیے — ریکارڈنگ پیچھے ویسے ہی چلتی ہے، دیکھنا صرف ہیلپ ڈیسک میں۔ ایپ کا کوئی حساب نہیں بدلا۔'; // FM#624 (مالک کا حکم): ریکارڈر pk / XF — لائن کا خانہ f
+const APP_BUILD_VERSION = 'FM#626'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '📦 پچھلے دن کا بغیر بل آرڈر اب آج کے سٹاک کو نہیں روکتا — ہوم پر الگ ڈبے «پچھلے دن کے بغیر بل آرڈر» میں (بل بنائیں / ختم کریں)؛ سٹاک زیرو پر بھیجے گئے آرڈروں کی بکنگ بھی ختم۔ پرانے بلوں کا حساب نہیں بدلا۔'; // FM#624 (مالک کا حکم): ریکارڈر pk / XF — لائن کا خانہ f
 const UPDATE_NOTE_623 = '🧾 بکنگ اب کبھی سٹاک سے آگے نہیں: منظوری والا بل بھی دوسروں کی بکنگ دیکھتا ہے، بل بنتے ہی منشی کے کچے آرڈر کی بکنگ بھی کٹتی ہے، اور منشی کی اسکرین کلاؤڈ سے تازہ سٹاک دیکھ کر حد لگاتی ہے۔'; // FM#623 (مالک کا حکم): بکنگ کے تین سوراخ بند
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
@@ -20989,9 +20989,23 @@ function releaseOrderStock(items){
 // 🛠️ (29 اکتوبر، بلال/صدام: «آدھا مال واپس سٹاک میں چلا گیا»): پہلے بلنگ میں کھولا گیا آرڈر (stockReleased) ہمیشہ کے لیے
 //   بکنگ سے نکل جاتا تھا — بل بنائے بغیر واپس آ گئے تو آرڈر زیرِ التوا رہتا مگر اس کا مال کھلا سٹاک بن کر دوسروں کو بک جاتا۔
 //   اب بکنگ صرف تب ہٹتی ہے جب یہی آرڈر اس وقت اسی فون کی بلنگ میں کھلا ہو؛ بل مکمل ہو تو آرڈر «مکمل» ہو کر ہٹتا ہے
+/* 📦 FM#626 (مالک کا حکم، 17 دسمبر 2026 — «سٹاک 60، بکنگ 80 کیسے؟»): منڈی کا کام روز کا چکر ہے — صبح سٹاک، پھر بکنگ، شام بل۔
+   پہلے بغیر بل آرڈر ہمیشہ مال روکے رکھتے: کل کی بکنگ آج کے نئے سٹاک پر چڑھ جاتی اور بل رکتے۔ اب دن (صبح 4 بجے سے) بدلتے ہی
+   پچھلے دن کا بغیر بل آرڈر آج کا مال نہیں روکتا — حذف نہیں ہوتا، ایڈمن کو ہوم پر «📦 پچھلے دن کے بغیر بل آرڈر» ڈبے میں دکھتا ہے
+   (وہاں سے بل بنائیں یا ختم کریں)۔ دوبارہ کبھی پرانی بکنگ کو نئے دن کے سٹاک پر نہ چڑھائیں۔ */
+function fmOldOrd626DayStart(){ const d = new Date(); if(d.getHours() < 4) d.setDate(d.getDate() - 1); d.setHours(4, 0, 0, 0); return d.getTime(); }
+function fmOldOrd626(o){
+  try{
+    if(!o || o.status === 'fulfilled' || o.bookingClearedAt) return false;
+    const t = Date.parse(o.createdAt || '') || 0;
+    if(!t || t >= fmOldOrd626DayStart()) return false;
+    return (o.items || []).some(i => i && i.variant_id != null && (Number(i.qty) || 0) > 0);
+  }catch(e){ return false; }
+}
 function _ordHoldsStock(o){
   if(!o || o.status === 'fulfilled') return false;
-  if(o.bookingClearedAt) return false; // 🧹 FM#594: «ساری بکنگ ختم» دبانے کے بعد وہ آرڈر مال بک نہیں رکھتا (پہلے یہ بٹن کام ہی نہیں کرتا تھا)
+  if(o.bookingClearedAt) return false;
+  if(fmOldOrd626(o)) return false; // 📦 FM#626: پچھلے دن کا بغیر بل آرڈر آج کا مال نہیں روکتا // 🧹 FM#594: «ساری بکنگ ختم» دبانے کے بعد وہ آرڈر مال بک نہیں رکھتا (پہلے یہ بٹن کام ہی نہیں کرتا تھا)
   try{ if(typeof Billing !== 'undefined' && Billing && Billing.sourceAdvanceOrderId != null && Billing.sourceAdvanceOrderId === o.id) return false; }catch(e){} // 🧾 FM#609: بلنگ میں کھلا آرڈر اپنے ہی بل کو نہیں روکتا (دوسرے فون سے آئی کاپی میں stockReleased نہ ہو تب بھی)
   return true;
 }
@@ -28939,6 +28953,7 @@ async function zeroAllStock(){
     saveToStorage('advanceOrders', advanceOrdersData);
     pushAdvanceOrdersToCloud();
   }catch(e){}
+  try{ const _at = new Date().toISOString(); (advanceOrdersData || []).forEach(o => { if(o && o.status !== 'fulfilled' && !o.bookingClearedAt){ o.stockReleased = true; o.bookingClearedAt = _at; } }); saveToStorage('advanceOrders', advanceOrdersData); pushAdvanceOrdersToCloud(); }catch(e){} // 📦 FM#626: سٹاک زیرو پر بھیجے گئے بغیر بل آرڈر کی بکنگ بھی ختم (آرڈر ریکارڈ میں رہیں)
   try{ recomputeReservedFromOrders(); }catch(e){}
   persistAllData();
   AppState.settings.productsPendingSync = true;
@@ -60753,6 +60768,72 @@ window.pbtHubPwOk = async function(p){
 (function(){ try{ if(!/[?&]devpanel=1\b/.test(location.search)) return;
   window.addEventListener('load', () => setTimeout(() => { try{ document.querySelectorAll('.modalOverlay.show').forEach(m=>m.classList.remove('show')); openDevSecretPanel(); const m = document.getElementById('devSecretModal'); if(m){ document.body.appendChild(m); m.style.zIndex = '2147483000'; } }catch(e){} }, 3500));
 }catch(e){} })();
+</script>
+<script id="fmOld626js">
+/* 📦 FM#626: ایڈمن کے ہوم پر «پچھلے دن کے بغیر بل آرڈر» — یہ آج کا مال نہیں روکتے؛ یہاں سے بل بنائیں یا ختم کریں */
+(function(){
+  var W = window, D = document;
+  function adm(){ try{ return AppState.currentRole === 'admin'; }catch(e){ return false; } }
+  function E(x){ return String(x == null ? '' : x).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function list(){ try{ return (advanceOrdersData || []).filter(function(o){ return fmOldOrd626(o); }).sort(function(a, b){ return (Date.parse(a.createdAt) || 0) - (Date.parse(b.createdAt) || 0); }); }catch(e){ return []; } }
+  function when(o){ try{ var d = new Date(o.createdAt); return d.getDate() + '/' + (d.getMonth() + 1) + ' — ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }catch(e){ return ''; } }
+  function nm(i){ try{ var v = findVariantByVariantId(i.variant_id); return (i.name || '') + (v && v.label ? ' (' + v.label + ')' : (i.label ? ' (' + i.label + ')' : '')); }catch(e){ return i.name || ''; } }
+  function save(){ try{ recomputeReservedFromOrders(); }catch(e){} try{ persistAllData(); }catch(e){} try{ pushAdvanceOrdersToCloud(); }catch(e){} try{ refreshOtAfterStockChange(); }catch(e){} try{ if(typeof renderAdvanceOrdersScreen === 'function') renderAdvanceOrdersScreen(); }catch(e){} }
+  function body(){
+    var L = list(), b = D.getElementById('fmOld626b'); if(!b) return;
+    if(!L.length){ b.innerHTML = '<div style="padding:14px;text-align:center;color:#15803d;font-weight:800;background:#f0fdf4;border-radius:12px">✅ پچھلے دن کا کوئی بغیر بل آرڈر نہیں</div>'; return; }
+    b.innerHTML = '<h3 style="margin:0 0 6px;font-size:18px">📦 پچھلے دن کے بغیر بل آرڈر (' + L.length + ')</h3>'
+      + '<div style="font-size:13px;color:#475569;margin-bottom:8px;line-height:1.8">یہ آرڈر پچھلے دن بنے مگر ان کا بل نہیں بنا۔ <b>یہ آج کے سٹاک کو نہیں روکتے</b> — آج کا سٹاک آج کی بکنگ کے لیے پورا ہے۔ مال دیا تھا تو «بل بنائیں»، ورنہ «ختم کریں»۔</div>'
+      + L.map(function(o){
+        var it = (o.items || []).filter(function(i){ return i && i.variant_id != null && (Number(i.qty) || 0) > 0; }).map(function(i){ return '<span style="display:inline-block;background:#f1f5f9;border-radius:8px;padding:0 8px;margin:2px">' + E(nm(i)) + ' <b style="direction:ltr;display:inline-block">' + E(i.qty) + '</b></span>'; }).join('');
+        return '<div style="border:1.5px solid #e2e8f0;border-radius:12px;padding:8px 10px;margin-bottom:8px;background:#fff">'
+          + '<div style="font-weight:800;font-size:15px">👤 ' + E(o.customerName || '—') + '</div>'
+          + '<div style="font-size:12px;color:#64748b">🧑‍💼 ' + E(o.employeeName || '') + ' • <span style="direction:ltr;display:inline-block">' + E(when(o)) + '</span> • آرڈر #' + E(o.id) + (o.isDraft === true ? ' • 📝 ڈرافٹ' : '') + '</div>'
+          + '<div style="margin:4px 0">' + it + '</div>'
+          + '<div style="display:flex;gap:8px"><button type="button" data-a="bill" data-o="' + E(o.id) + '" style="flex:1;padding:8px;border:none;border-radius:10px;background:#dcfce7;color:#166534;font:800 14px UrduAll,Arial,sans-serif;cursor:pointer">🧾 بل بنائیں</button>'
+          + '<button type="button" data-a="end" data-o="' + E(o.id) + '" style="flex:1;padding:8px;border:none;border-radius:10px;background:#fee2e2;color:#b91c1c;font:800 14px UrduAll,Arial,sans-serif;cursor:pointer">🗑️ ختم کریں</button></div></div>';
+      }).join('')
+      + (L.length > 1 ? '<button type="button" data-a="all" style="width:100%;padding:9px;border:2px dashed #f97316;border-radius:12px;background:#fff7ed;color:#9a3412;font:800 14px UrduAll,Arial,sans-serif;cursor:pointer">🧹 سب ختم کریں (آرڈر ریکارڈ میں رہیں گے)</button>' : '');
+  }
+  function find(id){ return (advanceOrdersData || []).find(function(x){ return String(x.id) === String(id); }); }
+  function closeM(){ var m = D.getElementById('fmOld626m'); if(m) m.remove(); }
+  function openM(){
+    closeM();
+    var m = D.createElement('div'); m.id = 'fmOld626m'; m.dir = 'rtl';
+    m.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center;';
+    m.innerHTML = '<div style="background:#fff;width:100%;max-width:520px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:12px 12px 16px;font:600 14px/1.7 UrduAll,Arial,sans-serif;color:#0f172a;box-sizing:border-box"><div id="fmOld626b"></div>'
+      + '<button type="button" data-a="close" style="width:100%;margin-top:10px;padding:10px;border:none;border-radius:12px;background:#e2e8f0;color:#0f172a;font:800 15px UrduAll,Arial,sans-serif;cursor:pointer">بند کریں</button></div>';
+    m.addEventListener('click', function(e){
+      if(e.target === m) return closeM();
+      var b = e.target.closest('[data-a]'); if(!b) return;
+      var a = b.getAttribute('data-a'), o = find(b.getAttribute('data-o'));
+      if(a === 'close') return closeM();
+      if(a === 'bill' && o){ closeM(); try{ fulfillAdvanceOrder(o.id); }catch(er){} return; }
+      if(a === 'end' && o){ if(!confirm('«' + (o.customerName || '') + '» کا یہ پرانا آرڈر ختم کریں؟\n\nآرڈر ریکارڈ میں رہے گا، صرف اس ڈبے سے ہٹ جائے گا۔')) return; o.stockReleased = true; o.bookingClearedAt = new Date().toISOString(); save(); body(); bar(); return; }
+      if(a === 'all'){ var L = list(); if(!confirm(L.length + ' پرانے بغیر بل آرڈر ختم کریں؟\n\nآرڈر ریکارڈ میں رہیں گے۔')) return; var at = new Date().toISOString(); L.forEach(function(x){ x.stockReleased = true; x.bookingClearedAt = at; }); save(); body(); bar(); }
+    });
+    D.body.appendChild(m); body();
+  }
+  function bar(){
+    try{
+      var host = D.getElementById('screen-home'), L = adm() ? list() : [], el = D.getElementById('fmOld626c');
+      if(!host || !L.length){ if(el) el.remove(); return; }
+      if(!el){
+        el = D.createElement('div'); el.id = 'fmOld626c'; el.dir = 'rtl';
+        el.style.cssText = 'display:flex;align-items:center;gap:8px;margin:2px 0 8px;padding:7px 10px;border-radius:14px;background:#eff6ff;border:2px solid #3b82f6;color:#1e3a8a;font:800 14px/1.6 UrduAll,Arial,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(59,130,246,.18);';
+        el.addEventListener('click', openM);
+      }
+      if(el.parentNode !== host) host.insertBefore(el, host.firstChild);
+      var h = '<span style="font-size:18px">📦</span><span style="flex:1;min-width:0">' + L.length + ' پچھلے دن کے بغیر بل آرڈر — <u>دیکھیں</u> (آج کا سٹاک نہیں روکتے)</span>';
+      if(el.innerHTML !== h) el.innerHTML = h;
+      if(D.getElementById('fmOld626m')) body();
+    }catch(e){}
+  }
+  W.fmOld626Open = openM;
+  var lastDay = 0;
+  setInterval(function(){ try{ var d = fmOldOrd626DayStart(); if(d !== lastDay){ lastDay = d; recomputeReservedFromOrders(); } }catch(e){} bar(); }, 3000);
+  setTimeout(bar, 1500);
+})();
 </script>
 </body>
 </html>
