@@ -10608,8 +10608,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#624'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '📄 ریکارڈر اب ہر بل، بکنگ، منشی کا بھیجا صفحہ، وصولی، ادائیگی، ریکوری، نقد خریداری اور چالان کی پوری شکل بھی محفوظ کرتا ہے — ہیلپ ڈیسک میں «پورا دیکھیں / ملائیں / بقایا کا سفر»۔ ایپ کا کوئی حساب نہیں بدلا۔'; // FM#624 (مالک کا حکم): ریکارڈر pk / XF — لائن کا خانہ f
+const APP_BUILD_VERSION = 'FM#625'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = 'ریکارڈر کا 📼 بٹن اور «📜 کہانی» ایپ سے ہٹا دیے — ریکارڈنگ پیچھے ویسے ہی چلتی ہے، دیکھنا صرف ہیلپ ڈیسک میں۔ ایپ کا کوئی حساب نہیں بدلا۔'; // FM#624 (مالک کا حکم): ریکارڈر pk / XF — لائن کا خانہ f
 const UPDATE_NOTE_623 = '🧾 بکنگ اب کبھی سٹاک سے آگے نہیں: منظوری والا بل بھی دوسروں کی بکنگ دیکھتا ہے، بل بنتے ہی منشی کے کچے آرڈر کی بکنگ بھی کٹتی ہے، اور منشی کی اسکرین کلاؤڈ سے تازہ سٹاک دیکھ کر حد لگاتی ہے۔'; // FM#623 (مالک کا حکم): بکنگ کے تین سوراخ بند
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
@@ -60166,6 +60166,8 @@ function chEditAll(variantId, chalanNo){
   /* ---------- 📜 کہانی (ایڈمن) ---------- */
   var F = { o: '', q: '', k: '', day: 0 }, cloudCache = {};
   function isAdmin(){ try{ return AppState.currentRole === 'admin'; }catch(e){ return false; } }
+  /* FM#625 (مالک کا حکم، 17 دسمبر 2026): ریکارڈر ایپ میں نظر نہیں آتا — نہ 📼 بٹن، نہ 📜 کہانی؛ ریکارڈنگ ویسے ہی، دیکھنا صرف ہیلپ ڈیسک 📼 میں */
+  function uiOk(){ return false; }
   async function cloudDay(dk){
     if(!canCloud()) return null;
     try{
@@ -60215,7 +60217,7 @@ function chEditAll(variantId, chalanNo){
         + '<b>' + (KN[e.k] || E(e.k)) + '</b>' + (e.n ? ' <span class="o" data-r="obj" data-o="' + E(e.o) + '" data-n="' + E(e.n) + '">📜 ' + E(e.n) + '</span>' : '') + '<br>' + E(e.x) + '</div>';
     }).join('');
   }
-  function open(o, n){ if(!isAdmin()) return; F.o = o || ''; F.on = n || ''; var s = el(); s.classList.add('on'); var q = s.querySelector('[data-r="q"]'); if(q && !o) q.value = F.q; draw(true); }
+  function open(o, n){ if(!uiOk()) return; F.o = o || ''; F.on = n || ''; var s = el(); s.classList.add('on'); var q = s.querySelector('[data-r="q"]'); if(q && !o) q.value = F.q; draw(true); }
   W.fmRecStory = open;
   /* اوپر کی پٹی میں 📼 بٹن (صرف ایڈمن) + مشکوک لائنوں کی گنتی */
   function fresh(){
@@ -60226,7 +60228,7 @@ function chEditAll(variantId, chalanNo){
     try{
       var lo = ['quickLogoutBtn', 'globalLogoutBtn'].map(function(i){ return D.getElementById(i); }).filter(function(x){ return x && x.getClientRects().length; })[0] || D.getElementById('quickLogoutBtn');
       var b = D.getElementById('fmRec621b');
-      if(!isAdmin() || !lo || !lo.parentNode){ if(b) b.style.display = 'none'; return; }
+      if(!uiOk() || !lo || !lo.parentNode){ if(b) b.style.display = 'none'; return; }
       if(!b){ b = D.createElement('button'); b.type = 'button'; b.id = 'fmRec621b'; b.title = 'ریکارڈر'; b.setAttribute('aria-label', 'Recorder'); b.onclick = function(){ open(); }; fresh(); }
       var bk = D.getElementById('fmBk588'), at = bk && bk.parentNode === lo.parentNode ? bk : lo;
       if(b.nextSibling !== at) lo.parentNode.insertBefore(b, at);
@@ -60236,7 +60238,7 @@ function chEditAll(variantId, chalanNo){
   setInterval(btn, 2000); setTimeout(btn, 800);
   /* بکنگ کی تفصیل اور «بل رک گیا» والے ڈبے میں «📜 کہانی» */
   function kBtn(host, vid){
-    try{ if(!host || !isAdmin() || host.querySelector('.fmRec621k')) return; var fp = typeof findProductAndVariant === 'function' ? findProductAndVariant(Number(vid)) : null;
+    try{ if(!host || !uiOk() || host.querySelector('.fmRec621k')) return; var fp = typeof findProductAndVariant === 'function' ? findProductAndVariant(Number(vid)) : null;
       var n = fp && fp.p ? vName(fp.p, fp.v || {}) : String(vid);
       var b = D.createElement('button'); b.type = 'button'; b.className = 'fmRec621k'; b.textContent = '📜 کہانی — «' + n + '» کی ہر حرکت';
       b.onclick = function(ev){ ev.stopPropagation(); open('v' + vid, n); }; host.appendChild(b); }catch(e){}
