@@ -10608,8 +10608,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#626'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '📦 پچھلے دن کا بغیر بل آرڈر اب آج کے سٹاک کو نہیں روکتا — ہوم پر الگ ڈبے «پچھلے دن کے بغیر بل آرڈر» میں (بل بنائیں / ختم کریں)؛ سٹاک زیرو پر بھیجے گئے آرڈروں کی بکنگ بھی ختم۔ پرانے بلوں کا حساب نہیں بدلا۔'; // FM#624 (مالک کا حکم): ریکارڈر pk / XF — لائن کا خانہ f
+const APP_BUILD_VERSION = 'FM#627'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '⛔ پکا تالا: کسی چیز کا بچا ہوا سٹاک جب تک صفر نہ ہو (بکنگ سے یا چوکیدارے کو دے کر) منشی اگلی چیز پر نہیں جا سکتا — PIN والا راستہ ختم۔'; const UPDATE_NOTE_626 = '📦 پچھلے دن کا بغیر بل آرڈر اب آج کے سٹاک کو نہیں روکتا — ہوم پر الگ ڈبے «پچھلے دن کے بغیر بل آرڈر» میں (بل بنائیں / ختم کریں)؛ سٹاک زیرو پر بھیجے گئے آرڈروں کی بکنگ بھی ختم۔ پرانے بلوں کا حساب نہیں بدلا۔'; // FM#624 (مالک کا حکم): ریکارڈر pk / XF — لائن کا خانہ f
 const UPDATE_NOTE_623 = '🧾 بکنگ اب کبھی سٹاک سے آگے نہیں: منظوری والا بل بھی دوسروں کی بکنگ دیکھتا ہے، بل بنتے ہی منشی کے کچے آرڈر کی بکنگ بھی کٹتی ہے، اور منشی کی اسکرین کلاؤڈ سے تازہ سٹاک دیکھ کر حد لگاتی ہے۔'; // FM#623 (مالک کا حکم): بکنگ کے تین سوراخ بند
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
@@ -36559,33 +36559,18 @@ async function pdCheckOwnPin(pin){
   const me = (AppState.currentUser && AppState.currentUser.name) || '';
   return (usersData || []).some(u => u && u.pin === h && u.is_active !== false && ((u.name === me && u.role === AppState.currentRole) || u.role === 'admin'));
 }
+/* ⛔ FM#627 (مالک کا پکا حکم، 17 دسمبر 2026 — «PIN والا راستہ بند، پکا تالا»): کسی چیز (یا اس کے چالان) کا بچا ہوا سٹاک جب تک صفر نہ ہو —
+   گاہکوں کی بکنگ سے یا بچا مال چوکیدارے کو دے کر — منشی اگلی چیز / اگلے چالان پر نہیں جا سکتا۔ دو وارننگ + دو بار PIN والا پرانا راستہ (FM1510TH390 / FM#591 / FM#592) ختم؛ دوبارہ نہ لگائیں۔ */
 async function pdLeaveGuard(){
   try{
     if(pdVariantId == null) return true;
-    const F = pdCurrentFree(); if(!F || !(F.free > 0)) return true;
+    const F = pdCurrentFree(); if(!F || !(F.free > 0.0001)) return true;
     const nm = (F.p ? F.p.name : '') + (F.v.label ? ' — ' + F.v.label : '');
-    const where = F.cc ? 'چالان ' + F.cc.chalanNo : 'اس سبزی';
-    const day = bizDateKey();
-    // اسی چالان کی اتنی ہی مقدار پہلے سے منظور ہو چکی ہو تو دوبارہ نہ پوچھیں
-    if(chLeftoverData.some(e => e && e.vid === pdVariantId && e.chalanNo === (F.cc ? F.cc.chalanNo : null) && Math.abs((Number(e.qty) || 0) - F.free) < 0.001 && e.day === day)) return true;
-    const rows = [{ label: '🥬 ' + nm, value: '' }, { label: '📦 ' + where + ' میں بچا ہوا', value: String(F.free), bg: '#fee2e2', fg: '#7f1d1d' }];
-    if(!(await uDialog({ title: '⚠️ سٹاک ابھی بچا ہوا ہے', message: `${where} میں ابھی <b>${F.free}</b> بچا ہوا ہے۔ کیا آپ واقعی اسے چھوڑ کر آگے جانا چاہتے ہیں؟`, rows, okText: 'ہاں، آگے', cancelText: '✖ نہیں، تقسیم کروں', tone: 'amber' }))) return false;
-    if(!(await uDialog({ title: '⛔ دوسری وارننگ', message: `دیکھیں، <b>${F.free}</b> ${_pdEsc(nm)} ابھی تک بچا ہوا ہے۔ کیا آپ یہ سٹاک <b>باقی سٹاک</b> کے طور پر بچانا چاہتے ہیں؟ ایڈمن کو فوراً اطلاع جائے گی۔`, okText: '✅ ہاں، بچا لیں', cancelText: '✖ نہیں', tone: 'red' }))) return false;
-    const pin = await uDialog({ title: '🔐 اپنا PIN لگائیں', message: 'بچا ہوا سٹاک چھوڑنے کے لیے اپنا PIN کوڈ درج کریں:', input: 'password', okText: '✅ تصدیق', cancelText: '✖ منسوخ', tone: 'amber' });
-    if(pin === null || pin === false) return false;
-    if(!(await pdCheckOwnPin(pin))){ await uAlert('❌ غلط PIN', 'PIN درست نہیں — آپ اسی چالان پر ہیں، کچھ نہیں بدلا۔', 'red'); return false; }
-    // 🔐 FM#592 (ہیلپ ڈیسک #609 / #610): منشی کا کوڈ دو دفعہ — دوسری بار تصدیق
-    const pin2 = await uDialog({ title: '🔐 دوسری بار PIN', message: 'تصدیق کے لیے اپنا PIN کوڈ دوبارہ درج کریں:', input: 'password', okText: '✅ تصدیق', cancelText: '✖ منسوخ', tone: 'amber' });
-    if(pin2 === null || pin2 === false) return false;
-    if(!(await pdCheckOwnPin(pin2))){ await uAlert('❌ غلط PIN', 'PIN درست نہیں — آپ اسی چالان پر ہیں، کچھ نہیں بدلا۔', 'red'); return false; }
-    const entry = { id: Date.now() + '-' + Math.random().toString(36).slice(2, 7), ts: Date.now(), day, vid: pdVariantId,
-      name: F.p ? F.p.name : '', label: F.v.label || '', serial: F.p ? (F.p.serial_no ?? null) : null,
-      chalanNo: F.cc ? F.cc.chalanNo : null, total: F.total, qty: F.free, by: (AppState.currentUser && AppState.currentUser.name) || '' };
-    chLeftoverData.push(entry); saveToStorage('chLeftovers', chLeftoverData);
-    pushChLeftoversToCloud();
-    try{ fmPkToast('📦 ' + F.free + ' ' + (F.p ? F.p.name : '') + ' باقی سٹاک میں — ایڈمن کو اطلاع بھیج دی', true); }catch(e){}
-    return true;
-  }catch(e){ return true; }
+    const where = F.cc ? 'چالان ' + F.cc.chalanNo : 'اس چیز';
+    const rows = [{ label: '🥬 ' + nm, value: '' }, { label: '📦 ' + where + ' کا بچا ہوا سٹاک', value: String(F.free), bg: '#fee2e2', fg: '#7f1d1d' }];
+    await uDialog({ title: '⛔ بچا ہوا سٹاک ابھی صفر نہیں', message: `${_pdEsc(nm)} کا <b>${F.free}</b> سٹاک ابھی بچا ہوا ہے۔<br>جب تک یہ <b>صفر</b> نہ ہو — گاہکوں میں بک کریں یا بچا مال <b>چوکیدارے</b> کو دیں — اگلی چیز پر نہیں جا سکتے۔`, rows, okText: '👍 ٹھیک ہے، تقسیم کرتا ہوں', cancelText: null, tone: 'red' });
+    return false;
+  }catch(e){ return false; }
 }
 async function fetchChLeftoversFromCloud(){
   try{
@@ -36730,7 +36715,7 @@ function pdOpenVariant(vid){
   renderPdCustList();
 }
 async function pdBackToProducts(){
-  if(!(await pdLeaveGuard())) return; // 📦 بچا ہوا سٹاک ہو تو دو وارننگ + PIN
+  if(!(await pdLeaveGuard())) return; // ⛔ FM#627: بچا ہوا سٹاک صفر ہونے تک اگلی چیز نہیں
   pdFlushPush();
   pdVariantId = null;
   pdShowStep('otStepProdList');
