@@ -4871,6 +4871,7 @@ function __appHostKind(h, p){
             <div class="categoryDropdownItem"><span class="cdiName" onclick="closeStockAdjReportsDropdown(); openMandiSaleRecordReport();">🧾 منڈی سیل ریکارڈ (برائے منشی)</span></div>
             <div class="categoryDropdownItem"><span class="cdiName" onclick="closeStockAdjReportsDropdown(); openSupplierSlipReport(null);">🧾 بیوپاریوں کی چٹ (سب)</span></div>
             <div class="categoryDropdownItem"><span class="cdiName" onclick="closeStockAdjReportsDropdown(); openPurchaseChalanReport();">🧾 خرید (نقد / بیوپاری) اور چالان رپورٹ</span></div>
+            <div class="categoryDropdownItem admin-only"><span class="cdiName" onclick="closeStockAdjReportsDropdown(); openFmSimpleReport();">📊 خرید، فروخت، منافع اور بچا سٹاک</span></div>
             <div class="categoryDropdownItem"><span class="cdiName" onclick="closeStockAdjReportsDropdown(); openMunshiStockLogReport();">🧑‍🌾 منشی کا شامل کردہ سٹاک</span></div>
             <div class="categoryDropdownItem"><span class="cdiName" onclick="closeStockAdjReportsDropdown(); openDailyStockProfitReport();">📊 روزانہ سٹاک/منافع رپورٹ (منڈی سیل ریکارڈ — ایڈمن)</span></div>
             <!-- ---------- 📋 FM510MO316 (صدام کی ہدایت): روزانہ ریکوری لسٹ بھی یہیں — ہوم/مینیو والا "رپورٹس" ڈبہ ختم ---------- -->
@@ -8033,6 +8034,11 @@ function __appHostKind(h, p){
         <div style="font-weight:800; font-size:15px; color:var(--primary-dark);">📅 روزانہ حساب — تاریخ وار لین دین</div>
         <div style="font-size:12.5px; color:var(--muted); margin-top:3px;">تاریخ چنیں: گاہک، بل، وصولیاں، چالان (سٹاک لوڈنگ)، بیوپاری، اخراجات اور اس دن کا منافع — الگ الگ بٹن</div>
       </button>
+      <!-- FM#637 (#742): سادہ رپورٹ — خرید، فروخت، منافع، بچا سٹاک -->
+      <button onclick="closeReportCenterModal(); openFmSimpleReport();" style="text-align:left; padding:16px; border-radius:14px; border:none; background:#fff; box-shadow:0 2px 8px rgba(15,23,42,.08); cursor:pointer;">
+        <div style="font-weight:800; font-size:15px; color:var(--primary-dark);">📊 خرید، فروخت، منافع اور بچا سٹاک</div>
+        <div style="font-size:12.5px; color:var(--muted); margin-top:3px;">ہر سبزی کی ایک لائن: قیمت خرید، قیمت فروخت، مال آمد، منافع اور بچا ہوا سٹاک — تاریخ چنیں</div>
+      </button>
       <!-- ---------- 📊 صدام کی ہدایت (FM16SEPWE9): روزانہ سٹاک/منافع رپورٹ ---------- -->
       <button onclick="closeReportCenterModal(); openDailyStockProfitReport();" style="text-align:left; padding:16px; border-radius:14px; border:none; background:#fff; box-shadow:0 2px 8px rgba(15,23,42,.08); cursor:pointer;">
         <div style="font-weight:800; font-size:15px; color:var(--primary-dark);">📊 روزانہ سٹاک/منافع رپورٹ</div>
@@ -8596,6 +8602,24 @@ function __appHostKind(h, p){
           <button class="saveBtn" style="background:#7c3aed;" onclick="openImageReviewModal(document.getElementById('laborReportCanvas'), '💪 مزدوری فروخت رپورٹ')">🔍 ریویو</button>
           <button class="saveBtn" style="background:#0f766e;" onclick="printLaborReport()">🖨️ پرنٹ (A4)</button>
           <button class="saveBtn" style="background:#25D366;" onclick="shareLaborReport()">💬 واٹس ایپ شیئر</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ---------- 📊 FM#637 (#742): خرید، فروخت، منافع اور بچا سٹاک — صرف دیکھنے/پرنٹ/شیئر کی رپورٹ ---------- -->
+    <div class="modalOverlay" id="fmSimpleRptModal" style="z-index:960;" onclick="if(event.target===this) closeFmSimpleReport()" dir="rtl">
+      <div class="modalBox" style="max-width:640px; width:94vw; text-align:center; max-height:90vh; overflow-y:auto;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+          <h3 style="margin:0; font-family:'JameelNooriNastaleeqKasheeda','JameelNooriNastaleeq','PDMSMultan','Noto Nastaliq Urdu',serif;">📊 خرید، فروخت، منافع اور بچا سٹاک</h3>
+          <span onclick="closeFmSimpleReport()" style="cursor:pointer; font-size:20px; color:var(--muted); padding:4px;">✖</span>
+        </div>
+        <div id="fmSimpleRptBar" style="margin:2px 0 6px;"></div>
+        <canvas id="fmSimpleRptCanvas" style="width:100%; border-radius:10px; margin:6px 0; box-shadow:0 4px 14px rgba(0,0,0,.18); background:#fff;"></canvas>
+        <div class="modalBtns" style="flex-wrap:wrap;">
+          <button class="cancelBtn" onclick="closeFmSimpleReport()">بند کریں</button>
+          <button class="saveBtn" style="background:#7c3aed;" onclick="openImageReviewModal(document.getElementById('fmSimpleRptCanvas'), '📊 خرید، فروخت، منافع اور بچا سٹاک')">🔍 ریویو</button>
+          <button class="saveBtn" style="background:#0f766e;" onclick="printFmSimpleReport()">🖨️ پرنٹ (A4)</button>
+          <button class="saveBtn" style="background:#25D366;" onclick="shareFmSimpleReport()">💬 واٹس ایپ شیئر</button>
         </div>
       </div>
     </div>
@@ -10610,8 +10634,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#636'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '📋 «تمام چالان» میں پرانا ریکارڈ اب غائب نہیں: تاریخ چنیں (پچھلا دن / ہفتہ / کیلنڈر) تو اس دن کے سب چالان — 15 دن سے پرانے (الماری والے) بھی، سال پرانے بھی — دیکھیں اور ✏️ ایڈٹ کریں۔'; const UPDATE_NOTE_635 = '🔔 سبزی غیر حاضر کرتے وقت سٹاک کا پیغام اب ایپ کے اپنے ڈبے میں آتا ہے (غلط کریش رپورٹ بند)۔'; const UPDATE_NOTE_634 = '⏳🔴 آرڈر کی فہرستوں میں اب صاف نشان: «⏳ تصدیق باقی» (نیٹ آتے ہی سٹاک سے جانچ) اور سٹاک میں مال نہ ہو تو لال «🔴 مال کم» + کس چیز کی کتنی کمی۔'; const UPDATE_NOTE_633 = '🔒 بکنگ صرف کلاؤڈ کے تازہ سٹاک پر — پرانے سٹاک پر بکنگ ختم؛ ⏳ نیٹ نہ ہو تو آرڈر «تصدیق باقی» محفوظ (مال نہیں روکتا)، نیٹ آتے ہی سٹاک دیکھ کر خود پکی بکنگ، مال نہ ہو تو صاف پیغام۔'; const UPDATE_NOTE_632 = '🔒 سٹاک کی نگرانی ہمیشہ آن — سیٹنگ اور سٹاک ایڈجسٹمنٹ سے اس کا بٹن ہٹا دیا (سٹاک سے زیادہ بل کبھی نہیں)۔';
+const APP_BUILD_VERSION = 'FM#637'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🧾 بل کے اوپر موبائل نمبر، کسٹمر کا نام اور تاریخ اب بڑے اور موٹے؛ نئی رپورٹ «📊 خرید، فروخت، منافع اور بچا سٹاک» (رپورٹس میں)۔'; const UPDATE_NOTE_636 = '📋 «تمام چالان» میں پرانا ریکارڈ اب غائب نہیں: تاریخ چنیں (پچھلا دن / ہفتہ / کیلنڈر) تو اس دن کے سب چالان — 15 دن سے پرانے (الماری والے) بھی، سال پرانے بھی — دیکھیں اور ✏️ ایڈٹ کریں۔'; const UPDATE_NOTE_635 = '🔔 سبزی غیر حاضر کرتے وقت سٹاک کا پیغام اب ایپ کے اپنے ڈبے میں آتا ہے (غلط کریش رپورٹ بند)۔'; const UPDATE_NOTE_634 = '⏳🔴 آرڈر کی فہرستوں میں اب صاف نشان: «⏳ تصدیق باقی» (نیٹ آتے ہی سٹاک سے جانچ) اور سٹاک میں مال نہ ہو تو لال «🔴 مال کم» + کس چیز کی کتنی کمی۔'; const UPDATE_NOTE_633 = '🔒 بکنگ صرف کلاؤڈ کے تازہ سٹاک پر — پرانے سٹاک پر بکنگ ختم؛ ⏳ نیٹ نہ ہو تو آرڈر «تصدیق باقی» محفوظ (مال نہیں روکتا)، نیٹ آتے ہی سٹاک دیکھ کر خود پکی بکنگ، مال نہ ہو تو صاف پیغام۔'; const UPDATE_NOTE_632 = '🔒 سٹاک کی نگرانی ہمیشہ آن — سیٹنگ اور سٹاک ایڈجسٹمنٹ سے اس کا بٹن ہٹا دیا (سٹاک سے زیادہ بل کبھی نہیں)۔';
 const UPDATE_NOTE_631 = '⛔ منشی کا چور راستہ بند: ہوم پر جا کر واپس آئیں یا ایپ دوبارہ کھولیں تب بھی، پچھلی چیز / چالان کا بچا سٹاک صفر کیے بغیر (بکنگ یا چوکیدارہ) نئی چیز نہیں کھلتی — وہی پچھلی چیز کھلتی ہے۔';
 const UPDATE_NOTE_630 = '🗑️ بلیک باکس اب صرف آج، کل، پرسوں — اس سے پرانا کلاؤڈ سے خود صاف (گڑبڑ والا دن 14 دن محفوظ)؛ دکان کا ڈیٹا کبھی نہیں۔'; const UPDATE_NOTE_629 = '📼 بلیک باکس مضبوط: فون کی جگہ کبھی نہیں کھاتا، اور کلاؤڈ پر لکھائی کبھی نہیں رکتی۔'; const UPDATE_NOTE_628 = '📼 «ریکارڈر» کا نام اب «بلیک باکس» — ہیلپ ڈیسک کی ہر رپورٹ میں یہی نام۔'; const UPDATE_NOTE_627 = '⛔ پکا تالا: کسی چیز کا بچا ہوا سٹاک جب تک صفر نہ ہو (بکنگ سے یا چوکیدارے کو دے کر) منشی اگلی چیز پر نہیں جا سکتا — PIN والا راستہ ختم۔'; const UPDATE_NOTE_626 = '📦 پچھلے دن کا بغیر بل آرڈر اب آج کے سٹاک کو نہیں روکتا — ہوم پر الگ ڈبے «پچھلے دن کے بغیر بل آرڈر» میں (بل بنائیں / ختم کریں)؛ سٹاک زیرو پر بھیجے گئے آرڈروں کی بکنگ بھی ختم۔ پرانے بلوں کا حساب نہیں بدلا۔'; // FM#624 (مالک کا حکم): بلیک باکس pk / XF — لائن کا خانہ f
 const UPDATE_NOTE_623 = '🧾 بکنگ اب کبھی سٹاک سے آگے نہیں: منظوری والا بل بھی دوسروں کی بکنگ دیکھتا ہے، بل بنتے ہی منشی کے کچے آرڈر کی بکنگ بھی کٹتی ہے، اور منشی کی اسکرین کلاؤڈ سے تازہ سٹاک دیکھ کر حد لگاتی ہے۔'; // FM#623 (مالک کا حکم): بکنگ کے تین سوراخ بند
@@ -48518,7 +48542,8 @@ async function _renderInvoiceToCanvasInner(invoice, paperWidthMM = 80, highlight
   // (پہلے یہ درمیان میں بار بار بدلتے تھے جو کچھ Android WebView ورژنز میں پینٹنگ خراب کر دیتا ہے)
   let estimatedHeight = 30 + 26 + 22 + 22 + tableH + 26 + Math.round(78 * fscale); // 📅 FM910FR353: بڑی تاریخ + بل نمبر کا ڈبہ
   if(AppState.settings.businessAddress) estimatedHeight += 16;
-  if(AppState.settings.businessPhone) estimatedHeight += 16;
+  if(AppState.settings.businessPhone) estimatedHeight += Math.round(28 * fscale); // 📞 FM#637 (#742): موبائل نمبر بڑا
+  estimatedHeight += Math.round(16 * fscale) + 6; // 📅 FM#637 (#742): تاریخ اور کسٹمر کا نام بڑے
   let summaryBlockH = 0, accountBlockH = 0;
   if(invoice.customer_id){
     const _lay = _billPayLayout(invoice, fscale, rowScale); // 🧾 FM610TU323
@@ -48583,7 +48608,13 @@ async function _renderInvoiceToCanvasInner(invoice, paperWidthMM = 80, highlight
   if(AppState.settings.businessAddress || AppState.settings.businessPhone){
     ctx.font = F('12px');
     if(AppState.settings.businessAddress){ ctx.fillText(AppState.settings.businessAddress, pxWidth/2, y); y += 16; }
-    if(AppState.settings.businessPhone){ ctx.fillText(AppState.settings.businessPhone, pxWidth/2, y); y += 16; }
+    if(AppState.settings.businessPhone){
+      // 📞 FM#637 (#742، صدام): دکان کا موبائل نمبر بڑا اور موٹا (کاغذ اور واٹس ایپ تصویر میں آسانی سے پڑھا جائے)
+      let _pPx = Math.round(22 * fscale);
+      ctx.font = `bold ${_pPx}px Arial, Helvetica, sans-serif`;
+      while(ctx.measureText(AppState.settings.businessPhone).width > pxWidth - 16 && _pPx > 12){ _pPx -= 1; ctx.font = `bold ${_pPx}px Arial, Helvetica, sans-serif`; }
+      ctx.fillText(AppState.settings.businessPhone, pxWidth/2, y); y += Math.round(28 * fscale);
+    }
   }
 
   // ---------- بل نمبر + تاریخ + دن — ایک ہی لائن میں: Bill#1/532 09/07/26 Thu ----------
@@ -48600,20 +48631,27 @@ async function _renderInvoiceToCanvasInner(invoice, paperWidthMM = 80, highlight
     const _dObj = _p.length === 3 ? new Date(+_p[0], +_p[1] - 1, +_p[2]) : billDateObj;
     const _dateTxt = _p.length === 3 ? `${_p[2]}-${_p[1]}-${_p[0]}` : `${dd}-${mm}-${billDateObj.getFullYear()}`;
     const _day = FM_URDU_DAYS[_dObj.getDay()] || '';
-    const _dPx = Math.round(24 * fscale), _uPx = Math.round(22 * fscale), _gap = Math.round(12 * fscale);
-    ctx.font = `bold ${_dPx}px Arial, Helvetica, sans-serif`;
-    const _dW = ctx.measureText(_dateTxt).width;
-    ctx.font = F('bold 22px');
-    const _uW = ctx.measureText(_day).width;
+    // 📅 FM#637 (#742، صدام): تاریخ اور دن بڑے اور موٹے — چوڑائی سے بڑھے تو خود چھوٹے ہو کر فٹ (کبھی باہر نہیں نکلے گا)
+    let _dPx = Math.round(32 * fscale), _uPx = Math.round(30 * fscale);
+    const _gap = Math.round(14 * fscale);
+    let _dW = 0, _uW = 0;
+    for(;;){
+      ctx.font = `bold ${_dPx}px Arial, Helvetica, sans-serif`;
+      _dW = ctx.measureText(_dateTxt).width;
+      ctx.font = `bold ${_uPx}px ${canvasFontFamily}`;
+      _uW = ctx.measureText(_day).width;
+      if(_dW + _gap + _uW <= pxWidth - 16 || _dPx <= 14) break;
+      _dPx -= 1; _uPx = Math.max(12, _uPx - 1);
+    }
     const _tot = _dW + _gap + _uW, _x0 = pxWidth/2 - _tot/2;
-    y += Math.round(18 * fscale);
+    y += Math.round(24 * fscale);
     ctx.textAlign = 'left'; ctx.fillStyle = '#000';
     ctx.font = `bold ${_dPx}px Arial, Helvetica, sans-serif`;
     ctx.fillText(_dateTxt, _x0, y);
-    ctx.font = F('bold 22px');
+    ctx.font = `bold ${_uPx}px ${canvasFontFamily}`;
     ctx.fillText(_day, _x0 + _dW + _gap, y);
     ctx.textAlign = 'center';
-    y += Math.round(14 * fscale);
+    y += Math.round(18 * fscale);
     const _bn = 'بل نمبر:  ' + fmBillSeqStr(invoice);
     ctx.font = F('bold 15px');
     const _bw2 = ctx.measureText(_bn).width + Math.round(26 * fscale), _bh = Math.round(28 * fscale);
@@ -48623,8 +48661,14 @@ async function _renderInvoiceToCanvasInner(invoice, paperWidthMM = 80, highlight
     y += _bh + Math.round(22 * fscale);
   }
 
-  ctx.font = F('16px');
-  ctx.fillText('کسٹمر: ' + invoice.customer_name, pxWidth/2, y); y += 28;
+  { // 👤 FM#637 (#742، صدام): کسٹمر کا نام بڑا اور موٹا — لمبا ہو تو چوڑائی میں فٹ ہونے تک خود چھوٹا
+    const _ct = 'کسٹمر: ' + invoice.customer_name;
+    let _cPx = Math.round(24 * fscale);
+    ctx.font = `bold ${_cPx}px ${canvasFontFamily}`;
+    while(ctx.measureText(_ct).width > pxWidth - 16 && _cPx > 12){ _cPx -= 1; ctx.font = `bold ${_cPx}px ${canvasFontFamily}`; }
+    y += Math.round(6 * fscale);
+    ctx.fillText(_ct, pxWidth/2, y); y += 34;
+  }
 
   if(AppState.settings.printShowSalesman && invoice.sold_by){
     ctx.font = F('13px');
@@ -60873,6 +60917,215 @@ html body .pbtPw686:active{transform:scale(.92)}
   function kick(){ T.pb = T.prod = T.adv = 0; setTimeout(tick, 800); }
   document.addEventListener('visibilitychange', function(){ if(!document.hidden) kick(); });
   window.addEventListener('online', kick);
+})();
+</script>
+<script type="text/fm-boot">
+/* 📊 FM#637 (#742 حصہ 2): «خرید، فروخت، منافع اور بچا سٹاک» — ایک سادہ رپورٹ، ہر سبزی کی ایک لائن۔
+   صرف پڑھنے کی رپورٹ: کوئی ڈیٹا نہ بدلتی ہے، نہ محفوظ کرتی ہے، نہ کلاؤڈ پر بھیجتی ہے۔
+   حساب وہی جو «📊 روزانہ سٹاک/منافع رپورٹ» کا ہے: منافع = تعداد × (بل کی قیمت − (چالان کا ریٹ + مزدوری)) — getChalanAllocUnitCost سے۔
+   مال آمد وہی جو «🧾 خرید اور چالان رپورٹ» کا ہے: چالان کی اصل مقدار (پرانا سٹاک / دستی ترمیم / واپسی کے بغیر)۔ */
+(function(){
+  var W = window, D = document;
+  var NON_PURCHASE = ['پرانا سٹاک', 'دستی ترمیم', 'واپسی'];
+  function num(x){ x = Number(x); return isFinite(x) ? x : 0; }
+  function r2(x){ return Math.round(x * 100) / 100; }
+  function fmt(x){ return Math.round(num(x)).toLocaleString('en-US'); }
+  function fmtQ(x){ return r2(num(x)).toLocaleString('en-US'); }
+  function rng(){ return W.FM_SR_RNG || (W.FM_SR_RNG = { from: bizDateKey(), to: bizDateKey() }); }
+
+  function calc(from, to){
+    var vmap = {}, rows = [];
+    (productsData || []).forEach(function(p){ if(!p) return; (p.variants || []).forEach(function(v){ if(v && !vmap[v.variant_id]) vmap[v.variant_id] = { p: p, v: v, cost: 0, sale: 0, sold: 0, arrived: 0 }; }); });
+    // ---------- بِکری: اسی دورانیے کے بل، منسوخ (voided) بل نہیں ----------
+    (invoicesData || []).forEach(function(inv){
+      if(!inv || inv.status === 'voided' || !inv.created_at) return;
+      var d = toLocalDateStr(new Date(inv.created_at)); if(d < from || d > to) return; /* وہی دن جو «روزانہ سٹاک/منافع» اور «خرید اور چالان» رپورٹ گنتی ہیں */
+      (inv.items || []).forEach(function(it){
+        if(!it || !it.variant_id) return;
+        var m = vmap[it.variant_id]; if(!m) return;
+        var v = m.v, q = num(it.qty), price = num(it.unitPrice);
+        var unit = it.chalanAlloc ? (getChalanAllocUnitCost(v, it.chalanAlloc, v.purchase || 0) + (v.labor || 0)) : ((v.purchase || 0) + (v.labor || 0));
+        m.sold += q; m.sale += q * price; m.cost += q * unit;
+      });
+    });
+    // ---------- مال آمد: چالانوں کی اصل مقدار (سامنے والے + الماری والے) ----------
+    Object.keys(vmap).forEach(function(k){
+      var m = vmap[k];
+      _chAll(m.v).forEach(function(c){
+        if(!c || !c.ts || NON_PURCHASE.indexOf(c.source) >= 0) return;
+        var day = _chTodayKey(c.ts); if(day < from || day > to) return;
+        m.arrived += num(c.origQty != null ? c.origQty : c.qty);
+      });
+    });
+    var tot = { cost: 0, sale: 0, arrived: 0, profit: 0, stock: 0 };
+    Object.keys(vmap).forEach(function(k){
+      var m = vmap[k], stock = num(m.v.stock);
+      if(!(m.sold > 0 || m.arrived > 0 || stock > 0)) return;
+      var profit = m.sale - m.cost;
+      rows.push({ serial: m.p.serial_no, name: m.p.name || '', label: m.v.label || '', cost: m.cost, sale: m.sale, arrived: m.arrived, profit: profit, stock: stock });
+      tot.cost += m.cost; tot.sale += m.sale; tot.arrived += m.arrived; tot.profit += profit; tot.stock += stock;
+    });
+    rows.sort(function(a, b){ return (a.serial == null ? 1e9 : Number(a.serial)) - (b.serial == null ? 1e9 : Number(b.serial)); });
+    return { rows: rows, tot: tot };
+  }
+  W.fmSrCalc = calc;
+
+  W.fmSrGo = function(f, t){ W.FM_SR_RNG = { from: f, to: t || f }; fmSrRender(D.getElementById('fmSimpleRptCanvas')); };
+  W.openFmSimpleReport = async function(){
+    if(AppState.currentRole !== 'admin'){ alert('یہ رپورٹ صرف ایڈمن دیکھ سکتا ہے (اس میں ریٹ ہیں)'); return; }
+    W.FM_SR_RNG = { from: bizDateKey(), to: bizDateKey() };
+    var m = D.getElementById('fmSimpleRptModal'); if(m) m.classList.add('show');
+    await new Promise(function(r){ setTimeout(r, 30); });
+    await fmSrRender(D.getElementById('fmSimpleRptCanvas'));
+  };
+  W.closeFmSimpleReport = function(){ var m = D.getElementById('fmSimpleRptModal'); if(m) m.classList.remove('show'); };
+
+  async function fmSrRender(canvas){
+    canvas = canvas || D.getElementById('fmSimpleRptCanvas'); if(!canvas) return;
+    var ctx = canvas.getContext('2d');
+    var fontFam = "'JameelNooriNastaleeqKasheeda','JameelNooriNastaleeq','PDMSMultan','Noto Nastaliq Urdu',serif";
+    try{ await D.fonts.load('bold 20px ' + fontFam); await D.fonts.load('16px ' + fontFam); await D.fonts.ready; }catch(e){}
+    var R = rng();
+    try{ var b = D.getElementById('fmSimpleRptBar'); if(b && typeof W.fmDBar === 'function') b.innerHTML = W.fmDBar('fmSrGo', R, { week: true }); }catch(e){}
+    var data = calc(R.from, R.to), rows = data.rows, tot = data.tot;
+
+    var pxWidth = 800, margin = 20, tableLeft = margin, tableRight = pxWidth - margin, totalTblW = tableRight - tableLeft;
+    var colDefs = [
+      { key: 'no',      label: 'نمبر',          w: 0.07 },
+      { key: 'name',    label: 'سبزی / پھل',    w: 0.25 },
+      { key: 'cost',    label: 'قیمت خرید',     w: 0.15 },
+      { key: 'sale',    label: 'قیمت فروخت',    w: 0.16 },
+      { key: 'arrived', label: 'مال آمد',       w: 0.11 },
+      { key: 'profit',  label: 'منافع',         w: 0.14 },
+      { key: 'stock',   label: 'بچا ہوا سٹاک',  w: 0.12 }
+    ];
+    var cx = tableRight;
+    colDefs.forEach(function(c){ c.width = Math.round(totalTblW * c.w); c.x = cx - c.width; cx -= c.width; });
+    var last = colDefs[colDefs.length - 1]; last.width += (last.x - tableLeft); last.x = tableLeft;
+
+    var headerRowH = 48, rowH = 40, nRows = Math.max(rows.length, 1);
+    var tblH = headerRowH + nRows * rowH + rowH; // آخر میں ٹوٹل کی قطار
+    canvas.width = pxWidth; canvas.height = 190 + tblH + 150;
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, pxWidth, canvas.height);
+    var F = function(px, bold){ return (bold ? 'bold ' : '') + px + 'px ' + fontFam; };
+    var y = 38;
+    ctx.textAlign = 'center'; ctx.fillStyle = '#0f172a'; ctx.font = F(26, true);
+    ctx.fillText(AppState.settings.businessName || 'صدام فروٹ منڈی', pxWidth / 2, y); y += 36;
+    ctx.font = F(17, true); ctx.fillStyle = '#b45309';
+    var dd = R.from !== R.to ? bizFmt(R.from) + ' تا ' + bizFmt(R.to) : bizFmt(R.from);
+    ctx.fillText('📊 خرید، فروخت، منافع اور بچا سٹاک — ' + dd, pxWidth / 2, y); y += 30;
+    drawSolidLine(ctx, y, pxWidth); y += 14;
+
+    var tableTop = y;
+    ctx.fillStyle = '#fffbeb'; ctx.fillRect(tableLeft, tableTop, totalTblW, headerRowH);
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1;
+    ctx.strokeRect(tableLeft + 0.5, tableTop + 0.5, totalTblW, tblH);
+    colDefs.forEach(function(c){ ctx.beginPath(); ctx.moveTo(c.x + 0.5, tableTop); ctx.lineTo(c.x + 0.5, tableTop + tblH); ctx.stroke(); });
+    ctx.font = F(17, true); ctx.fillStyle = '#78350f'; ctx.textAlign = 'center';
+    colDefs.forEach(function(c){
+      var px = 17; ctx.font = F(px, true);
+      while(ctx.measureText(c.label).width > c.width - 8 && px > 10){ px--; ctx.font = F(px, true); }
+      ctx.fillText(c.label, c.x + c.width / 2, tableTop + headerRowH / 2 + 7);
+    });
+    var hy = tableTop + headerRowH;
+    ctx.beginPath(); ctx.moveTo(tableLeft, hy + 0.5); ctx.lineTo(tableRight, hy + 0.5); ctx.stroke();
+
+    var drawCell = function(c, txt, baseline, color, bold){
+      ctx.save(); ctx.beginPath(); ctx.rect(c.x + 1, baseline - rowH, c.width - 1, rowH); ctx.clip();
+      ctx.fillStyle = color || '#0f172a';
+      var px = 18; ctx.font = F(px, bold);
+      while(ctx.measureText(txt).width > c.width - 8 && px > 9){ px--; ctx.font = F(px, bold); }
+      if(c.key === 'name'){ ctx.textAlign = 'right'; ctx.fillText(txt, c.x + c.width - 6, baseline - 12); }
+      else { ctx.textAlign = 'center'; ctx.fillText(txt, c.x + c.width / 2, baseline - 12); }
+      ctx.restore();
+    };
+    if(!rows.length){
+      ctx.font = F(16, false); ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'center';
+      ctx.fillText('اس تاریخ میں کوئی خرید، فروخت یا سٹاک نہیں ملا', pxWidth / 2, hy + rowH / 2 + 6);
+      hy += rowH;
+    } else {
+      rows.forEach(function(r, idx){
+        var base = hy + rowH;
+        if(idx % 2) { ctx.fillStyle = '#f8fafc'; ctx.fillRect(tableLeft + 1, hy + 1, totalTblW - 1, rowH - 1); }
+        colDefs.forEach(function(c){
+          var txt, col = '#0f172a', bold = false;
+          if(c.key === 'no') txt = r.serial != null ? String(r.serial) : '';
+          else if(c.key === 'name') { txt = r.name + (r.label ? ' — ' + r.label : ''); bold = true; }
+          else if(c.key === 'cost') txt = fmt(r.cost);
+          else if(c.key === 'sale') txt = fmt(r.sale);
+          else if(c.key === 'arrived') txt = r.arrived > 0 ? fmtQ(r.arrived) : '—';
+          else if(c.key === 'profit') { txt = fmt(r.profit); col = r.profit < 0 ? '#b91c1c' : '#15803d'; bold = true; }
+          else txt = fmtQ(r.stock);
+          drawCell(c, txt, base, col, bold);
+        });
+        hy += rowH;
+        ctx.strokeStyle = '#e2e8f0'; ctx.beginPath(); ctx.moveTo(tableLeft, hy + 0.5); ctx.lineTo(tableRight, hy + 0.5); ctx.stroke();
+      });
+    }
+    // ---------- ٹوٹل کی قطار ----------
+    var ty = hy;
+    ctx.fillStyle = '#fef3c7'; ctx.fillRect(tableLeft + 1, ty + 1, totalTblW - 1, rowH - 1);
+    ctx.strokeStyle = '#94a3b8'; ctx.beginPath(); ctx.moveTo(tableLeft, ty + 0.5); ctx.lineTo(tableRight, ty + 0.5); ctx.stroke();
+    var tb = ty + rowH;
+    colDefs.forEach(function(c){
+      var txt = '', col = '#78350f';
+      if(c.key === 'name') txt = 'ٹوٹل';
+      else if(c.key === 'cost') txt = fmt(tot.cost);
+      else if(c.key === 'sale') txt = fmt(tot.sale);
+      else if(c.key === 'arrived') txt = fmtQ(tot.arrived);
+      else if(c.key === 'profit') { txt = fmt(tot.profit); col = tot.profit < 0 ? '#b91c1c' : '#15803d'; }
+      else if(c.key === 'stock') txt = fmtQ(tot.stock);
+      if(txt) drawCell(c, txt, tb, col, true);
+    });
+    y = tb + 34;
+
+    // ---------- نیچے دکان کا اپنا نام اور نمبر ----------
+    ctx.textAlign = 'center'; ctx.fillStyle = '#0f172a'; ctx.font = F(20, true);
+    ctx.fillText(AppState.settings.businessName || 'صدام فروٹ منڈی', pxWidth / 2, y); y += 30;
+    if(AppState.settings.businessPhone){ ctx.font = 'bold 22px Arial, Helvetica, sans-serif'; ctx.fillText(AppState.settings.businessPhone, pxWidth / 2, y); y += 28; }
+    ctx.font = F(12, false); ctx.fillStyle = '#64748b';
+    ctx.fillText('رپورٹ تیار کردہ ' + new Date().toLocaleString('en-GB'), pxWidth / 2, y); y += 18;
+
+    var finalH = Math.round(y + 8);
+    if(finalH !== canvas.height){
+      var img = ctx.getImageData(0, 0, pxWidth, Math.min(finalH, canvas.height));
+      canvas.height = finalH; ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, pxWidth, finalH); ctx.putImageData(img, 0, 0);
+    }
+  }
+  W.fmSrRender = fmSrRender;
+
+  function buildPdf(){
+    var canvas = D.getElementById('fmSimpleRptCanvas'); var src = brandCv(canvas);
+    var jsPDF = W.jspdf.jsPDF; var pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    var pageW = 210, pageH = 297, mm = 10, availW = pageW - mm * 2, availH = pageH - mm * 2;
+    var sliceH = Math.floor(src.width * (availH / availW)), pages = Math.max(1, Math.ceil(src.height / sliceH));
+    for(var i = 0; i < pages; i++){
+      var h = Math.min(sliceH, src.height - i * sliceH); if(h <= 0) break;
+      var t = D.createElement('canvas'); t.width = src.width; t.height = h;
+      var x = t.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, t.width, h); x.drawImage(src, 0, i * sliceH, src.width, h, 0, 0, src.width, h);
+      if(i > 0) pdf.addPage();
+      pdf.addImage(t.toDataURL('image/png'), 'PNG', mm, mm, availW, availW * h / src.width);
+    }
+    return pdf;
+  }
+  W.printFmSimpleReport = async function(){
+    await fmSrRender(D.getElementById('fmSimpleRptCanvas'));
+    if(!W.jspdf){
+      var canvas = D.getElementById('fmSimpleRptCanvas');
+      applyPrintPageSize(210);
+      var area = D.getElementById('printReceiptArea');
+      enterPrintMode();
+      area.innerHTML = '<img src="' + brandCv(canvas).toDataURL('image/png') + '" style="width:100%;" onload="this.dispatchEvent(new Event(\'printready\'))">';
+      area.querySelector('img').addEventListener('printready', function(){ triggerPrint(); }, { once: true });
+      return;
+    }
+    W.open(buildPdf().output('bloburl'), '_blank');
+  };
+  W.shareFmSimpleReport = function(){
+    var canvas = D.getElementById('fmSimpleRptCanvas'); if(!canvas) return;
+    closeFmSimpleReport();
+    showImageSharePreview(canvas, 'Khareed_Farokht_Munafa_Stock.png', '📊 خرید، فروخت، منافع اور بچا سٹاک', 'خرید، فروخت، منافع اور بچا سٹاک');
+  };
 })();
 </script>
 <script>
