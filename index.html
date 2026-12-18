@@ -10610,8 +10610,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#632'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🔒 سٹاک کی نگرانی ہمیشہ آن — سیٹنگ اور سٹاک ایڈجسٹمنٹ سے اس کا بٹن ہٹا دیا (سٹاک سے زیادہ بل کبھی نہیں)۔';
+const APP_BUILD_VERSION = 'FM#633'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🔒 بکنگ صرف کلاؤڈ کے تازہ سٹاک پر — پرانے سٹاک پر بکنگ ختم؛ ⏳ نیٹ نہ ہو تو آرڈر «تصدیق باقی» محفوظ (مال نہیں روکتا)، نیٹ آتے ہی سٹاک دیکھ کر خود پکی بکنگ، مال نہ ہو تو صاف پیغام۔'; const UPDATE_NOTE_632 = '🔒 سٹاک کی نگرانی ہمیشہ آن — سیٹنگ اور سٹاک ایڈجسٹمنٹ سے اس کا بٹن ہٹا دیا (سٹاک سے زیادہ بل کبھی نہیں)۔';
 const UPDATE_NOTE_631 = '⛔ منشی کا چور راستہ بند: ہوم پر جا کر واپس آئیں یا ایپ دوبارہ کھولیں تب بھی، پچھلی چیز / چالان کا بچا سٹاک صفر کیے بغیر (بکنگ یا چوکیدارہ) نئی چیز نہیں کھلتی — وہی پچھلی چیز کھلتی ہے۔';
 const UPDATE_NOTE_630 = '🗑️ بلیک باکس اب صرف آج، کل، پرسوں — اس سے پرانا کلاؤڈ سے خود صاف (گڑبڑ والا دن 14 دن محفوظ)؛ دکان کا ڈیٹا کبھی نہیں۔'; const UPDATE_NOTE_629 = '📼 بلیک باکس مضبوط: فون کی جگہ کبھی نہیں کھاتا، اور کلاؤڈ پر لکھائی کبھی نہیں رکتی۔'; const UPDATE_NOTE_628 = '📼 «ریکارڈر» کا نام اب «بلیک باکس» — ہیلپ ڈیسک کی ہر رپورٹ میں یہی نام۔'; const UPDATE_NOTE_627 = '⛔ پکا تالا: کسی چیز کا بچا ہوا سٹاک جب تک صفر نہ ہو (بکنگ سے یا چوکیدارے کو دے کر) منشی اگلی چیز پر نہیں جا سکتا — PIN والا راستہ ختم۔'; const UPDATE_NOTE_626 = '📦 پچھلے دن کا بغیر بل آرڈر اب آج کے سٹاک کو نہیں روکتا — ہوم پر الگ ڈبے «پچھلے دن کے بغیر بل آرڈر» میں (بل بنائیں / ختم کریں)؛ سٹاک زیرو پر بھیجے گئے آرڈروں کی بکنگ بھی ختم۔ پرانے بلوں کا حساب نہیں بدلا۔'; // FM#624 (مالک کا حکم): بلیک باکس pk / XF — لائن کا خانہ f
 const UPDATE_NOTE_623 = '🧾 بکنگ اب کبھی سٹاک سے آگے نہیں: منظوری والا بل بھی دوسروں کی بکنگ دیکھتا ہے، بل بنتے ہی منشی کے کچے آرڈر کی بکنگ بھی کٹتی ہے، اور منشی کی اسکرین کلاؤڈ سے تازہ سٹاک دیکھ کر حد لگاتی ہے۔'; // FM#623 (مالک کا حکم): بکنگ کے تین سوراخ بند
@@ -21008,6 +21008,7 @@ function fmOldOrd626(o){
 }
 function _ordHoldsStock(o){
   if(!o || o.status === 'fulfilled') return false;
+  if(o.stockPending) return false; // ⏳ تصدیق باقی: کلاؤڈ کے سٹاک سے جانچ تک مال نہیں روکتا
   if(o.bookingClearedAt) return false;
   if(fmOldOrd626(o)) return false; // 📦 FM#626: پچھلے دن کا بغیر بل آرڈر آج کا مال نہیں روکتا // 🧹 FM#594: «ساری بکنگ ختم» دبانے کے بعد وہ آرڈر مال بک نہیں رکھتا (پہلے یہ بٹن کام ہی نہیں کرتا تھا)
   try{ if(typeof Billing !== 'undefined' && Billing && Billing.sourceAdvanceOrderId != null && Billing.sourceAdvanceOrderId === o.id) return false; }catch(e){} // 🧾 FM#609: بلنگ میں کھلا آرڈر اپنے ہی بل کو نہیں روکتا (دوسرے فون سے آئی کاپی میں stockReleased نہ ہو تب بھی)
@@ -36941,6 +36942,13 @@ async function pdApplyQty(cid, q, vid, chNo){
   let order = pdFindOpenDraft(cid);
   const cur = pdCurQty(order, vid, chNo);
   if(Math.abs(q - cur) < 0.001) return {ok: true, same: true};
+  // 🔒 ⏳ (مالک کا حکم، 18 دسمبر 2026): مقدار بڑھانی ہو اور پچھلے 15 سیکنڈ میں کلاؤڈ کا تازہ سٹاک نہ ملا ہو تو ایک بار اور کوشش؛
+  //   پھر بھی نہ ملے تو آرڈر «⏳ تصدیق باقی» (مال نہیں روکتا، نیٹ آتے ہی خود جانچ) — بکنگ بغیر تصدیق کبھی پکی نہیں
+  let _pend379 = false;
+  if(q > cur && Date.now() - (window._bkFreshOk379 || 0) > 15000){
+    let _fr = false; try{ if(typeof window._bkFreshen590 === 'function'){ _fr = await window._bkFreshen590(); window._pdFresh623 = Date.now(); } }catch(e){}
+    if(!_fr) _pend379 = true; else order = pdFindOpenDraft(cid);
+  }
   // چالان سے زیادہ مال نہیں لگ سکتا
   if(chNo != null && q > cur){
     ensureVariantChalans(v);
@@ -36992,6 +37000,7 @@ async function pdApplyQty(cid, q, vid, chNo){
     };
     advanceOrdersData.unshift(order);
   }
+  if(_pend379 && window.PBT_pend379){ window.PBT_pend379(order); try{ pdMsg('⏳ نیٹ نہیں — آرڈر «تصدیق باقی»: نیٹ آتے ہی سٹاک دیکھ کر پکی بکنگ', 'err'); }catch(e){} }
   if(newQty <= 0.0001){
     order.items = (order.items || []).filter(i => i.variant_id !== vid);
   } else if(item){
@@ -37069,6 +37078,7 @@ async function openOtReview(){
   if(otSavedOrderId){
     const existing = advanceOrdersData.find(o => o.id === otSavedOrderId);
     if(existing) existing.items = itemsForSave;
+    if(existing && window._otPend379 && window.PBT_pend379) window.PBT_pend379(existing);   /* ⏳ تصدیق باقی */
   } else {
     const newOrder = {
       id: takeNewAdvOrderId(), // 🛡️ FM610TU326
@@ -37092,6 +37102,7 @@ async function openOtReview(){
     };
     advanceOrdersData.unshift(newOrder);
     otSavedOrderId = newOrder.id;
+    if(window._otPend379 && window.PBT_pend379) window.PBT_pend379(newOrder);   /* ⏳ تصدیق باقی */
   }
   persistAllData();
   pushAdvanceOrdersToCloud(); // ---------- ⚡ فوراً کلاؤڈ پر بھیجیں (بیک گراؤنڈ میں) — ایڈمن کے فون پر اگلے 12 سیکنڈ میں خودکار نظر آ جائے گا ----------
@@ -60459,25 +60470,61 @@ html body .pbtPw686:active{transform:scale(.92)}
   /* کلاؤڈ سے تازہ سٹاک + آرڈر (زیادہ سے زیادہ 7 سیکنڈ؛ نیٹ نہ ہو تو اسی فون کا ریکارڈ) */
   function freshen(){
     var t = new Promise(function(r){ setTimeout(r, 7000); });
-    var j = Promise.all([
-      Promise.resolve().then(function(){ return fetchProductsFromCloud(true); }).catch(function(){}),
-      Promise.resolve().then(function(){ return fetchAdvanceOrdersFromCloud(true); }).catch(function(){})
+    /* 🔒 FM#633 (مالک کا حکم، 18 دسمبر 2026 — سبزی منڈی SM#379 جیسا: «سٹاک ڈالا ہی نہیں تو بکنگ کیسے؟»): تالا اب «بند رہنے والا» —
+       بکنگ صرف تب پکی جب اسی لمحے کلاؤڈ سے تازہ سٹاک + سب فونوں کے آرڈر دونوں آ جائیں؛ پہلے 7 سیکنڈ میں نہ آتے / نیٹ نہ ہوتا تو
+       فون اپنا پرانا سٹاک دیکھ کر بکنگ بنا دیتا۔ دوبارہ کبھی «کھلا رہنے والا» تالا نہ لگائیں۔ */
+    var ok = { p: false, o: false };
+    var j2 = Promise.all([
+      Promise.resolve().then(function(){ return fetchProductsFromCloud(true); }).then(function(r){ ok.p = r === true; }, function(){}),
+      Promise.resolve().then(function(){ return fetchAdvanceOrdersFromCloud(true); }).then(function(r){ if(r === true){ ok.o = true; return; } return _advReadCloud().then(function(c){ ok.o = !!(c && c.ok); }); }).catch(function(){})
     ]);
-    return Promise.race([j, t]).then(function(){ try{ recomputeReservedFromOrders(); }catch(e){} });
+    return Promise.race([j2, t]).then(function(){ try{ recomputeReservedFromOrders(); }catch(e){} var good = ok.p && ok.o; if(good) window._bkFreshOk379 = Date.now(); return good; });
   }
   window._bkFreshen590 = freshen;
+  /* ⏳ «تصدیق باقی» (مالک کا حکم، 18 دسمبر 2026 — دونوں منڈیاں): نیٹ نہ ہو تو منشی کا کام نہ رکے — آرڈر محفوظ ہو مگر مال نہیں روکتا
+     (stockPending)؛ نیٹ آتے ہی (ہر 30 سیکنڈ / online) کلاؤڈ کے تازہ سٹاک سے جانچ: مال ہو تو پکی بکنگ، نہ ہو تو stockShort + صاف پیغام۔ */
+  var PENDQ = '⚠️ کلاؤڈ سے تازہ سٹاک نہیں ملا (نیٹ کمزور / بند)۔\n\nآرڈر «⏳ تصدیق باقی» کے طور پر محفوظ کریں؟ — مال ابھی نہیں رکے گا؛ نیٹ آتے ہی سٹاک دیکھ کر خود پکی بکنگ بنے گی، مال نہ ہوا تو آپ کو بتا دیا جائے گا۔';
+  var NETERR = '❌ سٹاک کی جانچ نہیں ہو سکی — بکنگ نہیں بنی، دوبارہ کوشش کریں۔';
+  function pend(o){ if(!o) return; o.stockPending = true; o.stockPendAt = Date.now(); delete o.stockShort; }
+  window.PBT_pend379 = pend;
+  var pBusy = false;
+  function confirmPend(){
+    try{
+      var L = (advanceOrdersData || []).filter(function(o){ return o && o.stockPending && o.status !== 'fulfilled' && !o.bookingClearedAt; });
+      if(!L.length || pBusy || navigator.onLine === false) return;
+      pBusy = true;
+      freshen().then(function(ok){
+        if(!ok) return;
+        var ch = false, me = (AppState.currentUser && AppState.currentUser.name) || '', adm = AppState.currentRole === 'admin', bad = [];
+        L = (advanceOrdersData || []).filter(function(o){ return o && o.stockPending && o.status !== 'fulfilled' && !o.bookingClearedAt; })
+          .sort(function(a, b){ return (Number(a.stockPendAt) || 0) - (Number(b.stockPendAt) || 0); });
+        L.forEach(function(o){
+          var ov = overList(want(o.items), null);
+          if(!ov.length){ o.stockPending = false; o.stockOkAt = Date.now(); delete o.stockShort; ch = true; try{ recomputeReservedFromOrders(); }catch(e){} }
+          else { var t = ov.map(function(x){ return nm(x.vid) + ': ' + x.want + ' (باقی ' + x.max + ')'; }).join('، '); if(o.stockShort !== t){ o.stockShort = t; ch = true; if(adm || o.employeeName === me) bad.push('• ' + (o.customerName || '') + ' — ' + t); } }
+        });
+        if(ch){ try{ saveToStorage('advanceOrders', advanceOrdersData); pushAdvanceOrdersToCloud(); }catch(e){} }
+        if(bad.length) try{ alert('⏳ «تصدیق باقی» والے آرڈر — سٹاک میں مال نہیں:\n\n' + bad.join('\n') + '\n\nیہ آرڈر مال نہیں روکتے۔ مقدار کم کریں یا آرڈر ختم کریں۔'); }catch(e){}
+      }).catch(function(){}).then(function(){ pBusy = false; });
+    }catch(e){ pBusy = false; }
+  }
+  setInterval(confirmPend, 30000);
+  window.addEventListener('online', function(){ setTimeout(confirmPend, 3000); });
+  setTimeout(confirmPend, 15000);
+  function grows(w, orderId){ return Object.keys(w).some(function(vid){ return w[vid] > mineOf(orderId, vid) + 0.0001; }); }
 
   // (1-a) آرڈر ٹیکنگ: ریویو سے پہلے
   var _oR = window.openOtReview;
   if(typeof _oR === 'function') window.openOtReview = async function(){
     try{
       if(otCustomer){
-        await freshen();
+        var fr = await freshen(); window._otPend379 = false;
         var items = Object.keys(otQtyMap).filter(function(id){ return otCheckedMap[id] && (Number(otQtyMap[id]) || 0) > 0; }).map(function(id){ return {variant_id: Number(id), qty: Number(otQtyMap[id]) || 0}; });
+        if(!fr && grows(want(items), otSavedOrderId)){ if(!confirm(PENDQ)) return; window._otPend379 = true; }   /* ⏳ تصدیق باقی */
         var ov = overList(want(items), otSavedOrderId);
         if(ov.length){ ov.forEach(function(x){ try{ updateOtStockCell(x.vid); }catch(e){} }); alert(msg(ov)); return; }
       }
-    }catch(e){}
+    }catch(e){ if(!confirm(PENDQ)) return; window._otPend379 = true; }
     return _oR.apply(this, arguments);
   };
 
@@ -60486,11 +60533,18 @@ html body .pbtPw686:active{transform:scale(.92)}
   if(typeof _sA === 'function') window.saveAdvanceOrder = async function(){
     try{
       if(advOrderCart && advOrderCart.length){
-        await freshen();
+        var fr = await freshen();
         var ov = overList(want(advOrderCart), editingAdvOrderId);
         if(ov.length){ alert(msg(ov)); return; }
+        if(!fr && grows(want(advOrderCart), editingAdvOrderId)){   /* ⏳ تصدیق باقی */
+          if(!confirm(PENDQ)) return;
+          var eid = editingAdvOrderId, before = new Set((advanceOrdersData || []).map(function(o){ return o.id; }));
+          var r = await _sA.apply(this, arguments);
+          try{ var tg = (advanceOrdersData || []).find(function(o){ return eid != null ? o.id === eid : !before.has(o.id); }); if(tg){ pend(tg); try{ saveToStorage('advanceOrders', advanceOrdersData); pushAdvanceOrdersToCloud(); }catch(e){} } }catch(e){}
+          return r;
+        }
       }
-    }catch(e){}
+    }catch(e){ alert(NETERR); return; }
     return _sA.apply(this, arguments);
   };
 
