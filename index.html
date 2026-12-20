@@ -61784,7 +61784,8 @@ html body .pbtPw686:active{transform:scale(.92)}
     return { on: !!(f.on && f.on.booleanValue), ep: Number((f.ep && f.ep.integerValue) || 0), auto: (f.auto && f.auto.stringValue) || '', ut: d.updateTime };
   }
   async function checkLive(){
-    var L = await readLive(); if(!L) return false;
+    if(!canCloud()) return false;
+    var L = null; try{ L = await readLive(); }catch(e){ return false; } if(!L) return false;
     var was = on(), oldEp = S.ep;
     S.on = L.on; S.ep = L.ep; saveSt();
     if(on() && (!was || oldEp !== S.ep)){ B = {}; S.seen = ''; saveSt(); saveB(); lg({ e: 'new-ep', ep: S.ep }); }
