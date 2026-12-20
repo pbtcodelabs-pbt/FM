@@ -61472,7 +61472,7 @@ html body .pbtPw686:active{transform:scale(.92)}
   }
 
   /* ---------- چالو / بند (صرف ڈویلپر پینل سے، ایڈمن فون) ---------- */
-  async function seed(){
+  async function seed(tag){
     if(!isAdm()) throw new Error('صرف ایڈمن کا فون');
     if(!canCloud()) throw new Error('نیٹ / لاگ اِن نہیں');
     try{ await pushProductsToCloud(); }catch(e){}
@@ -61486,7 +61486,7 @@ html body .pbtPw686:active{transform:scale(.92)}
     var pre = ut ? '&currentDocument.updateTime=' + encodeURIComponent(ut) : '&currentDocument.exists=false';
     var res = await authFirestoreFetch('shopData/' + LIVE + '?key=' + FIREBASE_API_KEY + pre, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: {
       on: { booleanValue: true }, ep: { integerValue: String(ep) }, s: { mapValue: { fields: fl } }, pk: { arrayValue: { values: [] } },
-      at: { integerValue: String(ep) }, by: { stringValue: DEV }, seedAt: { integerValue: String(ep) }, seedBy: { stringValue: w.u }, ver: { stringValue: (typeof APP_BUILD_VERSION !== 'undefined' ? APP_BUILD_VERSION : '') }
+      at: { integerValue: String(ep) }, by: { stringValue: DEV }, seedAt: { integerValue: String(ep) }, seedBy: { stringValue: w.u }, ver: { stringValue: (typeof APP_BUILD_VERSION !== 'undefined' ? APP_BUILD_VERSION : '') }, auto: { stringValue: tag || '' }
     } }) });
     if(!res || !res.ok) throw new Error('سرور پر نہیں لکھا گیا (' + (res && res.status) + ')');
     Q = []; saveQ();
@@ -61634,6 +61634,26 @@ html body .pbtPw686:active{transform:scale(.92)}
   setInterval(function(){ try{ var s = currentScreenName; if(s !== lastScr){ lastScr = s; if(on() && /^(billing|orderTaking)/.test(s)) _stkSyncPull(); } }catch(e){} }, 700);
   W.addEventListener('online', function(){ soon(500); });
   setTimeout(function(){ _stkSyncPull(); }, 2500);
+
+  /* 🤖 خود چالو (مالک کا حکم، 20 دسمبر 2026 — «صدام بھائی 600 کلومیٹر دور، بٹن / PIN کی مشکل نہ ہو»): یہ ورژن لائیو ہوتے ہی
+     ایڈمن (صدام) کا فون کھلنے کے 20 سیکنڈ بعد خود ایک بار بنیاد بنا کر چالو کرتا ہے — کسی کو کچھ دبانا نہیں۔ ایک ہی بار (AUTO_TAG):
+     سرور پر یہی نشان ہو یا پہلے سے چالو ہو تو کچھ نہیں؛ بعد میں ڈویلپر پینل سے بند کیا تو خود دوبارہ چالو نہیں ہوگا۔ */
+  var AUTO_TAG = 'go638', T0 = Date.now(), autoBusy = false, autoAt = 0;
+  async function autoOn(){
+    if(!AUTO_TAG || autoBusy || Date.now() - T0 < 20000 || Date.now() - autoAt < 60000) return;
+    if(localStorage.getItem('fmStk638_auto') === AUTO_TAG || !isAdm() || !canCloud()) return;
+    autoBusy = true; autoAt = Date.now();
+    try{
+      var res = await authFirestoreFetch('shopData/' + LIVE + '?key=' + FIREBASE_API_KEY, { cache: 'no-store' });
+      if(res && res.ok){ var f = (await res.json()).fields || {};
+        if((f.auto && f.auto.stringValue === AUTO_TAG) || (f.on && f.on.booleanValue)){ localStorage.setItem('fmStk638_auto', AUTO_TAG); await _stkSyncPull(); return; } }
+      else if(!(res && res.status === 404)) return;
+      var n = await seed(AUTO_TAG);
+      localStorage.setItem('fmStk638_auto', AUTO_TAG); lg({ e: 'auto-on', n: n });
+    }catch(e){ lg({ e: 'auto-fail', m: String(e && e.message || e) }); }
+    finally{ autoBusy = false; }
+  }
+  setInterval(function(){ try{ autoOn(); }catch(e){} }, 5000);
 
   W.fmStk638 = { report: report, panel: panel, pull: _stkSyncPull, flush: flush, seed: seed, off: turnOff, state: function(){ return { S: S, Q: Q, depth: depth, exp: exp }; }, _check: check };
 })();
