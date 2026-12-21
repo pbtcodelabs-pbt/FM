@@ -19139,7 +19139,7 @@ async function confirmAdminPinForDelete(itemLabel){
   let ok = false;
   if(!ok){
     const enteredHash = await hashPin(cleanPin);
-    ok = usersData.some(u => u.pin === enteredHash && u.role === 'admin' && u.is_active);
+    ok = usersData.some(u => u.pin === enteredHash && u.role === 'admin' && u.is_active && fmIsMe648(u));   // FM#648
   }
   if(!ok){ alert('❌ غلط پاسورڈ — حذف نہیں ہوا۔'); return false; }
   return true;
@@ -28974,7 +28974,7 @@ async function confirmAdminPinForStockZero(){
   let ok = false;
   if(!ok){
     const enteredHash = await hashPin(cleanPin);
-    ok = usersData.some(u => u.pin === enteredHash && u.role === 'admin' && u.is_active);
+    ok = usersData.some(u => u.pin === enteredHash && u.role === 'admin' && u.is_active && fmIsMe648(u));   // FM#648
   }
   if(!ok){ alert('❌ غلط پاسورڈ — سٹاک زیرو نہیں ہوا۔'); return false; }
   return true;
@@ -47966,7 +47966,7 @@ function adminVoidBill(invoiceId){
     if(!sb){ err.textContent = '📦 پہلے بتائیں: مال دکان میں واپس آیا یا نہیں؟'; return; }
     const pin = (document.getElementById('fmv641pin').value || '').trim();
     if(!pin){ err.textContent = '🔐 ایڈمن PIN لکھیں'; return; }
-    let ok = false; try{ const h = await hashPin(pin); ok = (usersData || []).some(u => u && u.role === 'admin' && u.is_active && u.pin === h); }catch(x){}
+    let ok = false; try{ const h = await hashPin(pin); ok = (usersData || []).some(u => u && u.role === 'admin' && u.is_active && u.pin === h && fmIsMe648(u)); }catch(x){}
     if(!ok){ err.textContent = '❌ غلط PIN — بل نہیں مٹا'; document.getElementById('fmv641pin').value = ''; return; }
     o.remove();
     _adminVoidBillDo(invoiceId, sb.value === '1');
@@ -48086,7 +48086,7 @@ function adminUnvoidBill(invoiceId){
     }
     const pin = (document.getElementById('fmu644pin').value || '').trim();
     if(!pin){ err.textContent = '🔐 ایڈمن PIN لکھیں'; return; }
-    let ok = false; try{ const h = await hashPin(pin); ok = (usersData || []).some(u => u && u.role === 'admin' && u.is_active && u.pin === h); }catch(x){}
+    let ok = false; try{ const h = await hashPin(pin); ok = (usersData || []).some(u => u && u.role === 'admin' && u.is_active && u.pin === h && fmIsMe648(u)); }catch(x){}
     if(!ok){ err.textContent = '❌ غلط PIN — بل واپس نہیں آیا'; document.getElementById('fmu644pin').value = ''; return; }
     if(stockOut){
       const sh = _unvoidStockShort(inv);
@@ -59303,6 +59303,8 @@ window.openHelpDesk = openHelpDesk;
 /* FM2511WE548 (صدام بھائی، ہیلپ ڈیسک #421): چالان کارڈ کا «✏️ ایڈٹ» اب ایک ہی شیٹ — آمد، 💰 خرید، 💪 مزدوری، 🏷️ قیمت فروخت اور 🏭 بیوپاری
    سب ایک جگہ بدلیں؛ «✅ محفوظ» = پہلے آمد (پرانا `_chApplyQty` حساب) پھر وہی پرانا `saveChalanAccounting` (کھاتہ / روزانہ خریداری) — کوئی نیا حساب نہیں */
 /* 🔐 FM#648 (مالک کا حکم): جو بندہ کام کر رہا ہے اسی کا اپنا PIN (ایڈمن کا ایڈمن، منشی کا منشی) — درست ہو تو «عہدہ + نام»، ورنہ null */
+/* FM#648 (مالک کا حکم): ایڈمن خود کام کرے تو صرف اسی کا اپنا PIN؛ منشی کے کام پر ایڈمن کی منظوری والا PIN ویسا ہی (اختیار نہ بڑھا نہ گھٹا) */
+function fmIsMe648(u){ try{ if(AppState.currentRole !== 'admin') return true; const me = AppState.currentUser; if(!me || !me.name) return true; return u.name === me.name; }catch(e){ return true; } }
 function fmRoleName648(u){ const r = u && u.role; return (r === 'admin' ? 'ایڈمن ' : (r === 'salesman' || r === 'employee') ? 'منشی ' : '') + ((u && u.name) || ''); }
 function fmAdminPin648(title, bad){
   return new Promise(function(resolve){
