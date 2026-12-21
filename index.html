@@ -10634,8 +10634,9 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#645'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '📼 بلیک باکس اور بھی سمجھدار: بل مٹاتے وقت «مال واپس آیا» سے سٹاک کی واپسی اب گڑبڑ نہیں سمجھی جاتی (بل مٹایا / بحال کی صاف لائن بنتی ہے) · مالک کی منظور شدہ درستی پر ✅ نشان، لال نہیں · ہر خودکار خرابی کی رپورٹ کے ساتھ اس فون کی آج کی گڑبڑ والی لائنیں خود ہیلپ ڈیسک جاتی ہیں۔';
+const APP_BUILD_VERSION = 'FM#646'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🧹 «سارا سٹاک زیرو» اب سرور پر بالکل صفر کرتا ہے — تنبیہ / PIN کے دوران دوسرے فون کی فروخت سے سٹاک منفی نہیں ہوتا؛ بلیک باکس میں زیرو کی صاف وجہ (اب رات کے ملاپ میں «بغیر وجہ» نہیں)۔';
+const UPDATE_NOTE_645 = '📼 بلیک باکس اور بھی سمجھدار: بل مٹاتے وقت «مال واپس آیا» سے سٹاک کی واپسی اب گڑبڑ نہیں سمجھی جاتی (بل مٹایا / بحال کی صاف لائن بنتی ہے) · مالک کی منظور شدہ درستی پر ✅ نشان، لال نہیں · ہر خودکار خرابی کی رپورٹ کے ساتھ اس فون کی آج کی گڑبڑ والی لائنیں خود ہیلپ ڈیسک جاتی ہیں۔';
 const UPDATE_NOTE_644 = '↩️ «🗑️ ڈیلیٹ شدہ» میں نیا بٹن «بل بحال کریں» — ایڈمن PIN سے مٹایا بل واپس: گاہک کا بقایا / ایڈوانس پہلے جیسا، اور چاہیں تو مال سٹاک سے دوبارہ کٹ جائے۔';
 const UPDATE_NOTE_643 = '👤 گاہک اور بیوپاری کا نام اب ہر بل، رسید، بکنگ پرچی اور کھاتے میں بہت موٹا اور پوری لائن جتنا بڑا — لمبا نام خود فٹ ہو جاتا ہے، کٹتا نہیں۔';
 const UPDATE_NOTE_641 = '🔐 بل مٹانا اب محفوظ: پہلے پوری تفصیل (گاہک، تاریخ، چیزیں، رقم)، پھر سوال «کیا مال دکان میں واپس آیا؟» (نہیں = سٹاک نہیں بڑھتا)، پھر ایڈمن کا PIN؛ مٹایا ہوا بل 15 دن ریکارڈ میں — کس نے، کس فون سے، کب۔'; const UPDATE_NOTE_640 = '🩹 20 دسمبر کے دو کینسل بلوں کا جو مال کاغذ پر سٹاک میں واپس جڑ گیا تھا (حالانکہ دکان میں واپس نہیں آیا) وہ ایک بار خود ہٹ گیا (صدام کی گنتی: صرف ٹنڈا 2 بچا)۔'; const UPDATE_NOTE_639 = '🧮 سٹاک اور چالان ایک ساتھ: دوسرے فون کا نیا چالان اب سرور کے سٹاک کے ساتھ ہی آتا ہے، ہر فون ہر منٹ سرور سے تازہ — وقتی فرق پر بلیک باکس کا غلط الارم ختم۔';
@@ -60339,11 +60340,13 @@ function chEditAll(variantId, chalanNo){
           if(tk){ rest = r2(rest - tk); why.push((tk > 0 ? 'بل مٹایا، مال واپس ' : 'مٹایا بل بحال، مال نکلا ') + sg(tk)); } }
         if(soldD[id]) why.push('بل ' + sg(-soldD[id]));
         if(chIn[id]) why.push('چالان ' + sg(chIn[id]));
+        /* 🧹 FM#646 (#825): ایڈمن کا «سارا سٹاک زیرو» / ماسٹر ری سیٹ (دو تنبیہ + PIN) — وجہ والی تبدیلی، «بغیر وجہ» نہیں */
+        var zq = 0; if(rest && src.k === 'user' && Math.abs(b.s) < 0.005 && /(^|← )(zeroAllStock|fmMasterResetAll)\b/.test(src.s || '')){ zq = rest; rest = 0; why.push('🧹 سارا سٹاک زیرو (ایڈمن PIN) ' + sg(zq)); }
         if(rest) why.push((src.k === 'sync' ? 'دوسرے فون سے ' : 'بغیر بل / چالان ') + sg(rest));
         var e = line('st', 'v' + id, b.n, 'سٹاک ' + a.s + ' → ' + b.s + ' (' + sg(d) + ')' + (why.length ? ' — ' + why.join('، ') : '') + ' · بکنگ ' + bB + tag, Object.assign({ b: a.s, a: b.s }, X));
         L.push(e);
         if(rest && src.k !== 'sync' && !X.ok){ e.w = 1; un.push({ id: id, n: b.n, rest: rest, e: e }); }
-        dayAdd(id, b.n, a.s, b.s, chIn[id] || 0, soldD[id] || 0, src.k === 'sync' ? rest : 0, src.k === 'sync' ? 0 : rest);
+        dayAdd(id, b.n, a.s, b.s, chIn[id] || 0, soldD[id] || 0, src.k === 'sync' ? rest : 0, src.k === 'sync' ? 0 : rest, zq);
       }
     });
     return { L: L, un: un };
@@ -60351,10 +60354,10 @@ function chEditAll(variantId, chalanNo){
 
   /* ---------- دن کا حساب (رات 12 بجے کے ملاپ کے لیے) ---------- */
   var DY = jget(DAY_K, null);
-  function dayAdd(id, n, s0, s1, cin, sold, syn, un){
+  function dayAdd(id, n, s0, s1, cin, sold, syn, un, zq){
     var dk = dayKey(); if(!DY || DY.day !== dk) return;
     var r = DY.v[id] || (DY.v[id] = { n: n, o: s0, c: s0, in: 0, sold: 0, syn: 0, un: 0 });
-    r.n = n; r.c = s1; r.in = r2(r.in + cin); r.sold = r2(r.sold + sold); r.syn = r2(r.syn + syn); r.un = r2(r.un + un);
+    r.n = n; r.c = s1; r.in = r2(r.in + cin); r.sold = r2(r.sold + sold); r.syn = r2(r.syn + syn); r.un = r2(r.un + un); if(zq) r.z = r2((r.z || 0) + zq);
     jset(DAY_K, DY);
   }
 
@@ -60526,7 +60529,7 @@ function chEditAll(variantId, chalanNo){
       if(!old || localStorage.getItem('fmRec621_nd') === old.day) return;   /* ایک دن کا ملاپ ایک ہی بار */
       try{ localStorage.setItem('fmRec621_nd', old.day); }catch(x){}
       var rows = Object.keys(old.v).map(function(k){ return [k, old.v[k]]; }), bad = [];
-      rows.forEach(function(x){ var r = x[1]; if(Math.abs(r.un) > 0.001) bad.push('«' + r.n + '» صبح ' + r.o + ' + چالان ' + r.in + ' − بل ' + r.sold + (r.syn ? ' ± دوسرا فون ' + sg(r.syn) : '') + ' ⇒ ' + r2(r.o + r.in - r.sold + r.syn) + ' مگر رات ' + r.c + ' (بغیر وجہ ' + sg(r.un) + ')'); });
+      rows.forEach(function(x){ var r = x[1]; if(Math.abs(r.un) > 0.001) bad.push('«' + r.n + '» صبح ' + r.o + ' + چالان ' + r.in + ' − بل ' + r.sold + (r.syn ? ' ± دوسرا فون ' + sg(r.syn) : '') + (r.z ? ' 🧹 سٹاک زیرو ' + sg(r.z) : '') + ' ⇒ ' + r2(r.o + r.in - r.sold + r.syn + (r.z || 0)) + ' مگر رات ' + r.c + ' (بغیر وجہ ' + sg(r.un) + ')'); });
       var inv = [];
       Object.keys(B.v).forEach(function(id){ var v = B.v[id], bk = B.bk[id] || 0;
         if(v.s < -0.001) inv.push('«' + v.n + '» منفی ' + v.s);
@@ -61378,7 +61381,7 @@ html body .pbtPw686:active{transform:scale(.92)}
   'use strict';
   var W = window, D = document;
   var LIVE = 'stockLive', LOGP = 'stkLog_';
-  var Q_K = 'fmStk638_q', SV_K = 'fmStk638_sv', OPEN_K = 'fmStk638_open', KN_K = 'fmStk638_kn', LG_K = 'fmStk638_lg', TK_K = 'fmStk638_tk', GC_K = 'fmStk638_gc';
+  var Q_K = 'fmStk638_q', SV_K = 'fmStk638_sv', OPEN_K = 'fmStk638_open', KN_K = 'fmStk638_kn', LG_K = 'fmStk638_lg', TK_K = 'fmStk638_tk', GC_K = 'fmStk638_gc', ZT_K = 'fmStk646_zt';
   function jget(k, d){ try{ var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
   function jset(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
   function r2(n){ return Math.round((Number(n) || 0) * 100) / 100; }
@@ -61425,7 +61428,10 @@ html body .pbtPw686:active{transform:scale(.92)}
     Object.keys(a).concat(Object.keys(b)).forEach(function(k){ if(seen[k]) return; seen[k] = 1; var d = r2((b[k] || 0) - (a[k] || 0)); if(Math.abs(d) >= 0.01){ x[k] = d; n++; } });
     return n ? x : null;
   }
-  function pend(){ var p = {}; Q.forEach(function(m){ if(m.ep !== S.ep) return; Object.keys(m.x || {}).forEach(function(k){ p[k] = r2((p[k] || 0) + m.x[k]); }); }); return p; }
+  /* FM#646: کھیپ کا فرق — «زیرو» والی تبدیلی (z) پچھلا سب مٹا کر ہر خانہ صفر کرتی ہے (سرور کی تازہ حالت سے) */
+  function addInc(p, m){ if(m.z){ Object.keys(S.s).concat(Object.keys(p), Object.keys(m.x || {})).forEach(function(k){ p[k] = r2(-(Number(S.s[k]) || 0)); }); return; }
+    Object.keys(m.x || {}).forEach(function(k){ p[k] = r2((p[k] || 0) + m.x[k]); }); }
+  function pend(){ var p = {}; Q.forEach(function(m){ if(m.ep !== S.ep) return; addInc(p, m); }); return p; }
   function want(k, P){ return Math.max(0, r2((Number(S.s[k]) || 0) + (P[k] || 0))); }
   function hasS(k){ return Object.prototype.hasOwnProperty.call(S.s, k); }
 
@@ -61443,9 +61449,11 @@ html body .pbtPw686:active{transform:scale(.92)}
 
   /* ---------- قطار ---------- */
   function newId(p){ return (p || 'm') + Date.now().toString(36) + DEV + Math.random().toString(36).slice(2, 6); }
-  function enqueue(kind, f, x){
+  function enqueue(kind, f, x, z){
     if(!x) return; var w = who();
-    Q.push({ i: newId('m'), t: Date.now(), ep: S.ep, k: kind, f: String(f || '').slice(0, 80), x: x, u: w.u, r: w.r });
+    var m = { i: newId('m'), t: Date.now(), ep: S.ep, k: kind, f: String(f || '').slice(0, 80), x: x, u: w.u, r: w.r };
+    if(z){ m.z = 1; try{ localStorage.setItem(ZT_K, String(Date.now())); }catch(e){} }   /* FM#646: سرور پر ہر خانہ صفر (بھیجتے وقت تازہ سرور سے گنتی) */
+    Q.push(m);
     saveQ(); soon(400);
   }
   /* اسی فون پر بنی نئی سبزی / پیکنگ: پہلی بار کا سٹاک ایک «open» تبدیلی (صرف بنانے والا فون) */
@@ -61479,7 +61487,10 @@ html body .pbtPw686:active{transform:scale(.92)}
       after = snap(); d = diff(before || {}, after);
     }
     before = null;
-    if(d) enqueue(outerK, outerF, d);
+    /* 🧹 FM#646 (ہیلپ ڈیسک #824 / #825): «سارا سٹاک زیرو» / ماسٹر ری سیٹ کا مطلب سرور پر بالکل صفر — فرق (پرانی تصویر − نئی) نہیں۔
+       پہلے دو تنبیہ + PIN کے دوران دوسرے فون کی فروخت سرور پر پہنچ جاتی، پھر پرانی تصویر والا فرق سرور کو منفی کر دیتا (STK-NEG)۔ */
+    var zr = (outerK === 'zero' || outerK === 'reset') && d && Object.keys(after).every(function(k){ return Math.abs(after[k] || 0) < 0.005; });
+    if(d) enqueue(outerK, outerF, d, zr);
     exp = after;
   }
   function wrapFn(name, kind, allowRec){
@@ -61611,8 +61622,8 @@ html body .pbtPw686:active{transform:scale(.92)}
         var pkt = Q.filter(function(m){ return m.p === pid; });
         if(S.pk.indexOf(pid) >= 0){ Q = Q.filter(function(m){ return m.p !== pid; }); saveQ(); lg({ e: 'dup-ok', p: pid }); _stkSyncApply(); a--; continue; }
         var inc = {};
-        pkt.forEach(function(m){ Object.keys(m.x || {}).forEach(function(k){ inc[k] = r2((inc[k] || 0) + m.x[k]); }); });
-        var r = await send(pid, inc, pkt.map(function(m){ return { i: m.i, t: m.t, d: DEV, u: m.u, r: m.r, k: m.k, f: m.f, x: m.x }; }));
+        pkt.forEach(function(m){ addInc(inc, m); });   /* FM#646: زیرو = سرور کی ابھی والی حالت سے صفر (updateTime شرط — بدلی ہو تو دوبارہ تازہ گنتی) */
+        var r = await send(pid, inc, pkt.map(function(m){ var o = { i: m.i, t: m.t, d: DEV, u: m.u, r: m.r, k: m.k, f: m.f, x: m.x }; if(m.z) o.z = 1; return o; }));
         if(r === true){
           Object.keys(inc).forEach(function(k){ S.s[k] = r2((Number(S.s[k]) || 0) + inc[k]); });
           Q = Q.filter(function(m){ return m.p !== pid; }); saveQ(); saveS();
@@ -61651,6 +61662,9 @@ html body .pbtPw686:active{transform:scale(.92)}
       if(S.pk.indexOf(pid) >= 0) return;
       var r = await send(pid, inc, [{ i: pid, t: Date.now(), d: DEV, k: 'clamp', f: 'منفی → صفر', x: inc }]);
       if(r === true){ Object.keys(inc).forEach(function(k){ S.s[k] = r2((Number(S.s[k]) || 0) + inc[k]); }); saveS(); _stkSyncApply(); lg({ e: 'clamp', x: inc });
+        /* FM#646: سٹاک زیرو کے بعد (12 گھنٹے) کسی فون کی پرانی (نیٹ کے بغیر) فروخت پہنچے تو صفر ہی درست — ٹکٹ نہیں، صرف لاگ */
+        var zt = 0; try{ zt = Number(localStorage.getItem(ZT_K)) || 0; }catch(e){}
+        if(Date.now() - zt < 12 * 3600000){ lg({ e: 'clamp-after-zero', x: inc }); return; }
         ticket('STK-NEG', neg.slice(0, 4).join(','), 'فروٹ منڈی — دو فونوں سے ایک ساتھ آخری مال بکا، سٹاک منفی ہوا تو صفر کیا: ' + neg.slice(0, 4).join('، ')); }
     }catch(e){} finally{ negBusy = false; }
   }
