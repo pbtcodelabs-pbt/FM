@@ -10634,8 +10634,9 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#648'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🔐 چالان حذف اب دو تصدیق کے بعد کرنے والے کا اپنا PIN بھی مانگتا ہے؛ بلیک باکس میں ہر ایسا کام عہدہ + نام کے ساتھ — «ایڈمن صدام نے چالان ہٹایا / منشی عبدالوہاب نے …»، کس فون سے؛ کافی دیر بند فون کھلنے پر بکنگ کا وقتی غلط الارم ختم۔';
+const APP_BUILD_VERSION = 'FM#649'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '👤 بلیک باکس کی ہر لائن میں کام کرنے والے کا نام اور عہدہ — «ایڈمن صدام نے کیا» / «منشی عبدالوہاب نے کیا»؛ دوسرے فون سے آیا کام بھی اصل کرنے والے کے نام سے۔';
+const UPDATE_NOTE_648 = '🔐 چالان حذف اب دو تصدیق کے بعد کرنے والے کا اپنا PIN بھی مانگتا ہے؛ بلیک باکس میں ہر ایسا کام عہدہ + نام کے ساتھ — «ایڈمن صدام نے چالان ہٹایا / منشی عبدالوہاب نے …»، کس فون سے؛ کافی دیر بند فون کھلنے پر بکنگ کا وقتی غلط الارم ختم۔';
 const UPDATE_NOTE_647 = '🧷 نیا فون جڑنے پر سٹاک / چالان کی گڑبڑ ختم: چالان کلاؤڈ سے پہنچنے سے پہلے فون خود «پرانا سٹاک» چالان نہیں بناتا (ساگ، توری، گول کدو کے دوہرے چالان صاف)؛ پرانی ایک بار والی سٹاک درستی ہمیشہ کے لیے بند — نئے فون پر دوبارہ نہیں چلے گی۔';
 const UPDATE_NOTE_646 = '🧹 «سارا سٹاک زیرو» اب سرور پر بالکل صفر کرتا ہے — تنبیہ / PIN کے دوران دوسرے فون کی فروخت سے سٹاک منفی نہیں ہوتا؛ بلیک باکس میں زیرو کی صاف وجہ (اب رات کے ملاپ میں «بغیر وجہ» نہیں)۔';
 const UPDATE_NOTE_645 = '📼 بلیک باکس اور بھی سمجھدار: بل مٹاتے وقت «مال واپس آیا» سے سٹاک کی واپسی اب گڑبڑ نہیں سمجھی جاتی (بل مٹایا / بحال کی صاف لائن بنتی ہے) · مالک کی منظور شدہ درستی پر ✅ نشان، لال نہیں · ہر خودکار خرابی کی رپورٹ کے ساتھ اس فون کی آج کی گڑبڑ والی لائنیں خود ہیلپ ڈیسک جاتی ہیں۔';
@@ -60165,7 +60166,16 @@ function chEditAll(variantId, chalanNo){
   if(window.fmRec621) return;
   var W = window, D = document;
   var Q_K = 'fmRec621_q', L_K = 'fmRec621_l', DAY_K = 'fmRec621_day', AL_K = 'fmRec621_al', DEV_K = 'fmRec621_dev';
-  var RL = { admin: 'ایڈمن', salesman: 'سیلزمین', munshi: 'منشی' };
+  var RL = { admin: 'ایڈمن', salesman: 'منشی', munshi: 'منشی', employee: 'منشی' };   /* FM#649 (مالک کا حکم): فروٹ منڈی میں صدام = ایڈمن، عبدالوہاب = منشی */
+  /* 👤 FM#649: کس نے کیا — اپنے فون کا کام = اسی کا نام؛ دوسرے فون سے آئی لائن = اصل کرنے والا (ریکارڈ کا by) + کس کے فون پر پہنچا */
+  function byOf(f){ return f ? (f.by || f.sold_by || f.employeeName || f.salesman_name || f.submitted_by || f.rateBy || '') : ''; }
+  function roleOfName(n){ try{ var u = (usersData || []).filter(function(x){ return x && x.name === n; })[0]; return u ? u.role : ''; }catch(e){ return ''; } }
+  function wh(e){
+    var me = (e.r ? (RL[e.r] || e.r) + ' ' : '') + (e.u || '—');
+    if(e.sk !== 'sync') return '👤 ' + me + ' نے کیا';
+    var by = e.by || byOf(e.f), br = e.br || (by ? roleOfName(by) : '');
+    return (by ? '👤 ' + (br ? (RL[br] || br) + ' ' : '') + by + ' نے کیا — ' : '') + '☁️ دوسرے فون سے آیا (' + me + ' کے فون پر)';
+  }
   var KN = { st: '📦 سٹاک', ch: '📥 چالان', bk: '📋 بکنگ', bl: '🧾 بل', py: '💵 وصولی / ادائیگی', cu: '👥 گاہک', sp: '🚚 بیوپاری', cp: '🛒 نقد خریداری', ex: '💸 خرچہ', pb: '📝 منظوری والا بل', rc: '📒 ریکوری', pr: '🥬 سبزی / ریٹ', us: '🔑 ملازم / لاگ اِن', bb: '⛔ بل رکا', ap: '⚙️ ایپ خود', al: '⚠️ گڑبڑ', dy: '🌙 دن کا ملاپ' };   /* FM#622: sp cp ex pb rc pr us bb */
   function r2(n){ return Math.round((Number(n) || 0) * 100) / 100; }
   function sg(n){ n = r2(n); return (n > 0 ? '+' : '') + n; }
@@ -60267,12 +60277,13 @@ function chEditAll(variantId, chalanNo){
     var w = who(), t = Date.now();
     var e = { t: t, d: DEV, k: k, u: w.u, r: w.r, p: w.p, o: o || '', n: n || '', x: x };
     if(extra) Object.keys(extra).forEach(function(z){ if(extra[z] !== '' && extra[z] != null) e[z] = extra[z]; });
+    if(e.sk === 'sync' && e.f){ var by0 = byOf(e.f); if(by0){ e.by = by0; var br0 = roleOfName(by0); if(br0) e.br = br0; } }   /* FM#649 */
     e.i = DEV + '-' + t.toString(36) + '-' + (seq++).toString(36);
     pend.push(e);
     return e;
   }
   function txt(e){   /* پڑھنے والی پوری لائن (ٹکٹ / گٹھڑی / ہیلپ ڈیسک) */
-    return hm(e.t) + ' · ' + (e.u || '—') + (e.r ? ' (' + (RL[e.r] || e.r) + ')' : '') + (e.p ? ' 📞' + e.p : '') + ' · 📱' + e.d
+    return hm(e.t) + ' · ' + wh(e) + (e.p && e.sk !== 'sync' ? ' 📞' + e.p : '') + ' · 📱' + e.d
       + ' · ' + (KN[e.k] || e.k) + (e.n ? ' «' + e.n + '»' : '') + (e.o ? ' [' + e.o + ']' : '') + ' · ' + e.x
       + (e.s ? ' · ⚙️ ' + e.s : '') + (e.w ? ' · ⚠️' : '');
   }
@@ -60365,14 +60376,14 @@ function chEditAll(variantId, chalanNo){
       Object.keys(b.cr).forEach(function(no){ if(no in a.cr && a.cr[no] !== b.cr[no]) L.push(line('ch', 'v' + id, b.n, '💲 چالان #' + no + ' کا ریٹ ' + (a.cr[no] === '' ? '—' : a.cr[no]) + ' → ' + (b.cr[no] === '' ? '—' : b.cr[no]) + tag, X)); }); });
     Object.keys(A.v).forEach(function(id){ if(!B.v[id]) L.push(line('pr', 'v' + id, A.v[id].n, '🗑️ سبزی / قسم ہٹ گئی (سٹاک تھا ' + A.v[id].s + ')' + tag, Object.assign({ w: A.v[id].s ? 1 : 0 }, X))); });
     /* سٹاک / چالان */
-    var un = [];
+    var un = [], chBy = {};   /* FM#649: دوسرے فون کا چالان — اسی کا کرنے والا سٹاک لائن پر بھی */
     /* 🔐 FM#648: ایڈمن کا «🗑️ چالان حذف» (دو تصدیق + PIN) — کس نے کیا، نام کے ساتھ؛ «بغیر وجہ» نہیں */
     var isDel = src.k === 'user' && /(^|← )fmChalanDelDo648\b/.test(src.s || ''), delBy = '';
     if(isDel){ try{ var ac = W.__fmAct648; delBy = (ac && ac.f === 'chdel' && Date.now() - ac.t < 60000 && ac.by) || (function(w){ return (w.r === 'admin' ? 'ایڈمن ' : w.r === 'salesman' ? 'منشی ' : '') + (w.u || ''); })(who()) || 'ایڈمن'; }catch(x){ delBy = 'ایڈمن'; } }
     var zBy = ''; try{ var zw = who(); zBy = (zw.r === 'admin' ? 'ایڈمن ' : '') + (zw.u || 'ایڈمن'); }catch(x){ zBy = 'ایڈمن'; }
     Object.keys(B.v).forEach(function(id){
       var b = B.v[id], a = A.v[id]; if(!a) return;
-      Object.keys(b.co).forEach(function(no){ if(!(no in a.co)){ chIn[id] = (chIn[id] || 0) + b.co[no]; L.push(line('ch', 'v' + id, b.n, '📥 نیا چالان #' + no + ' — ' + b.co[no] + tag, XF(X, chRaw(id, no)))); } });
+      Object.keys(b.co).forEach(function(no){ if(!(no in a.co)){ chIn[id] = (chIn[id] || 0) + b.co[no]; var ce = line('ch', 'v' + id, b.n, '📥 نیا چالان #' + no + ' — ' + b.co[no] + tag, XF(X, chRaw(id, no))); if(ce.by) chBy[id] = ce.by; L.push(ce); } });
       Object.keys(a.co).forEach(function(no){ if(!(no in b.co)) L.push(line('ch', 'v' + id, b.n, '🗑️ چالان #' + no + ' ہٹا (' + a.co[no] + ')' + (isDel ? ' — ' + delBy + ' نے ہٹایا (دو تصدیق + اپنا PIN، 📱' + DEV + ')' : '') + tag, X)); else if(a.co[no] !== b.co[no]){ chIn[id] = (chIn[id] || 0) + (b.co[no] - a.co[no]); L.push(line('ch', 'v' + id, b.n, '✏️ چالان #' + no + ' کی مقدار ' + a.co[no] + ' → ' + b.co[no] + tag, X)); } });
       var bA = A.bk[id] || 0, bB = B.bk[id] || 0;
       if(a.s !== b.s){
@@ -60385,7 +60396,7 @@ function chEditAll(variantId, chalanNo){
         var zq = 0; if(rest && src.k === 'user' && Math.abs(b.s) < 0.005 && /(^|← )(zeroAllStock|fmMasterResetAll)\b/.test(src.s || '')){ zq = rest; rest = 0; why.push('🧹 ' + zBy + ' نے سارا سٹاک زیرو کیا (دو تنبیہ + ایڈمن PIN، 📱' + DEV + ') ' + sg(zq)); }
         if(rest && isDel && rest < 0){ var dq = rest; rest = 0; why.push('🗑️ ' + delBy + ' نے چالان ہٹایا (دو تصدیق + اپنا PIN، 📱' + DEV + ') ' + sg(dq)); }
         if(rest) why.push((src.k === 'sync' ? 'دوسرے فون سے ' : 'بغیر بل / چالان ') + sg(rest));
-        var e = line('st', 'v' + id, b.n, 'سٹاک ' + a.s + ' → ' + b.s + ' (' + sg(d) + ')' + (why.length ? ' — ' + why.join('، ') : '') + ' · بکنگ ' + bB + tag, Object.assign({ b: a.s, a: b.s }, X));
+        var e = line('st', 'v' + id, b.n, 'سٹاک ' + a.s + ' → ' + b.s + ' (' + sg(d) + ')' + (why.length ? ' — ' + why.join('، ') : '') + ' · بکنگ ' + bB + tag, Object.assign({ b: a.s, a: b.s }, X, chBy[id] && src.k === 'sync' ? { by: chBy[id] } : {}));
         L.push(e);
         if(rest && src.k !== 'sync' && !X.ok){ e.w = 1; un.push({ id: id, n: b.n, rest: rest, e: e }); }
         dayAdd(id, b.n, a.s, b.s, chIn[id] || 0, soldD[id] || 0, src.k === 'sync' ? rest : 0, src.k === 'sync' ? 0 : rest, zq);
@@ -60647,7 +60658,7 @@ function chEditAll(variantId, chalanNo){
     all = all.filter(function(e){ return (!F.o || e.o === F.o) && (!F.k || (F.k === '!' ? e.w : e.k === F.k)) && (!q || txt(e).toLowerCase().indexOf(q) >= 0); }).sort(function(a, b){ return b.t - a.t; });
     if(!all.length){ ls.innerHTML = '<div class="em">' + (list ? 'اس دن کی کوئی لائن نہیں' : '📴 کلاؤڈ نہیں ملا — صرف اس فون کا ریکارڈ') + '</div>'; return; }
     ls.innerHTML = all.slice(0, 800).map(function(e){
-      return '<div class="ln' + (e.w ? ' w' : '') + '"><div class="m">' + hm(e.t) + ' · ' + E(e.u || '—') + (e.r ? ' (' + E(RL[e.r] || e.r) + ')' : '') + (e.p ? ' 📞' + E(e.p) : '') + ' · 📱' + E(e.d) + (e.s ? ' · ⚙️ ' + E(e.s) : '') + '</div>'
+      return '<div class="ln' + (e.w ? ' w' : '') + '"><div class="m">' + hm(e.t) + ' · ' + E(wh(e)) + (e.p && e.sk !== 'sync' ? ' 📞' + E(e.p) : '') + ' · 📱' + E(e.d) + (e.s ? ' · ⚙️ ' + E(e.s) : '') + '</div>'
         + '<b>' + (KN[e.k] || E(e.k)) + '</b>' + (e.n ? ' <span class="o" data-r="obj" data-o="' + E(e.o) + '" data-n="' + E(e.n) + '">📜 ' + E(e.n) + '</span>' : '') + '<br>' + E(e.x) + '</div>';
     }).join('');
   }
