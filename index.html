@@ -10634,8 +10634,9 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#647'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🧷 نیا فون جڑنے پر سٹاک / چالان کی گڑبڑ ختم: چالان کلاؤڈ سے پہنچنے سے پہلے فون خود «پرانا سٹاک» چالان نہیں بناتا (ساگ، توری، گول کدو کے دوہرے چالان صاف)؛ پرانی ایک بار والی سٹاک درستی ہمیشہ کے لیے بند — نئے فون پر دوبارہ نہیں چلے گی۔';
+const APP_BUILD_VERSION = 'FM#648'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🔐 چالان حذف اب دو تصدیق کے بعد کرنے والے کا اپنا PIN بھی مانگتا ہے؛ بلیک باکس میں ہر ایسا کام عہدہ + نام کے ساتھ — «ایڈمن صدام نے چالان ہٹایا / منشی عبدالوہاب نے …»، کس فون سے؛ کافی دیر بند فون کھلنے پر بکنگ کا وقتی غلط الارم ختم۔';
+const UPDATE_NOTE_647 = '🧷 نیا فون جڑنے پر سٹاک / چالان کی گڑبڑ ختم: چالان کلاؤڈ سے پہنچنے سے پہلے فون خود «پرانا سٹاک» چالان نہیں بناتا (ساگ، توری، گول کدو کے دوہرے چالان صاف)؛ پرانی ایک بار والی سٹاک درستی ہمیشہ کے لیے بند — نئے فون پر دوبارہ نہیں چلے گی۔';
 const UPDATE_NOTE_646 = '🧹 «سارا سٹاک زیرو» اب سرور پر بالکل صفر کرتا ہے — تنبیہ / PIN کے دوران دوسرے فون کی فروخت سے سٹاک منفی نہیں ہوتا؛ بلیک باکس میں زیرو کی صاف وجہ (اب رات کے ملاپ میں «بغیر وجہ» نہیں)۔';
 const UPDATE_NOTE_645 = '📼 بلیک باکس اور بھی سمجھدار: بل مٹاتے وقت «مال واپس آیا» سے سٹاک کی واپسی اب گڑبڑ نہیں سمجھی جاتی (بل مٹایا / بحال کی صاف لائن بنتی ہے) · مالک کی منظور شدہ درستی پر ✅ نشان، لال نہیں · ہر خودکار خرابی کی رپورٹ کے ساتھ اس فون کی آج کی گڑبڑ والی لائنیں خود ہیلپ ڈیسک جاتی ہیں۔';
 const UPDATE_NOTE_644 = '↩️ «🗑️ ڈیلیٹ شدہ» میں نیا بٹن «بل بحال کریں» — ایڈمن PIN سے مٹایا بل واپس: گاہک کا بقایا / ایڈوانس پہلے جیسا، اور چاہیں تو مال سٹاک سے دوبارہ کٹ جائے۔';
@@ -19138,7 +19139,7 @@ async function confirmAdminPinForDelete(itemLabel){
   let ok = false;
   if(!ok){
     const enteredHash = await hashPin(cleanPin);
-    ok = usersData.some(u => u.pin === enteredHash && u.role === 'admin' && u.is_active);
+    ok = usersData.some(u => u.pin === enteredHash && u.role === 'admin' && u.is_active && fmIsMe648(u));   // FM#648
   }
   if(!ok){ alert('❌ غلط پاسورڈ — حذف نہیں ہوا۔'); return false; }
   return true;
@@ -28973,7 +28974,7 @@ async function confirmAdminPinForStockZero(){
   let ok = false;
   if(!ok){
     const enteredHash = await hashPin(cleanPin);
-    ok = usersData.some(u => u.pin === enteredHash && u.role === 'admin' && u.is_active);
+    ok = usersData.some(u => u.pin === enteredHash && u.role === 'admin' && u.is_active && fmIsMe648(u));   // FM#648
   }
   if(!ok){ alert('❌ غلط پاسورڈ — سٹاک زیرو نہیں ہوا۔'); return false; }
   return true;
@@ -47965,7 +47966,7 @@ function adminVoidBill(invoiceId){
     if(!sb){ err.textContent = '📦 پہلے بتائیں: مال دکان میں واپس آیا یا نہیں؟'; return; }
     const pin = (document.getElementById('fmv641pin').value || '').trim();
     if(!pin){ err.textContent = '🔐 ایڈمن PIN لکھیں'; return; }
-    let ok = false; try{ const h = await hashPin(pin); ok = (usersData || []).some(u => u && u.role === 'admin' && u.is_active && u.pin === h); }catch(x){}
+    let ok = false; try{ const h = await hashPin(pin); ok = (usersData || []).some(u => u && u.role === 'admin' && u.is_active && u.pin === h && fmIsMe648(u)); }catch(x){}
     if(!ok){ err.textContent = '❌ غلط PIN — بل نہیں مٹا'; document.getElementById('fmv641pin').value = ''; return; }
     o.remove();
     _adminVoidBillDo(invoiceId, sb.value === '1');
@@ -48085,7 +48086,7 @@ function adminUnvoidBill(invoiceId){
     }
     const pin = (document.getElementById('fmu644pin').value || '').trim();
     if(!pin){ err.textContent = '🔐 ایڈمن PIN لکھیں'; return; }
-    let ok = false; try{ const h = await hashPin(pin); ok = (usersData || []).some(u => u && u.role === 'admin' && u.is_active && u.pin === h); }catch(x){}
+    let ok = false; try{ const h = await hashPin(pin); ok = (usersData || []).some(u => u && u.role === 'admin' && u.is_active && u.pin === h && fmIsMe648(u)); }catch(x){}
     if(!ok){ err.textContent = '❌ غلط PIN — بل واپس نہیں آیا'; document.getElementById('fmu644pin').value = ''; return; }
     if(stockOut){
       const sh = _unvoidStockShort(inv);
@@ -59301,6 +59302,36 @@ window.openHelpDesk = openHelpDesk;
 <script type="text/fm-boot">
 /* FM2511WE548 (صدام بھائی، ہیلپ ڈیسک #421): چالان کارڈ کا «✏️ ایڈٹ» اب ایک ہی شیٹ — آمد، 💰 خرید، 💪 مزدوری، 🏷️ قیمت فروخت اور 🏭 بیوپاری
    سب ایک جگہ بدلیں؛ «✅ محفوظ» = پہلے آمد (پرانا `_chApplyQty` حساب) پھر وہی پرانا `saveChalanAccounting` (کھاتہ / روزانہ خریداری) — کوئی نیا حساب نہیں */
+/* 🔐 FM#648 (مالک کا حکم): جو بندہ کام کر رہا ہے اسی کا اپنا PIN (ایڈمن کا ایڈمن، منشی کا منشی) — درست ہو تو «عہدہ + نام»، ورنہ null */
+/* FM#648 (مالک کا حکم): ایڈمن خود کام کرے تو صرف اسی کا اپنا PIN؛ منشی کے کام پر ایڈمن کی منظوری والا PIN ویسا ہی (اختیار نہ بڑھا نہ گھٹا) */
+function fmIsMe648(u){ try{ if(AppState.currentRole !== 'admin') return true; const me = AppState.currentUser; if(!me || !me.name) return true; return u.name === me.name; }catch(e){ return true; } }
+function fmRoleName648(u){ const r = u && u.role; return (r === 'admin' ? 'ایڈمن ' : (r === 'salesman' || r === 'employee') ? 'منشی ' : '') + ((u && u.name) || ''); }
+function fmAdminPin648(title, bad){
+  return new Promise(function(resolve){
+    const old = document.getElementById('fmPin648'); if(old) old.remove();
+    const o = document.createElement('div'); o.id = 'fmPin648'; o.dir = 'rtl';
+    o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100000;display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box';
+    o.innerHTML = '<div style="background:#fff;border-radius:14px;padding:16px;width:100%;max-width:360px;box-sizing:border-box;font-family:inherit">'
+      + '<div style="font-weight:800;font-size:16px;margin-bottom:8px"></div><div style="font-weight:800">🔐 اپنا PIN</div>'
+      + '<input id="fmp648pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="اپنا PIN لکھیں" style="width:100%;padding:11px;border:2px solid #94a3b8;border-radius:10px;font-size:18px;text-align:center;box-sizing:border-box;margin-top:6px">'
+      + '<div id="fmp648err" style="color:#b91c1c;font-weight:700;min-height:20px;margin-top:6px"></div>'
+      + '<div style="display:flex;gap:8px;margin-top:8px"><button id="fmp648ok" style="flex:1;padding:12px;border:0;border-radius:10px;background:#b91c1c;color:#fff;font-weight:800;font-size:15px">🗑️ حذف کریں</button>'
+      + '<button id="fmp648no" style="flex:1;padding:12px;border:0;border-radius:10px;background:#e2e8f0;font-weight:800;font-size:15px">واپس</button></div></div>';
+    o.firstChild.firstChild.textContent = title;
+    document.body.appendChild(o);
+    const fin = v => { o.remove(); resolve(v); };
+    document.getElementById('fmp648no').onclick = () => fin(null);
+    document.getElementById('fmp648ok').onclick = async () => {
+      const pin = String(document.getElementById('fmp648pin').value || '').trim(), err = document.getElementById('fmp648err');
+      if(!pin){ err.textContent = '🔐 اپنا PIN لکھیں'; return; }
+      let u = null; try{ const h = await hashPin(pin), me = AppState.currentUser || {};
+        u = (usersData || []).find(x => x && x.is_active && x.pin === h && ((me.user_id != null && x.user_id === me.user_id) || (me.user_id == null && x.name === me.name && x.role === AppState.currentRole))) || null; }catch(x){}
+      if(!u){ err.textContent = bad || '❌ غلط PIN'; document.getElementById('fmp648pin').value = ''; return; }
+      fin(fmRoleName648(u) || 'ایڈمن');
+    };
+    setTimeout(() => { try{ document.getElementById('fmp648pin').focus(); }catch(e){} }, 50);
+  });
+}
 function chEditAll(variantId, chalanNo){
   if(typeof isChalanAdmin === 'function' && !isChalanAdmin()){ alert('🔒 صرف ایڈمن چالان بدل سکتا ہے'); return; }
   const fv = findProductAndVariant(variantId), p = fv.p, v = fv.v; if(!v) return;
@@ -59355,7 +59386,8 @@ function chEditAll(variantId, chalanNo){
   g('ceaIsb').addEventListener('input', _final);
   _final();
   /* 🗑️ چالان حذف — صرف ایڈمن؛ صرف تب جب اس سے کچھ بکا نہ ہو، آرڈر میں بک نہ ہو، اور کسی خریداری/آرڈر ریکارڈ سے جڑا نہ ہو */
-  g('ceaDel').onclick = () => {
+  /* 🔐 FM#648 (مالک کا حکم، 21 دسمبر 2026): چالان حذف = دو تصدیق + ایڈمن PIN؛ بلیک باکس میں نام کے ساتھ «صدام نے چالان ہٹایا» (fmChalanDelDo648) */
+  g('ceaDel').onclick = function fmChalanDel648(){
     const cur = Number(c.qty) || 0;
     const reserved = Number((typeof getChalanReservedMap === 'function' ? (getChalanReservedMap(variantId) || {}) : {})[String(chalanNo)]) || 0;
     if(sold > 0){ alert('⚠️ اس چالان سے ' + sold + ' نگ بک چکا ہے — حذف نہیں ہو سکتا۔ پہلے اسی کے بل درست کریں۔'); return; }
@@ -59364,6 +59396,9 @@ function chEditAll(variantId, chalanNo){
     const amt = c.bookedSupplierId != null ? Math.round(Number(c.bookedAmount) || 0) : 0;
     if(!confirm('🗑️ ' + nm + ' — چالان #' + chalanNo + '\n\nآمد: ' + old + ' نگ\nسٹاک سے ' + cur + ' نگ کم ہو گا' + (amt > 0 ? '\nبیوپاری کے کھاتے سے Rs. ' + amt.toLocaleString() + ' ہٹے گا' : '') + '\n\nواقعی حذف کریں؟')) return;
     if(!confirm('⚠️ آخری تصدیق: چالان #' + chalanNo + ' مکمل ہٹ جائے گا۔ پکا حذف کریں؟')) return;
+    fmAdminPin648('🗑️ ' + nm + ' — چالان #' + chalanNo + ' حذف', '❌ غلط PIN — چالان نہیں ہٹا').then(function(by){ if(by) fmChalanDelDo648(by); });
+    function fmChalanDelDo648(by){
+    try{ window.__fmAct648 = { f: 'chdel', by: by, t: Date.now() }; }catch(e){}
     close();
     let supChanged = false;
     if(c.bookedSupplierId != null){
@@ -59383,6 +59418,7 @@ function chEditAll(variantId, chalanNo){
     try{ renderChalanRateModal(); refreshChalanRateFab(); }catch(e){}
     try{ if(document.getElementById('stockAdjustmentListWrap')) renderStockAdjustmentScreen(document.getElementById('stockAdjSearchInput')?.value || ''); }catch(e){}
     try{ if(typeof uAlert === 'function') uAlert('🗑️ حذف ہو گیا', nm + ' — چالان #' + chalanNo + ' ہٹا دیا گیا۔', 'green'); }catch(e){}
+    }
   };
   g('ceaOk').onclick = () => {
     const nq = _chRound(parseFloat(String(g('ceaQty').value).replace(',', '.')));
@@ -60330,10 +60366,14 @@ function chEditAll(variantId, chalanNo){
     Object.keys(A.v).forEach(function(id){ if(!B.v[id]) L.push(line('pr', 'v' + id, A.v[id].n, '🗑️ سبزی / قسم ہٹ گئی (سٹاک تھا ' + A.v[id].s + ')' + tag, Object.assign({ w: A.v[id].s ? 1 : 0 }, X))); });
     /* سٹاک / چالان */
     var un = [];
+    /* 🔐 FM#648: ایڈمن کا «🗑️ چالان حذف» (دو تصدیق + PIN) — کس نے کیا، نام کے ساتھ؛ «بغیر وجہ» نہیں */
+    var isDel = src.k === 'user' && /(^|← )fmChalanDelDo648\b/.test(src.s || ''), delBy = '';
+    if(isDel){ try{ var ac = W.__fmAct648; delBy = (ac && ac.f === 'chdel' && Date.now() - ac.t < 60000 && ac.by) || (function(w){ return (w.r === 'admin' ? 'ایڈمن ' : w.r === 'salesman' ? 'منشی ' : '') + (w.u || ''); })(who()) || 'ایڈمن'; }catch(x){ delBy = 'ایڈمن'; } }
+    var zBy = ''; try{ var zw = who(); zBy = (zw.r === 'admin' ? 'ایڈمن ' : '') + (zw.u || 'ایڈمن'); }catch(x){ zBy = 'ایڈمن'; }
     Object.keys(B.v).forEach(function(id){
       var b = B.v[id], a = A.v[id]; if(!a) return;
       Object.keys(b.co).forEach(function(no){ if(!(no in a.co)){ chIn[id] = (chIn[id] || 0) + b.co[no]; L.push(line('ch', 'v' + id, b.n, '📥 نیا چالان #' + no + ' — ' + b.co[no] + tag, XF(X, chRaw(id, no)))); } });
-      Object.keys(a.co).forEach(function(no){ if(!(no in b.co)) L.push(line('ch', 'v' + id, b.n, '🗑️ چالان #' + no + ' ہٹا (' + a.co[no] + ')' + tag, X)); else if(a.co[no] !== b.co[no]){ chIn[id] = (chIn[id] || 0) + (b.co[no] - a.co[no]); L.push(line('ch', 'v' + id, b.n, '✏️ چالان #' + no + ' کی مقدار ' + a.co[no] + ' → ' + b.co[no] + tag, X)); } });
+      Object.keys(a.co).forEach(function(no){ if(!(no in b.co)) L.push(line('ch', 'v' + id, b.n, '🗑️ چالان #' + no + ' ہٹا (' + a.co[no] + ')' + (isDel ? ' — ' + delBy + ' نے ہٹایا (دو تصدیق + اپنا PIN، 📱' + DEV + ')' : '') + tag, X)); else if(a.co[no] !== b.co[no]){ chIn[id] = (chIn[id] || 0) + (b.co[no] - a.co[no]); L.push(line('ch', 'v' + id, b.n, '✏️ چالان #' + no + ' کی مقدار ' + a.co[no] + ' → ' + b.co[no] + tag, X)); } });
       var bA = A.bk[id] || 0, bB = B.bk[id] || 0;
       if(a.s !== b.s){
         var d = r2(b.s - a.s), exp = r2((chIn[id] || 0) - (soldD[id] || 0)), rest = r2(d - exp), why = [];
@@ -60342,7 +60382,8 @@ function chEditAll(variantId, chalanNo){
         if(soldD[id]) why.push('بل ' + sg(-soldD[id]));
         if(chIn[id]) why.push('چالان ' + sg(chIn[id]));
         /* 🧹 FM#646 (#825): ایڈمن کا «سارا سٹاک زیرو» / ماسٹر ری سیٹ (دو تنبیہ + PIN) — وجہ والی تبدیلی، «بغیر وجہ» نہیں */
-        var zq = 0; if(rest && src.k === 'user' && Math.abs(b.s) < 0.005 && /(^|← )(zeroAllStock|fmMasterResetAll)\b/.test(src.s || '')){ zq = rest; rest = 0; why.push('🧹 سارا سٹاک زیرو (ایڈمن PIN) ' + sg(zq)); }
+        var zq = 0; if(rest && src.k === 'user' && Math.abs(b.s) < 0.005 && /(^|← )(zeroAllStock|fmMasterResetAll)\b/.test(src.s || '')){ zq = rest; rest = 0; why.push('🧹 ' + zBy + ' نے سارا سٹاک زیرو کیا (دو تنبیہ + ایڈمن PIN، 📱' + DEV + ') ' + sg(zq)); }
+        if(rest && isDel && rest < 0){ var dq = rest; rest = 0; why.push('🗑️ ' + delBy + ' نے چالان ہٹایا (دو تصدیق + اپنا PIN، 📱' + DEV + ') ' + sg(dq)); }
         if(rest) why.push((src.k === 'sync' ? 'دوسرے فون سے ' : 'بغیر بل / چالان ') + sg(rest));
         var e = line('st', 'v' + id, b.n, 'سٹاک ' + a.s + ' → ' + b.s + ' (' + sg(d) + ')' + (why.length ? ' — ' + why.join('، ') : '') + ' · بکنگ ' + bB + tag, Object.assign({ b: a.s, a: b.s }, X));
         L.push(e);
@@ -60461,7 +60502,7 @@ function chEditAll(variantId, chalanNo){
   }
   function checks(A, B, src, un){
     var sus = src.s ? src.s.split(' ← ') : [];
-    if((src.k === 'sync' || src.k === 'auto') && stkOn()){
+    if(src.k === 'sync' || (src.k === 'auto' && stkOn())){   /* FM#648: بند پڑا فون کھلے تو بکنگ پہلے، سٹاک / چالان بعد میں آتے ہیں — کلاؤڈ ملاپ کا الارم ہمیشہ 15 سیکنڈ بعد دوبارہ جانچ کر */
       Object.keys(B.v).forEach(function(id){
         var a = A.v[id], b = B.v[id], bB = B.bk[id] || 0, bA = A.bk[id] || 0;
         if(!a) return;
