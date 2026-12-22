@@ -10634,8 +10634,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#650'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '💵 بل کی ترمیم: پہلے لگی ہر وصولی اب الگ لائن میں نظر آتی ہے (کب، کس مد میں، کتنی) · نیا «🏷️ ڈسکاؤنٹ / رعایت» کا خانہ نوٹ کے ساتھ — بل میں سے کم ہوتا ہے، پرنٹ پر بھی لکھا آتا ہے اور دوبارہ کھولنے پر محفوظ ملتا ہے۔';
+const APP_BUILD_VERSION = 'FM#651'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '📼 بلیک باکس: ایک ہی وقت میں بہت کام ہو تو ریکارڈ خود اگلے ڈبے میں جاتا ہے، ڈبہ کبھی نہیں بھرتا · ڈبوں کا میٹر اب بالکل اصل سائز بتاتا ہے · دکان کے حساب میں کوئی تبدیلی نہیں (#859)';
 const UPDATE_NOTE_649 = '👤 بلیک باکس کی ہر لائن میں کام کرنے والے کا نام اور عہدہ — «ایڈمن صدام نے کیا» / «منشی عبدالوہاب نے کیا»؛ دوسرے فون سے آیا کام بھی اصل کرنے والے کے نام سے۔';
 const UPDATE_NOTE_648 = '🔐 چالان حذف اب دو تصدیق کے بعد کرنے والے کا اپنا PIN بھی مانگتا ہے؛ بلیک باکس میں ہر ایسا کام عہدہ + نام کے ساتھ — «ایڈمن صدام نے چالان ہٹایا / منشی عبدالوہاب نے …»، کس فون سے؛ کافی دیر بند فون کھلنے پر بکنگ کا وقتی غلط الارم ختم۔';
 const UPDATE_NOTE_647 = '🧷 نیا فون جڑنے پر سٹاک / چالان کی گڑبڑ ختم: چالان کلاؤڈ سے پہنچنے سے پہلے فون خود «پرانا سٹاک» چالان نہیں بناتا (ساگ، توری، گول کدو کے دوہرے چالان صاف)؛ پرانی ایک بار والی سٹاک درستی ہمیشہ کے لیے بند — نئے فون پر دوبارہ نہیں چلے گی۔';
@@ -10944,13 +10944,21 @@ function _docMeterSave(m){ try{ localStorage.setItem(DOC_METER_KEY, JSON.stringi
 // 📏 FM#602 (مالک کا حکم، 13 دسمبر — «ڈبوں کا اصل سائز»): پہلے سائز حروف میں ناپا جاتا تھا (اردو = 2 بائٹ، فائربیس کی حد بائٹس میں) —
 //   اب اصل بائٹس: ہر خانے کی قیمت + نام (فائربیس کا اپنا حساب)؛ پورا خط (body) نہیں جس میں \" وغیرہ زائد ہیں
 function _mB(s){ try{ return new TextEncoder().encode(String(s)).length; }catch(e){ try{ return unescape(encodeURIComponent(String(s))).length; }catch(x){ return String(s).length; } } }
+/* 📏 FM#651 (#859): فہرست / خانوں والا خانہ بھی فائربیس کے اپنے حساب سے — پہلے پورا JSON (ہر \" اور "stringValue" سمیت) گنتا تھا، بلیک باکس کا ڈبہ اصل سے بڑا دکھتا */
+function _docValBytes(v){
+  if(!v || typeof v !== 'object') return 0;
+  if(typeof v.stringValue === 'string') return _mB(v.stringValue) + 1;
+  if(v.integerValue != null || v.doubleValue != null || v.timestampValue != null) return 8;
+  if(v.booleanValue != null || v.nullValue !== undefined) return 1;
+  if(v.bytesValue != null) return Math.floor(String(v.bytesValue).length * 3 / 4);
+  if(v.geoPointValue) return 16;
+  if(v.mapValue){ const f = v.mapValue.fields || {}; return Object.keys(f).reduce((a, k) => a + _mB(k) + 1 + _docValBytes(f[k]), 32); }
+  if(v.arrayValue) return (v.arrayValue.values || []).reduce((a, x) => a + _docValBytes(x), 0);
+  return _mB(JSON.stringify(v));
+}
 function _docFieldsBytes(fields){
   let b = 32;
-  try{ Object.keys(fields || {}).forEach(k => { const f = fields[k] || {}; b += _mB(k) + 1;
-    if(typeof f.stringValue === 'string') b += _mB(f.stringValue) + 1;
-    else if(f.integerValue != null || f.doubleValue != null || f.timestampValue != null) b += 8;
-    else if(f.booleanValue != null || f.nullValue !== undefined) b += 1;
-    else b += _mB(JSON.stringify(f)); }); }catch(e){}
+  try{ Object.keys(fields || {}).forEach(k => { b += _mB(k) + 1 + _docValBytes(fields[k]); }); }catch(e){}
   return b;
 }
 function _docMeterNote(tail, body){
@@ -60483,19 +60491,26 @@ function chEditAll(variantId, chalanNo){
       { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok }, body: JSON.stringify(body) });
   }
   var flushing = false, flFail = 0;
+  /* 📦 FM#651 (ہیلپ ڈیسک #859 — «ڈبہ کبھی نہ بھرے»): 10 منٹ کے ایک خانے میں یہ فون 200KB سے زیادہ نہ لکھے — آگے کی لائنیں rec_<دن>_<گھنٹہ>_<0-5>_1، _2 … میں
+     (ہیلپ ڈیسک کی _00 سے _99 والی رینج انہیں خود پڑھتی ہے)۔ گنتی صرف کامیاب لکھائی کے بعد آگے — نیٹ ٹوٹے اور وہی کھیپ دوبارہ جائے تو اسی خانے میں، دوہری لائن نہیں۔ */
+  var PT_K = 'fmRec621_pt', PT_MAX = 200 * 1024;
+  function ptBytes(s){ try{ return new TextEncoder().encode(s).length + 1; }catch(e){ return s.length * 3; } }
+  function ptPut(P, k, s){ var z = P[k] || (P[k] = { p: 0, b: 0 }), n = ptBytes(s); if(z.b && z.b + n > PT_MAX){ z.p++; z.b = 0; } z.b += n; return z.p ? k + '_' + z.p : k; }
+  function ptSave(P){ var K = Object.keys(P).sort(); K.slice(0, -12).forEach(function(k){ delete P[k]; }); jset(PT_K, P); }
   function canCloud(){ try{ return typeof ensureFirebaseAuth === 'function' && typeof _isOwnerAuth === 'function' && _isOwnerAuth(AppState.settings.fbAuth) && navigator.onLine !== false; }catch(e){ return false; } }
   async function flush(){
     if(flushing || !canCloud()) return;
     var q = jget(Q_K, []); if(!q.length) return;
     flushing = true;
     try{
-      var batch = q.slice(0, flFail >= 2 ? 40 : 200), by = {};
-      batch.forEach(function(s){ var t = 0; try{ t = JSON.parse(s).t; }catch(e){} var d = new Date(t || Date.now()); var k = dayKey(t) + '_' + pad(d.getHours()) + '_' + Math.floor(d.getMinutes() / 10); (by[k] = by[k] || []).push({ stringValue: s }); });   /* 📼 FM#629: 10 منٹ کا خانہ (فائربیس کی 1MB حد) */
+      var batch = q.slice(0, flFail >= 2 ? 40 : 200), by = {}, P = jget(PT_K, {}) || {}, bk = {};
+      batch.forEach(function(s){ var t = 0; try{ t = JSON.parse(s).t; }catch(e){} var d = new Date(t || Date.now()); var k = dayKey(t) + '_' + pad(d.getHours()) + '_' + Math.floor(d.getMinutes() / 10); bk[k] = 1; k = ptPut(P, k, s); (by[k] = by[k] || []).push({ stringValue: s }); });   /* 📼 FM#629: 10 منٹ کا خانہ (فائربیس کی 1MB حد) */
       var writes = Object.keys(by).map(function(k){ return { transform: { document: 'projects/' + FIREBASE_PROJECT_ID + '/databases/(default)/documents/shopData/rec_' + k,
         fieldTransforms: [{ fieldPath: 'L', appendMissingElements: { values: by[k] } }, { fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }].concat(by[k].some(function(v){ return /"k":"al"/.test(v.stringValue) || (/"k":"dy"/.test(v.stringValue) && /"w":1/.test(v.stringValue)); }) ? [{ fieldPath: 'al', increment: { integerValue: '1' } }] : []) } }; });   /* 🗑️ FM#630: گڑبڑ والا خانہ (al) — صفائی میں 14 دن محفوظ */
       var res = await fsPost('commit', { writes: writes });
-      if(res && res.ok){ var q2 = jget(Q_K, []); jset(Q_K, q2.slice(batch.length)); W.fmRec621Last = Date.now(); flFail = 0; }
+      if(res && res.ok){ var q2 = jget(Q_K, []); jset(Q_K, q2.slice(batch.length)); ptSave(P); W.fmRec621Last = Date.now(); flFail = 0; }
       else { W.fmRec621Err = 'HTTP ' + (res && res.status); flFail++;
+        if(res && res.status === 400 && flFail === 2){ var P2 = jget(PT_K, {}) || {}; Object.keys(bk).forEach(function(k){ P2[k] = { p: ((P2[k] && P2[k].p) || 0) + 1, b: 0 }; }); ptSave(P2); }   /* 📦 FM#651: خانہ کسی اور فون سے بھر گیا ہو تو پہلے اگلا خانہ — پوری شکل (f) ہٹانے سے پہلے */
         /* 📼 FM#629 (مالک کا حکم — «بلیک باکس صحیح کام کر رہا ہے؟»): کلاؤڈ نہ لے تو قطار کبھی نہ رکے — پہلے چھوٹی کھیپ، پھر پوری شکل (f) ہٹا کر صرف متن، 12 بار کے بعد وہ کھیپ چھوڑ دیں؛ 6ویں بار ہیلپ ڈیسک ٹکٹ */
         if(res && res.status === 400 && flFail >= 3){ var q3 = jget(Q_K, []); for(var i3 = 0; i3 < batch.length && i3 < q3.length; i3++){ try{ var o3 = JSON.parse(q3[i3]); if(o3.f){ delete o3.f; o3.nf = 1; q3[i3] = JSON.stringify(o3); } }catch(x){} } if(flFail >= 12){ q3 = q3.slice(batch.length); W.fmRec621Drop = (W.fmRec621Drop || 0) + batch.length; flFail = 2; } jset(Q_K, q3); }
         if(flFail === 6) setTimeout(function(){ raise('REC-FLUSH', '', 'بلیک باکس', 'بلیک باکس کی لائنیں کلاؤڈ پر نہیں جا رہیں (' + (W.fmRec621Err || '') + ') — فون میں قطار ' + jget(Q_K, []).length + ' لائنیں', []); }, 50); }
@@ -60519,8 +60534,10 @@ function chEditAll(variantId, chalanNo){
         { fieldFilter: { field: { fieldPath: '__name__' }, op: 'LESS_THAN', value: { referenceValue: RB + 'rec_' + cut } } }] } }, limit: 300 } }, PAR));
       if(!res || !res.ok) return;
       var j = await res.json(), del = [];
-      (j || []).forEach(function(r){ var d = r && r.document; if(!d || !d.name) return; var m = /\/rec_(\d{8}_\d{2}(?:_\d)?)$/.exec(d.name); if(!m || m[1] >= cut) return;
-        var al = d.fields && d.fields.al ? +(d.fields.al.integerValue || 0) : 0; if(al > 0 && m[1] >= cutAl) return; del.push({ delete: d.name }); });
+      var RN = /\/rec_((\d{8}_\d{2}(?:_\d)?)(?:_\d+)?)$/, alB = {};   /* 📦 FM#651: _1، _2 والے حصے بھی؛ کسی ایک حصے میں گڑبڑ (al) ہو تو اس خانے کے سب حصے محفوظ */
+      (j || []).forEach(function(r){ var d = r && r.document, m = d && RN.exec(d.name || ''); if(m && d.fields && d.fields.al && +(d.fields.al.integerValue || 0) > 0) alB[m[2]] = 1; });
+      (j || []).forEach(function(r){ var d = r && r.document; if(!d || !d.name) return; var m = RN.exec(d.name); if(!m || m[1] >= cut) return;
+        if(alB[m[2]] && m[1] >= cutAl) return; del.push({ delete: d.name }); });
       for(var i = 0; i < del.length; i += 100){ var r2 = await fsPost('commit', { writes: del.slice(i, i + 100) }); if(!r2 || !r2.ok) return; }
       W.fmRec621Gc = { at: Date.now(), n: del.length };
       if((j || []).length < 290) localStorage.setItem(GC_K, bd);
