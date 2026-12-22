@@ -10634,8 +10634,9 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#649'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '👤 بلیک باکس کی ہر لائن میں کام کرنے والے کا نام اور عہدہ — «ایڈمن صدام نے کیا» / «منشی عبدالوہاب نے کیا»؛ دوسرے فون سے آیا کام بھی اصل کرنے والے کے نام سے۔';
+const APP_BUILD_VERSION = 'FM#650'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '💵 بل کی ترمیم: پہلے لگی ہر وصولی اب الگ لائن میں نظر آتی ہے (کب، کس مد میں، کتنی) · نیا «🏷️ ڈسکاؤنٹ / رعایت» کا خانہ نوٹ کے ساتھ — بل میں سے کم ہوتا ہے، پرنٹ پر بھی لکھا آتا ہے اور دوبارہ کھولنے پر محفوظ ملتا ہے۔';
+const UPDATE_NOTE_649 = '👤 بلیک باکس کی ہر لائن میں کام کرنے والے کا نام اور عہدہ — «ایڈمن صدام نے کیا» / «منشی عبدالوہاب نے کیا»؛ دوسرے فون سے آیا کام بھی اصل کرنے والے کے نام سے۔';
 const UPDATE_NOTE_648 = '🔐 چالان حذف اب دو تصدیق کے بعد کرنے والے کا اپنا PIN بھی مانگتا ہے؛ بلیک باکس میں ہر ایسا کام عہدہ + نام کے ساتھ — «ایڈمن صدام نے چالان ہٹایا / منشی عبدالوہاب نے …»، کس فون سے؛ کافی دیر بند فون کھلنے پر بکنگ کا وقتی غلط الارم ختم۔';
 const UPDATE_NOTE_647 = '🧷 نیا فون جڑنے پر سٹاک / چالان کی گڑبڑ ختم: چالان کلاؤڈ سے پہنچنے سے پہلے فون خود «پرانا سٹاک» چالان نہیں بناتا (ساگ، توری، گول کدو کے دوہرے چالان صاف)؛ پرانی ایک بار والی سٹاک درستی ہمیشہ کے لیے بند — نئے فون پر دوبارہ نہیں چلے گی۔';
 const UPDATE_NOTE_646 = '🧹 «سارا سٹاک زیرو» اب سرور پر بالکل صفر کرتا ہے — تنبیہ / PIN کے دوران دوسرے فون کی فروخت سے سٹاک منفی نہیں ہوتا؛ بلیک باکس میں زیرو کی صاف وجہ (اب رات کے ملاپ میں «بغیر وجہ» نہیں)۔';
@@ -11021,7 +11022,7 @@ function runIntegrityAudit(){
     if(!inv || inv.status === 'voided' || inv.status === 'rejected') return;
     out.checked.b++;
     const items = inv.items || [];
-    const calc = r2(items.reduce((t, i) => t + (Number(i.qty) || 0) * ((Number(i.unitPrice) || 0) + (Number(i.laborPerUnit) || 0)), 0) + (Number(inv.discount) || 0) + (Number(inv.tax_amount) || 0) - items.reduce((t, i) => t + ((i && i.returned) ? (Number(i.returnAmount) || 0) : 0), 0));
+    const calc = r2(items.reduce((t, i) => t + (Number(i.qty) || 0) * ((Number(i.unitPrice) || 0) + (Number(i.laborPerUnit) || 0)), 0) + (Number(inv.discount) || 0) - (Number(inv.rebate) || 0) + (Number(inv.tax_amount) || 0) - items.reduce((t, i) => t + ((i && i.returned) ? (Number(i.returnAmount) || 0) : 0), 0));
     const gt = r2(inv.grand_total), due = r2(getInvoiceAmountDue(inv));
     const probs = [];
     if(items.length && Math.abs(calc - gt) >= 1) probs.push('ٹوٹل ' + gt.toLocaleString() + ' مگر اشیاء کا جوڑ ' + calc.toLocaleString());
@@ -12106,6 +12107,7 @@ function hmExplain(kind){
         if(x.chalanAlloc){ try{ cost = (getChalanAllocUnitCost(v, x.chalanAlloc, Number(v.purchase) || 0) || 0) + (Number(v.labor) || 0); }catch(e){} }
         pr += (Number(x.qty) || 0) * ((Number(x.unitPrice) || 0) - cost);
       });
+      pr -= Number(inv.rebate) || 0; // 🏷️ FM#650: بل پر دی رعایت منافع میں سے کم
       return [E(inv.customer_name || 'نقد گاہک') + ' <small style="color:#94a3b8;">' + E(inv.invoice_no || '') + ' — بل ' + f(Number(inv.grand_total) || 0) + '</small>', pr];
     });
     const tp = N(S.goodsProfit) - N(S.expTotal);
@@ -27035,6 +27037,7 @@ function computeBizSummary(preset, cashByRange){
   pInv.forEach(inv => {
     sales += Number(inv.grand_total) || 0;
     salesCash += Math.min(Number(inv.grand_total) || 0, bsBillCash(inv));
+    goodsProfit -= Number(inv.rebate) || 0; // 🏷️ FM#650: بل پر دی رعایت (ڈسکاؤنٹ) منافع میں سے کم
     (inv.items || []).forEach(it => {
       if(!_ok(it)) return;
       const v = vMap[it.variant_id];
@@ -31539,7 +31542,7 @@ function _pledEntries(kind, id){
     _withArch(invoicesData, 'inv').filter(i => i && i.customer_id === id && i.status !== 'voided' && i.status !== 'rejected').forEach(i => {
       const d = _pledDay(bsInvDay(i)), t = ts(i.created_at, d);
       const items = (i.items || []).length;
-      out.push({ day: d, ts: t, desc: '🧾 بل ' + (i.invoice_no || '') + (Number(i.cust_bill_no) > 0 ? ' (' + String(i.cust_bill_no).padStart(3, '0') + ')' : '') + ' — ' + items + ' مال', red: _pledBillGross(i), green: 0 }); // 🛠️ (28 اکتوبر): واپسی سے پہلے کا پورا بل — واپسی الگ سبز لائن میں (پہلے دو بار کٹتی تھی)
+      out.push({ day: d, ts: t, desc: '🧾 بل ' + (i.invoice_no || '') + (Number(i.cust_bill_no) > 0 ? ' (' + String(i.cust_bill_no).padStart(3, '0') + ')' : '') + ' — ' + items + ' مال' + (Number(i.rebate) > 0 ? ' — 🏷️ ڈسکاؤنٹ ' + Math.round(i.rebate).toLocaleString('en-US') + (i.rebate_note ? ' (' + i.rebate_note + ')' : '') : ''), red: _pledBillGross(i), green: 0 }); // 🛠️ (28 اکتوبر): واپسی سے پہلے کا پورا بل — واپسی الگ سبز لائن میں (پہلے دو بار کٹتی تھی)
       const cash = (typeof bsBillCash === 'function') ? bsBillCash(i) : 0;
       if(cash > 0) out.push({ day: d, ts: t + 1, desc: '💵 بل کے ساتھ وصولی', red: 0, green: cash });
       (i.items || []).filter(it => it && it.returned && Number(it.returnAmount) > 0).forEach(it => out.push({ day: d, ts: t + 2, desc: '↩️ واپسی — ' + (it.name || '') + (it.returnQty ? ' × ' + it.returnQty : ''), red: 0, green: Number(it.returnAmount) || 0 }));
@@ -31705,6 +31708,7 @@ async function pmEditCollection(pid){
     financeDummy.cashInHand = (Number(financeDummy.cashInHand) || 0) + cash;
   }
   const userNote = String(window.__pe.note || '').trim();
+  if(pm.inv_id == null){ const _iv = (invoicesData || []).find(i => i && _bePayOf(pm, i)); if(_iv) pm.inv_id = _iv.invoice_id; } // 💵 FM#650: نوٹ بدلے تب بھی بل کی ترمیم میں یہی وصولی نظر آئے
   Object.assign(pm, { amount: nAmt, balance_before: before, balance_after: c.total_receivable, wallet_added: pm.method === 'Wallet' ? 0 : toWallet, wallet_after: c.wallet_balance,
     biz_date: nDay, note: userNote, edited: true, edited_at: new Date().toISOString(), edited_by: (AppState.currentUser && AppState.currentUser.name) || 'admin',
     edit_from: { amount: P.amt, day } });
@@ -47731,7 +47735,7 @@ function openBillEdit(invoiceId){
   if(AppState.currentRole !== 'admin'){ alert('🔒 بل میں ترمیم صرف ایڈمن کر سکتا ہے'); return; }
   const inv = (invoicesData || []).find(i => i.invoice_id === invoiceId); if(!inv) return;
   if(inv.status === 'voided'){ alert('یہ بل مٹایا جا چکا ہے'); return; }
-  window.__be = { id: invoiceId, recv: 0, disc: Number(inv.discount) || 0, dtype: inv.discount_type || '', rows: (inv.items || []).map((it, idx) => ({ idx, vid: it.variant_id, name: it.name || '', qty: Number(it.qty) || 0, price: Number(it.unitPrice) || 0, labor: Number(it.laborPerUnit) || 0, locked: !!it.returned, removed: false, isNew: false })) };
+  window.__be = { id: invoiceId, recv: 0, recvNote: '', reb: Number(inv.rebate) || 0, rebNote: inv.rebate_note || '', disc: Number(inv.discount) || 0, dtype: inv.discount_type || '', rows: (inv.items || []).map((it, idx) => ({ idx, vid: it.variant_id, name: it.name || '', qty: Number(it.qty) || 0, price: Number(it.unitPrice) || 0, labor: Number(it.laborPerUnit) || 0, locked: !!it.returned, removed: false, isNew: false })) };
   let ov = document.getElementById('beOverlay');
   if(!ov){ ov = document.createElement('div'); ov.id = 'beOverlay'; ov.style.cssText = 'position:fixed; inset:0; z-index:10075; background:rgba(15,23,42,.6); display:flex; align-items:center; justify-content:center; padding:8px;'; document.body.appendChild(ov); }
   ov.style.display = 'flex';
@@ -47743,7 +47747,29 @@ function _beTotals(inv){
   const tax = Math.round(sub * (Number(inv.tax_percent) || 0) / 100);
   // 🛠️ (28 اکتوبر، حساب کی جانچ): واپس ہوئی لائن (تالا لگی) کی واپسی رقم بل کے ٹوٹل سے پہلے ہی کٹ چکی — ترمیم پر دوبارہ نہ جڑے
   const ret = rows.reduce((a, r) => { const o = (inv.items || [])[r.idx]; return a + ((!r.isNew && r.locked && o && o.returned) ? (Number(o.returnAmount) || 0) : 0); }, 0);
-  return { grand: _beRound(sub + lab + ((window.__be && window.__be.disc != null) ? (Number(window.__be.disc) || 0) : (Number(inv.discount) || 0)) + tax - ret), tax };
+  return { grand: _beRound(sub + lab + ((window.__be && window.__be.disc != null) ? (Number(window.__be.disc) || 0) : (Number(inv.discount) || 0)) + tax - ret - ((window.__be && window.__be.reb != null) ? (Number(window.__be.reb) || 0) : (Number(inv.rebate) || 0))), tax };
+}
+/* 💵 FM#650 (ہیلپ ڈیسک #850): کون سی وصولی اس بل کے ساتھ جڑی ہے — نئی میں inv_id، پرانی (#556 سے) میں نوٹ سے پہچان */
+function _bePayOf(pm, inv){
+  if(!pm || !inv || pm.direction !== 'in' || pm.party_type !== 'customer' || pm.party_id !== inv.customer_id) return false;
+  if(pm.inv_id != null) return pm.inv_id === inv.invoice_id;
+  const t = new Date(pm.created_at || 0).getTime() || 0, b = new Date(inv.created_at || 0).getTime() || 0;
+  return t >= b && String(pm.note || '').indexOf('✏️ بل ' + inv.invoice_no + ' کی ترمیم میں وصولی') === 0;
+}
+function _beRecvLines(inv){
+  const out = [], bc = Number(inv.cash_received_now) || 0, wa = Number(inv.wallet_applied) || 0;
+  if(bc > 0) out.push({ t: 'بل بناتے وقت', at: inv.created_at, a: bc });
+  if(wa > 0) out.push({ t: 'ایڈوانس (والٹ) سے', at: inv.created_at, a: wa });
+  let P = paymentsData || []; try{ P = _withArch(paymentsData, 'pay') || P; }catch(e){}
+  P.filter(pm => _bePayOf(pm, inv)).sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || ''))).forEach(pm => out.push({ t: _payUserNote(pm.note).replace(/^✏️ بل .* کی ترمیم میں وصولی$/, '') || 'ترمیم میں وصولی', at: pm.created_at, a: Number(pm.amount) || 0 }));
+  return out;
+}
+/* 💵 FM#650: بل بنتے وقت ادا شدہ رقم — ترمیم کے بعد بھی وہی (پہلے ترمیم پر بعد کی وصولیاں بھی اس میں جڑ جاتیں، تو وہی رقم کھاتے / کیش / لال ڈبے میں دو بار گنی جاتی) */
+function _bePaidAtBill(inv){
+  const old = Number(inv.paid_now) || 0, wa = Number(inv.wallet_applied) || 0, pmn = String(inv.payment_method || '');
+  if(inv.customer_id == null || (!inv.edited && !(inv.transfers || []).length)) return old;
+  if(pmn === 'cash' && !(Number(inv.cash_received_now) > 0)) return old; // پورا نقد بل
+  return _beRound(wa + Math.max(0, (Number(inv.cash_received_now) || 0) - (Number(inv.previous_balance) || 0)));
 }
 // FM2911SU565 (#479): پرانے بل کی ترمیم میں اضافی چارجز (رکشہ / ریڑھی...) کی قسم کی فہرست — بلنگ والی فہرست سے، ورنہ طے شدہ
 function _beExOpts(cur){
@@ -47766,6 +47792,9 @@ function beRender(){
       <td style="padding:3px; border-bottom:1px solid #e2e8f0; width:72px;"><input type="number" inputmode="decimal" value="${r.price}" ${r.locked ? 'disabled' : ''} oninput="window.__be.rows[${i}].price=Math.max(0,parseFloat(this.value)||0); beUpdTotal()" style="${inp}"></td>
       <td style="padding:3px; border-bottom:1px solid #e2e8f0; width:54px;"><input type="number" inputmode="decimal" value="${r.labor}" ${r.locked ? 'disabled' : ''} oninput="window.__be.rows[${i}].labor=Math.max(0,parseFloat(this.value)||0); beUpdTotal()" style="${inp}"></td>
       <td style="padding:3px; border-bottom:1px solid #e2e8f0; width:34px; text-align:center;">${r.locked ? '' : `<button type="button" onclick="window.__be.rows[${i}].removed=true; beRender()" style="width:30px; height:30px; border:none; border-radius:8px; background:#fee2e2; color:#b91c1c; font-size:15px; cursor:pointer;">✖</button>`}</td></tr>`).join('');
+  const noteInp = 'flex:1.8; min-width:0; box-sizing:border-box; height:38px; border:1.5px solid #cbd5e1; border-radius:8px; padding:0 8px; font-size:14px; font-family:inherit; background:#fff;';
+  const recvL = _beRecvLines(inv), recvAt = x => { try{ const d = new Date(x); return isNaN(d) ? '' : String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + ' ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }catch(e){ return ''; } };
+  const recvHtml = recvL.length ? `<div id="beRecvList" style="margin:2px 0 4px; background:#fff; border:1px solid #86efac; border-radius:9px;">${recvL.map((x, i) => `<div style="display:flex; align-items:center; gap:6px; padding:2px 8px; font-size:14px; line-height:1.9;${i ? ' border-top:1px solid #dcfce7;' : ''}"><span style="flex:1; min-width:0;">✅ ${esc(x.t)} <small dir="ltr" style="font-family:Arial,sans-serif; color:#64748b; white-space:nowrap;">${recvAt(x.at)}</small></span><b dir="ltr" style="font-family:Arial,sans-serif; color:#15803d; white-space:nowrap;">Rs. ${f(x.a)}</b></div>`).join('')}</div>` : '';
   const opts = _beAllVariants().map(v => `<option value="${v.vid}">${esc((v.serial ? v.serial + ' — ' : '') + v.name)}</option>`).join('');
   ov.innerHTML = `<div dir="rtl" style="width:100%; max-width:640px; max-height:94vh; display:flex; flex-direction:column; background:#fff; border-radius:18px; overflow:hidden; font-family:'JameelNooriNastaleeq','Noto Nastaliq Urdu',serif;">
     <div style="background:linear-gradient(135deg,#1d4ed8,#1e3a8a); color:#fff; padding:8px 12px; display:flex; align-items:center; gap:8px;">
@@ -47781,7 +47810,15 @@ function beRender(){
         </div></div>
       ${inv.customer_id != null ? `<div style="margin-top:10px; padding:8px; border:2px solid #16a34a; border-radius:12px; background:#ecfdf5;">
         <div style="font-size:15px; font-weight:800; line-height:1.8;">💵 وصولی (گاہک سے ملی رقم)</div>
-        <input type="number" id="beRecv" inputmode="decimal" value="${st.recv || ''}" placeholder="رقم" oninput="window.__be.recv=Math.max(0,parseFloat(this.value)||0)" style="${inp} font-size:18px;"></div>` : ''}
+        ${recvHtml}
+        <div style="display:flex; gap:6px; margin-top:4px; align-items:center;">
+          <input type="text" id="beRecvNote" value="${esc(st.recvNote).replace(/"/g, '&quot;')}" maxlength="60" placeholder="کس مد میں؟ (مثلاً ریڑھی کرایہ)" oninput="window.__be.recvNote=this.value" style="${noteInp}">
+          <input type="number" id="beRecv" inputmode="decimal" value="${st.recv || ''}" placeholder="${recvL.length ? 'نئی رقم' : 'رقم'}" oninput="window.__be.recv=Math.max(0,parseFloat(this.value)||0)" style="${inp} flex:1;"></div></div>` : ''}
+      <div style="margin-top:10px; padding:8px; border:2px solid #db2777; border-radius:12px; background:#fdf2f8;">
+        <div style="font-size:15px; font-weight:800; line-height:1.8;">🏷️ ڈسکاؤنٹ / رعایت (بل میں سے کم)</div>
+        <div style="display:flex; gap:6px; margin-top:4px; align-items:center;">
+          <input type="text" id="beRebNote" value="${esc(st.rebNote).replace(/"/g, '&quot;')}" maxlength="60" placeholder="کس چیز کا؟ (کرایہ، سبزی خراب…)" oninput="window.__be.rebNote=this.value" style="${noteInp}">
+          <input type="number" id="beReb" inputmode="decimal" value="${st.reb || ''}" placeholder="رقم" oninput="window.__be.reb=Math.max(0,parseFloat(this.value)||0); beUpdTotal()" style="${inp} flex:1;"></div></div>
       <div style="margin-top:10px; padding:8px; border:2px dashed #16a34a; border-radius:12px; background:#f0fdf4;">
         <div style="font-size:15px; font-weight:800; line-height:1.8;">➕ نئی چیز ڈالیں</div>
         <input type="text" id="beSearch" placeholder="🔍 نام یا سیریل" oninput="beFilter()" style="width:100%; box-sizing:border-box; height:38px; margin:3px 0; border:1.5px solid #86efac; border-radius:9px; padding:0 8px; font-size:15px;">
@@ -47846,9 +47883,12 @@ async function beSave(){
   });
   { const _od = Number(inv.discount) || 0, _nd = Number(st.disc) || 0, _ot = String(inv.discount_type || ''), _nt = String(st.dtype || ''); // FM2911SU565 (#479)
     if(_od !== _nd || (_nd > 0 && _ot !== _nt)) changes.push(`➕ اضافی چارجز${_nt ? ' (' + _nt + ')' : ''}: ${_od} → ${_nd}`); }
-  { const _rv0 = (inv.customer_id != null) ? (Number(st.recv) || 0) : 0; if(_rv0 > 0) changes.push(`💵 وصولی: Rs. ${Math.round(_rv0).toLocaleString('en-US')}`); } // FM0512SA574 (#556)
+  { const _or = Number(inv.rebate) || 0, _nr = Number(st.reb) || 0, _on = String(inv.rebate_note || ''), _nn = _nr > 0 ? String(st.rebNote || '').trim() : ''; // 🏷️ FM#650 (#850)
+    if(_or !== _nr || _on !== _nn) changes.push(`🏷️ ڈسکاؤنٹ${_nn ? ' (' + _nn + ')' : ''}: ${_or} → ${_nr}`); }
+  { const _rv0 = (inv.customer_id != null) ? (Number(st.recv) || 0) : 0; if(_rv0 > 0) changes.push(`💵 وصولی${String(st.recvNote || '').trim() ? ' (' + String(st.recvNote).trim() + ')' : ''}: Rs. ${Math.round(_rv0).toLocaleString('en-US')}`); } // FM0512SA574 (#556)
   if(!changes.length){ alert('کوئی تبدیلی نہیں کی گئی'); return; }
   const T = _beTotals(inv), oldGrand = Number(inv.grand_total) || 0, delta = _beRound(T.grand - oldGrand);
+  if(T.grand < 0 && Number(st.reb) > 0){ alert('ڈسکاؤنٹ پورے بل سے زیادہ نہیں ہو سکتا'); return; }
   const f = n => Math.round(Number(n) || 0).toLocaleString('en-US');
   const esc = x => String(x == null ? '' : x).replace(/</g, '&lt;');
   const ok = await uDialog({ title: '⚠️ بل میں ترمیم کریں؟', tone: 'red', okText: 'ہاں، آگے', cancelText: '✖ واپس',
@@ -47880,6 +47920,8 @@ async function beSave(){
   });
   inv.items = newItems; inv.tax_amount = T.tax; inv.grand_total = T.grand;
   inv.discount = Number(st.disc) || 0; inv.discount_type = inv.discount > 0 ? String(st.dtype || '') : ''; // FM2911SU565 (#479): اضافی چارجز
+  const _paid0 = _bePaidAtBill(inv);
+  if(Number(st.reb) > 0){ inv.rebate = _beRound(st.reb); inv.rebate_note = String(st.rebNote || '').trim(); } else if(inv.rebate != null){ inv.rebate = 0; inv.rebate_note = ''; } // 🏷️ FM#650
   const c = inv.customer_id != null ? (customersData || []).find(x => x && x.customer_id === inv.customer_id) : null;
   if(c){
     const due = getInvoiceAmountDue(inv), nd = _beRound(due + delta);
@@ -47896,7 +47938,7 @@ async function beSave(){
   }
   // 💵 FM0512SA574 (#556): ترمیم کے وقت گاہک نے جو وصولی دی وہ بھی اسی وقت کھاتے میں — بقایا کم، پرانے بل پہلے صاف، زائد رقم والٹ میں، کیش میں اضافہ، ادائیگیوں کی فہرست میں اندراج
   let _recvDone = 0;
-  { const _rv = (c && Number(st.recv) > 0) ? _beRound(Number(st.recv)) : 0;
+  { const _rv = (c && Number(st.recv) > 0) ? _beRound(Number(st.recv)) : 0, _rn = String(st.recvNote || '').trim().replace(/ — /g, ' '), _nt = `✏️ بل ${inv.invoice_no} کی ترمیم میں وصولی` + (_rn ? ' — 📝 ' + _rn : '');
     if(_rv > 0){
       const bal0 = Number(c.total_receivable) || 0;
       const sp = calcCollectSplit(c, _rv, 'cash');
@@ -47906,12 +47948,12 @@ async function beSave(){
       c.wallet_balance = _beRound((Number(c.wallet_balance) || 0) + sp.toWallet);
       const _day = bizDateKey(), _cur = (typeof bizCurrentDate === 'function') ? bizCurrentDate() : _day;
       c.walletHistory = c.walletHistory || [];
-      if(sp.toDue > 0) c.walletHistory.unshift({ type: 'receivable_collected', amount: sp.toDue, via: 'cash', date: _day, note: `✏️ بل ${inv.invoice_no} کی ترمیم میں وصولی` });
+      if(sp.toDue > 0) c.walletHistory.unshift({ type: 'receivable_collected', amount: sp.toDue, via: 'cash', date: _day, note: _nt });
       if(sp.toWallet > 0) c.walletHistory.unshift({ type: 'deposit', amount: sp.toWallet, via: 'cash', date: _day, note: 'اضافی وصولی — والٹ (ایڈوانس) میں جمع' });
-      try{ recordPaymentEntry({ direction: 'in', party_type: 'customer', party_id: c.customer_id, party_name: c.name, amount: _rv, balance_before: bal0, balance_after: c.total_receivable, wallet_added: sp.toWallet, wallet_after: c.wallet_balance, method: 'Cash', cash_amount: _rv, note: `✏️ بل ${inv.invoice_no} کی ترمیم میں وصولی`, biz_date: _day, cash_day: _cur }); }catch(e){ console.warn('edit recv payment entry', e); }
+      try{ recordPaymentEntry({ direction: 'in', party_type: 'customer', party_id: c.customer_id, party_name: c.name, amount: _rv, balance_before: bal0, balance_after: c.total_receivable, wallet_added: sp.toWallet, wallet_after: c.wallet_balance, method: 'Cash', cash_amount: _rv, note: _nt, inv_id: inv.invoice_id, biz_date: _day, cash_day: _cur }); }catch(e){ console.warn('edit recv payment entry', e); }
       _recvDone = _rv;
     } }
-  inv.paid_now = Math.max(0, _beRound(inv.grand_total - (Number(inv.amount_due) || 0)));
+  inv.paid_now = c ? Math.max(0, Math.min(inv.grand_total, _paid0)) : inv.grand_total; // 💵 FM#650: صرف بل کے ساتھ کی ادائیگی — بعد کی وصولی الگ اندراج ہے، دو بار نہ گنی جائے
   inv.edited = true;
   inv.edits = (inv.edits || []).concat([{ at: new Date().toISOString(), by, from: oldGrand, to: T.grand, changes, before }]);
   try{ recomputeReservedFromOrders(); }catch(e){}
@@ -48291,7 +48333,9 @@ function getBillSummaryRows(invoice){
   const payableAmount = Math.max(0, totalAmount - recoveredAmount); // قابلِ ادا رقم = ٹوٹل − وصولی
 
   // ---------- 🧾 صدام کی ترتیب (اوپر سے نیچے): آج کا بل → سابقہ رقم → ٹوٹل رقم → وصولی رقم → قابلِ ادا رقم ----------
-  rows.push(['آج کا بل', thisBill]);
+  const _reb = Number(invoice.rebate) || 0, _rebN = _reb > 0 ? String(invoice.rebate_note || '').trim() : ''; // 🏷️ FM#650 (#850)
+  rows.push(['آج کا بل', thisBill + _reb]);
+  if(_reb > 0) rows.push(['ڈسکاؤنٹ / رعایت', -_reb, false, _rebN ? '(' + _rebN + ')' : '', _rebN]);
   rows.push(['سابقہ رقم', prevGross]);
   rows.push(['ٹوٹل رقم', totalAmount]);
   // 💳 FM2211SU546: آج کی وصولی کے حصے — بل کے ساتھ نقد (بل کا طریقہ) + والٹ + بل سے پہلے / بعد کی ہر وصولی
@@ -48749,6 +48793,7 @@ async function _renderInvoiceToCanvasInner(invoice, paperWidthMM = 80, highlight
   } else {
     const laborChk = (invoice.items || []).reduce((s,i) => s + i.qty*(i.laborPerUnit||0), 0);
     if((invoice.discount && invoice.discount > 0) || laborChk > 0) estimatedHeight += 44;
+    if(Number(invoice.rebate) > 0) estimatedHeight += 26;
     if(laborChk > 0) estimatedHeight += 20; // ---------- 💪 صدام کی ہدایت: مزدوری کی اضافی لائن کے لیے مزید جگہ ----------
     if(invoice.tax_amount && invoice.tax_amount > 0) estimatedHeight += 20;
   }
@@ -49120,6 +49165,7 @@ async function _renderInvoiceToCanvasInner(invoice, paperWidthMM = 80, highlight
   // حتمی ٹوٹل موجود ہوتا ہے — یہاں الگ سے "گرینڈ ٹوٹل" دوبارہ لکھنا اسے دو جگہ، غیر منسلک دکھاتا تھا ---------- -->
   if(!invoice.customer_id){
     ctx.font = FP('bold 20px');
+    if(Number(invoice.rebate) > 0){ ctx.font = FP('14px'); ctx.fillText('ڈسکاؤنٹ / رعایت' + (invoice.rebate_note ? ' (' + invoice.rebate_note + ')' : '') + ': − Rs. ' + Number(invoice.rebate).toFixed(decimals), summaryColRight, y); y += 26; ctx.font = FP('bold 20px'); } // 🏷️ FM#650
     ctx.fillText('گرینڈ ٹوٹل: Rs. ' + invoice.grand_total.toFixed(decimals), summaryColRight, y);
     y += 34;
   }
@@ -49295,6 +49341,7 @@ async function renderInvoiceToA4Canvas(invoice, highlightMatchKey = null){
   if(!invoice.customer_id){
     const laborChkA4 = (invoice.items || []).reduce((s,i) => s + i.qty*(i.laborPerUnit||0), 0);
     if((invoice.discount && invoice.discount > 0) || laborChkA4 > 0) estimatedHeight += Math.round(50*fscale);
+    if(Number(invoice.rebate) > 0) estimatedHeight += Math.round(30*fscale);
     if(laborChkA4 > 0) estimatedHeight += Math.round(26*fscale); // ---------- 💪 صدام کی ہدایت: مزدوری کی اضافی لائن ----------
     if(invoice.tax_amount && invoice.tax_amount > 0) estimatedHeight += Math.round(26*fscale);
   }
@@ -49538,6 +49585,7 @@ async function renderInvoiceToA4Canvas(invoice, highlightMatchKey = null){
     ctx.fillStyle = '#1a1a1a';
   }
 
+  if(!invoice.customer_id && Number(invoice.rebate) > 0){ ctx.font = FP('14px'); ctx.fillText('ڈسکاؤنٹ / رعایت' + (invoice.rebate_note ? ' (' + invoice.rebate_note + ')' : '') + ': − Rs. ' + Number(invoice.rebate).toFixed(0), tableLeft + 10, y); y += lineStepA4b; } // 🏷️ FM#650
   // ---------- Grand Total — رنگین ہائی لائٹ باکس ----------
   ctx.fillStyle = theme.primary;
   ctx.fillRect(tableLeft, y, tableRight - tableLeft, grandTotalBoxH);
@@ -49573,7 +49621,8 @@ async function renderInvoiceToA4Canvas(invoice, highlightMatchKey = null){
     ctx.strokeStyle = rc.border; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(sumLeft, rowTop); ctx.lineTo(sumRight, rowTop); ctx.stroke();
 
-    allSummaryRowsA4.forEach(([label, val, isFinal], idx) => {
+    allSummaryRowsA4.forEach(([label0, val, isFinal, , rebNote], idx) => {
+      const label = rebNote ? label0 + ' (' + String(rebNote).slice(0, 28) + ')' : label0;
       if(idx % 2 === 1){ ctx.fillStyle = hexToRgba(theme.primary, 0.06); ctx.fillRect(sumLeft+0.5, rowTop+0.5, sumBoxW-1, sumRowH); }
       ctx.font = FP(isFinal ? 'bold 17px' : 'bold 14px');
       ctx.fillStyle = '#1a1a1a';
@@ -50284,6 +50333,7 @@ function buildInvoicePlainText(invoice){
     }
   });
   lines.push('-'.repeat(cols));
+  if(Number(invoice.rebate) > 0) lines.push(padRightMono('Discount', cols - totalW) + padLeftMono('-Rs.' + Number(invoice.rebate).toFixed(decimals), totalW));
   lines.push(padRightMono('Grand Total', cols - totalW) + padLeftMono('Rs.' + invoice.grand_total.toFixed(decimals), totalW));
   lines.push('', centerMono('Thank you for your purchase!', cols), '', '', '');
   return lines.join('\n');
@@ -60399,7 +60449,7 @@ function chEditAll(variantId, chalanNo){
         var e = line('st', 'v' + id, b.n, 'سٹاک ' + a.s + ' → ' + b.s + ' (' + sg(d) + ')' + (why.length ? ' — ' + why.join('، ') : '') + ' · بکنگ ' + bB + tag, Object.assign({ b: a.s, a: b.s }, X, chBy[id] && src.k === 'sync' ? { by: chBy[id] } : {}));
         L.push(e);
         if(rest && src.k !== 'sync' && !X.ok){ e.w = 1; un.push({ id: id, n: b.n, rest: rest, e: e }); }
-        dayAdd(id, b.n, a.s, b.s, chIn[id] || 0, soldD[id] || 0, src.k === 'sync' ? rest : 0, src.k === 'sync' ? 0 : rest, zq);
+        dayAdd(id, b.n, a.s, b.s, chIn[id] || 0, soldD[id] || 0, src.k === 'sync' ? rest : 0, (src.k === 'sync' || X.ok) ? 0 : rest, zq, X.ok && src.k !== 'sync' ? rest : 0);
       }
     });
     return { L: L, un: un };
@@ -60407,10 +60457,10 @@ function chEditAll(variantId, chalanNo){
 
   /* ---------- دن کا حساب (رات 12 بجے کے ملاپ کے لیے) ---------- */
   var DY = jget(DAY_K, null);
-  function dayAdd(id, n, s0, s1, cin, sold, syn, un, zq){
+  function dayAdd(id, n, s0, s1, cin, sold, syn, un, zq, okq){
     var dk = dayKey(); if(!DY || DY.day !== dk) return;
     var r = DY.v[id] || (DY.v[id] = { n: n, o: s0, c: s0, in: 0, sold: 0, syn: 0, un: 0 });
-    r.n = n; r.c = s1; r.in = r2(r.in + cin); r.sold = r2(r.sold + sold); r.syn = r2(r.syn + syn); r.un = r2(r.un + un); if(zq) r.z = r2((r.z || 0) + zq);
+    r.n = n; r.c = s1; r.in = r2(r.in + cin); r.sold = r2(r.sold + sold); r.syn = r2(r.syn + syn); r.un = r2(r.un + un); if(zq) r.z = r2((r.z || 0) + zq); if(okq) r.k = r2((r.k || 0) + okq);   /* ✅ FM#650 (#849): منظور شدہ درستی «بغیر وجہ» نہیں */
     jset(DAY_K, DY);
   }
 
@@ -60582,19 +60632,34 @@ function chEditAll(variantId, chalanNo){
       if(!old || localStorage.getItem('fmRec621_nd') === old.day) return;   /* ایک دن کا ملاپ ایک ہی بار */
       try{ localStorage.setItem('fmRec621_nd', old.day); }catch(x){}
       var rows = Object.keys(old.v).map(function(k){ return [k, old.v[k]]; }), bad = [];
-      rows.forEach(function(x){ var r = x[1]; if(Math.abs(r.un) > 0.001) bad.push('«' + r.n + '» صبح ' + r.o + ' + چالان ' + r.in + ' − بل ' + r.sold + (r.syn ? ' ± دوسرا فون ' + sg(r.syn) : '') + (r.z ? ' 🧹 سٹاک زیرو ' + sg(r.z) : '') + ' ⇒ ' + r2(r.o + r.in - r.sold + r.syn + (r.z || 0)) + ' مگر رات ' + r.c + ' (بغیر وجہ ' + sg(r.un) + ')'); });
-      var inv = [];
-      Object.keys(B.v).forEach(function(id){ var v = B.v[id], bk = B.bk[id] || 0;
-        if(v.s < -0.001) inv.push('«' + v.n + '» منفی ' + v.s);
-        if(v.has && Math.abs(v.s - v.cq) > 0.01) inv.push('«' + v.n + '» سٹاک ' + v.s + ' ≠ چالان ' + v.cq);
-        if(bk > Math.max(0, v.s) + 0.001) inv.push('«' + v.n + '» بکنگ ' + bk + ' > سٹاک ' + v.s); });
-      var ok = !bad.length && !inv.length;
-      var e = line('dy', '', '', (ok ? '✅ ' : '⚠️ ') + 'دن ' + old.day + ' کا ملاپ — ' + rows.length + ' چیزوں میں حرکت' + (ok ? '، سب ٹھیک' : ' — ' + bad.concat(inv).slice(0, 8).join('؛ ')), ok ? null : { w: 1 });
-      keep(pend.splice(0)); setTimeout(flush, 800);
+      rows.forEach(function(x){ var r = x[1]; if(Math.abs(r.un) > 0.001) bad.push('«' + r.n + '» صبح ' + r.o + ' + چالان ' + r.in + ' − بل ' + r.sold + (r.syn ? ' ± دوسرا فون ' + sg(r.syn) : '') + (r.z ? ' 🧹 سٹاک زیرو ' + sg(r.z) : '') + (r.k ? ' ✅ منظور شدہ درستی ' + sg(r.k) : '') + ' ⇒ ' + r2(r.o + r.in - r.sold + r.syn + (r.z || 0) + (r.k || 0)) + ' مگر رات ' + r.c + ' (بغیر وجہ ' + sg(r.un) + ')'); });
       var sus = {}; jget(L_K, []).forEach(function(x){ try{ var z = JSON.parse(x); if(z.w && z.s && dayKey(z.t) === old.day) z.s.split(' ← ').forEach(function(f){ sus[f] = 1; }); }catch(y){} });
-      if(!ok) jset('fmRec621_nt', { day: old.day, L: bad.concat(inv), S: Object.keys(sus).slice(0, 8) });   /* ٹکٹ: جب ایڈمن لاگ اِن ہو (nightSend) */
-      nightSend();
+      jset('fmRec621_np', { day: old.day, n: rows.length, bad: bad, S: Object.keys(sus).slice(0, 8), t: Date.now(), k: 0 });
+      setTimeout(nightGo, 45000);
     }catch(e){}
+  }
+  /* 🌙 FM#650 (#849): رات بھر بند پڑا فون صبح کھلے تو اس کے پاس کل کی پرانی تصویر ہوتی ہے — منفی / سٹاک≠چالان / بکنگ>سٹاک کی جانچ اب
+     سرور سے تازہ کرنے کے بعد (45 سیکنڈ، پھر بھی غلط ہو تو دو بار اور ایک ایک منٹ بعد)؛ نیٹ نہ ہو تو نیٹ آنے تک انتظار */
+  var ngBusy = 0, UP0 = Date.now();
+  function nightInv(){ var B = snap(), inv = [];
+    Object.keys(B.v).forEach(function(id){ var v = B.v[id], bk = B.bk[id] || 0;
+      if(v.s < -0.001) inv.push('«' + v.n + '» منفی ' + v.s);
+      if(v.has && Math.abs(v.s - v.cq) > 0.01) inv.push('«' + v.n + '» سٹاک ' + v.s + ' ≠ چالان ' + v.cq);
+      if(bk > Math.max(0, v.s) + 0.001) inv.push('«' + v.n + '» بکنگ ' + bk + ' > سٹاک ' + v.s); });
+    return inv; }
+  function nightGo(){
+    var np = jget('fmRec621_np', null); if(!np || ngBusy || Date.now() - UP0 < 40000 || navigator.onLine === false) return;
+    ngBusy = 1;
+    var fin = function(){ setTimeout(function(){ ngBusy = 0; try{
+      var inv = nightInv(), bad = np.bad || [], ok = !bad.length && !inv.length;
+      if(inv.length && np.k < 2){ np.k++; jset('fmRec621_np', np); return; }
+      localStorage.removeItem('fmRec621_np');
+      line('dy', '', '', (ok ? '✅ ' : '⚠️ ') + 'دن ' + np.day + ' کا ملاپ — ' + np.n + ' چیزوں میں حرکت' + (ok ? '، سب ٹھیک' : ' — ' + bad.concat(inv).slice(0, 8).join('؛ ')), ok ? null : { w: 1 });
+      keep(pend.splice(0)); setTimeout(flush, 800);
+      if(!ok) jset('fmRec621_nt', { day: np.day, L: bad.concat(inv), S: np.S || [] });   /* ٹکٹ: جب ایڈمن لاگ اِن ہو (nightSend) */
+      nightSend();
+    }catch(e){} }, 3000); };
+    try{ var pr = W.fmStk638 && fmStk638.pull && fmStk638.pull(); if(pr && typeof pr.then === 'function') pr.then(fin, fin); else fin(); }catch(e){ fin(); }
   }
   function nightSend(){
     try{
@@ -60606,7 +60671,7 @@ function chEditAll(variantId, chalanNo){
       PBTHelp.crash(err, { file: 'NIGHT ' + n.day + ' | dev: ' + DEV, ur: 'فروٹ منڈی بلیک باکس — دن ' + n.day + ' کا ملاپ نہیں ملا: ' + n.L.slice(0, 2).join('؛ '), shot: false });
     }catch(e){}
   }
-  setInterval(function(){ try{ nightSend(); if(DY && DY.day !== dayKey() && last){ var B = snap(); nightly(DY, B); DY = { day: dayKey(), v: {} }; jset(DAY_K, DY); } }catch(e){} }, 60000);
+  setInterval(function(){ try{ nightSend(); nightGo(); if(DY && DY.day !== dayKey() && last){ var B = snap(); nightly(DY, B); DY = { day: dayKey(), v: {} }; jset(DAY_K, DY); } }catch(e){} }, 60000);
 
   /* ---------- 📜 کہانی (ایڈمن) ---------- */
   var F = { o: '', q: '', k: '', day: 0 }, cloudCache = {};
@@ -61979,54 +62044,7 @@ html body .pbtPw686:active{transform:scale(.92)}
      📏 آئندہ ہر عارضی درستی کا اصول (FM CLAUDE.md): (1) نشانہ اصل ریکارڈ کی پہچان سے (چالان کا ts / بل کا id) — مقدار کے اتفاق سے کبھی نہیں؛
      (2) «ہو چکا» سرور پر، ایک ہی فون جیت سکے (exists:false شرط)؛ (3) مقررہ تاریخ کے بعد خود بند۔
 
-     🧷 FM#647 ایک بار کی صفائی (#834–#836، مالک کی منظوری 21/12): LIV7 کے بنائے تین فالتو «پرانا سٹاک» چالان #1 — صرف یہی تین (ts سے پہچان)،
-     صرف تب جب ہٹانے کے بعد چالانوں کا جوڑ سٹاک سے زیادہ نہ ہو (یعنی واقعی فالتو ہوں)؛ سٹاک کو ہاتھ نہیں لگتا۔ 24/12 کے بعد خود بند۔ */
-  var FIX834 = { '29': 1797859863495, '41': 1797859863497, '53': 1797859863498 }, FIX834_END = new Date(2026, 11, 24, 23, 59).getTime(), fix834Busy = false;
-  function fix834Apply(){
-    var n = 0;
-    eachV(list(), function(v){
-      var ts = FIX834[v.variant_id]; if(!ts || !Array.isArray(v.chalans)) return;
-      var i = -1; v.chalans.forEach(function(c, j){ if(c && Number(c.ts) === ts && c.source === 'پرانا سٹاک' && Number(c.chalanNo) === 1) i = j; });
-      if(i < 0) return;
-      var q = Number(v.chalans[i].qty) || 0, sum = 0; v.chalans.forEach(function(c){ if(c) sum += Number(c.qty) || 0; });
-      if(q > 0.005 && r2(sum - q) < r2(v.stock) - 0.005) return;   /* ہٹانے سے جوڑ سٹاک سے کم ہو جائے → فالتو نہیں، نہ چھیڑیں */
-      v.chalans.splice(i, 1); n++;
-    });
-    return { n: n };
-  }
-  W.fmFix834Run = fix834Apply;
-  async function fixClaim(id){   /* سرور پر «میں کر رہا ہوں» — صرف پہلا فون جیتتا ہے */
-    var tok = await ensureFirebaseAuth(); if(!tok) return false;
-    var r = await commit({ writes: [{ update: { name: docName(id), fields: { at: { integerValue: String(Date.now()) }, dev: { stringValue: DEV } } }, currentDocument: { exists: false } }] });
-    return !!(r && r.ok);
-  }
-  async function fix834(){
-    if(fix834Busy || Date.now() > FIX834_END || localStorage.getItem('fmStk647_fix834') || !on() || !isAdm() || !canCloud() || Date.now() - T0 < 30000) return;
-    var has = false; eachV(list(), function(v){ var ts = FIX834[v.variant_id]; if(ts && (v.chalans || []).some(function(c){ return c && Number(c.ts) === ts; })) has = true; });
-    if(!has) return;
-    fix834Busy = true;
-    try{
-      if(!(await _stkSyncPull())) return;
-      await flush(true);
-      if(!(await fixClaim('fmFix647_834'))){ localStorage.setItem('fmStk647_fix834', JSON.stringify({ at: Date.now(), other: 1 })); lg({ e: 'fix834-other' }); return; }
-      /* سرور پر جو خانہ واقعی ہے (اور اپنی نہ بھیجی تبدیلی) صرف اتنا ہی منفی — جو سرور پر نہیں اسے نہیں چھیڑتے (کبھی منفی نہیں) */
-      var P = pend(), x = {}, bef = {};
-      eachV(list(), function(v){ var ts = FIX834[v.variant_id]; (v.chalans || []).forEach(function(c){ if(c && Number(c.ts) === ts) bef[v.variant_id] = ck(v, c); }); });
-      var r = W.fmFix834Run();
-      eachV(list(), function(v){ var k = bef[v.variant_id]; if(!k) return; var still = (v.chalans || []).some(function(c){ return c && ck(v, c) === k; });
-        if(!still && (hasS(k) || P[k])){ var w = want(k, P); if(w > 0.005) x[k] = r2(-w); } });
-      if(Object.keys(x).length) enqueue('fix834', 'fix834', x);
-      exp = snap();
-      localStorage.setItem('fmStk647_fix834', JSON.stringify({ at: Date.now(), n: r.n }));
-      lg({ e: 'fix834', n: r.n });
-      try{ saveProductsLight(); }catch(e){}
-      try{ pushProductsToCloud(); }catch(e){}
-      await flush(true);
-      refreshUi();
-    }catch(e){ lg({ e: 'fix834-fail', m: String(e && e.message || e) }); }
-    finally{ fix834Busy = false; }
-  }
-  setInterval(function(){ try{ fix834(); }catch(e){} }, 10000);
+     🧷 FM#647 کی ایک بار کی صفائی (fix834) 21/12 شام 7:12 پر ہو چکی — کوڈ FM#650 میں ہٹا دیا۔ */
   W.fmStk638 = { report: report, panel: panel, pull: _stkSyncPull, flush: flush, seed: seed, off: turnOff, state: function(){ return { S: S, Q: Q, depth: depth, exp: exp }; }, _check: check };
 })();
 </script>
