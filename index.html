@@ -10634,8 +10634,9 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#651'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '📼 بلیک باکس: ایک ہی وقت میں بہت کام ہو تو ریکارڈ خود اگلے ڈبے میں جاتا ہے، ڈبہ کبھی نہیں بھرتا · ڈبوں کا میٹر اب بالکل اصل سائز بتاتا ہے · دکان کے حساب میں کوئی تبدیلی نہیں (#859)';
+const APP_BUILD_VERSION = 'FM#652'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '📒 گاہک کے صفحے پر بل کا «بل کے بعد بقایا» اب ترمیم کے بعد بھی درست — ریٹ / چارجز / ڈسکاؤنٹ کی تبدیلی اور ترمیم میں لی گئی وصولی اس میں شامل؛ پہلے ترمیم شدہ بل بھی خود ٹھیک نظر آئیں گے۔ کھاتہ، بقایا اور سٹاک ویسے ہی۔';
+const UPDATE_NOTE_651 = '📼 بلیک باکس: ایک ہی وقت میں بہت کام ہو تو ریکارڈ خود اگلے ڈبے میں جاتا ہے، ڈبہ کبھی نہیں بھرتا · ڈبوں کا میٹر اب بالکل اصل سائز بتاتا ہے · دکان کے حساب میں کوئی تبدیلی نہیں (#859)';
 const UPDATE_NOTE_649 = '👤 بلیک باکس کی ہر لائن میں کام کرنے والے کا نام اور عہدہ — «ایڈمن صدام نے کیا» / «منشی عبدالوہاب نے کیا»؛ دوسرے فون سے آیا کام بھی اصل کرنے والے کے نام سے۔';
 const UPDATE_NOTE_648 = '🔐 چالان حذف اب دو تصدیق کے بعد کرنے والے کا اپنا PIN بھی مانگتا ہے؛ بلیک باکس میں ہر ایسا کام عہدہ + نام کے ساتھ — «ایڈمن صدام نے چالان ہٹایا / منشی عبدالوہاب نے …»، کس فون سے؛ کافی دیر بند فون کھلنے پر بکنگ کا وقتی غلط الارم ختم۔';
 const UPDATE_NOTE_647 = '🧷 نیا فون جڑنے پر سٹاک / چالان کی گڑبڑ ختم: چالان کلاؤڈ سے پہنچنے سے پہلے فون خود «پرانا سٹاک» چالان نہیں بناتا (ساگ، توری، گول کدو کے دوہرے چالان صاف)؛ پرانی ایک بار والی سٹاک درستی ہمیشہ کے لیے بند — نئے فون پر دوبارہ نہیں چلے گی۔';
@@ -31063,7 +31064,7 @@ function renderCustomerBillsSection(customerId){
           return `
             <div class="billRow pcCard ${isPending?'pending':''}" style="flex-direction:column; align-items:stretch; cursor:default; background:linear-gradient(180deg, ${voided ? '#f1f5f9' : _pal[0]}, #ffffff); border:2px solid ${voided ? '#94a3b8' : _pal[1]}; box-shadow:0 4px 12px rgba(0,0,0,.08);${voided ? ' opacity:.75;' : ''}">
               <div style="text-align:center;"><span class="pcDate" dir="ltr" style="background:linear-gradient(135deg, ${_pal[1]}, ${_pal[2]});">📅 ${_day}</span></div>
-              <div dir="rtl" style="display:flex; gap:5px;">${_cap('📤 مال دیا (بل)', _f(inv.grand_total), '#fee2e2', '#991b1b')}${_cash > 0 ? _cap('💵 ساتھ وصولی', _f(_cash), '#dcfce7', '#166534') : ''}${inv.new_balance != null ? _cap('📒 بل کے بعد بقایا', _f(inv.new_balance), '#e0f2fe', '#075985') : ''}</div>
+              <div dir="rtl" style="display:flex; gap:5px;">${_cap('📤 مال دیا (بل)', _f(inv.grand_total), '#fee2e2', '#991b1b')}${_cash > 0 ? _cap('💵 ساتھ وصولی', _f(_cash), '#dcfce7', '#166534') : ''}${inv.new_balance != null ? _cap('📒 بل کے بعد بقایا', _f(beAfterBal652(inv)), '#e0f2fe', '#075985') : ''}</div>
               <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:#fff; border-radius:16px; padding:4px 8px; border:1px solid ${_pal[1]}55;">
                 <div class="brInfo">
                   <div class="brDate">${inv.invoice_no || ''}${Number(inv.cust_bill_no) > 0 ? ' · بل ' + String(inv.cust_bill_no).padStart(3, '0') : ''} · ${_items} مال${voided ? ' · 🗑️ مٹایا گیا' : (inv.status === 'edited' || inv.edited ? ' · ✏️ ترمیم شدہ' : '')}</div>
@@ -47771,6 +47772,16 @@ function _beRecvLines(inv){
   let P = paymentsData || []; try{ P = _withArch(paymentsData, 'pay') || P; }catch(e){}
   P.filter(pm => _bePayOf(pm, inv)).sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || ''))).forEach(pm => out.push({ t: _payUserNote(pm.note).replace(/^✏️ بل .* کی ترمیم میں وصولی$/, '') || 'ترمیم میں وصولی', at: pm.created_at, a: Number(pm.amount) || 0 }));
   return out;
+}
+/* 📒 FM#652: «بل کے بعد بقایا» صرف دکھانے کا حساب — new_balance بل بنتے وقت کی رقم ہے، ترمیم اسے نہیں بدلتی؛ یہاں ہر ترمیم کا فرق (edits) جڑتا
+   اور ترمیم میں لی گئی وصولی کٹتی ہے۔ محفوظ بل / کھاتہ کبھی نہیں بدلتا، اس لیے پرانے ترمیم شدہ بل بھی خود درست نظر آتے ہیں۔ */
+function beAfterBal652(inv){
+  const n = Number(inv.new_balance) || 0;
+  if(!(inv.edits || []).length) return n;
+  const d = inv.edits.reduce((t, e) => t + ((Number(e && e.to) || 0) - (Number(e && e.from) || 0)), 0);
+  let P = paymentsData || []; try{ P = _withArch(paymentsData, 'pay') || P; }catch(e){}
+  const r = P.reduce((t, pm) => t + (_bePayOf(pm, inv) && !pm.deleted ? Number(pm.amount) || 0 : 0), 0);
+  return Math.max(0, _beRound(n + d - r));
 }
 /* 💵 FM#650: بل بنتے وقت ادا شدہ رقم — ترمیم کے بعد بھی وہی (پہلے ترمیم پر بعد کی وصولیاں بھی اس میں جڑ جاتیں، تو وہی رقم کھاتے / کیش / لال ڈبے میں دو بار گنی جاتی) */
 function _bePaidAtBill(inv){
