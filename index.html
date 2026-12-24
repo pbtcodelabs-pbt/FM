@@ -10460,8 +10460,9 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#654'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '📦 پیکج منگوانا اب آسان: پیکج چنیں، اکاؤنٹ نمبر اسی صفحے پر، اور منظوری ہوتے ہی ایپ خود چالو۔ کوڈ لکھنے کی ضرورت ختم۔';
+const APP_BUILD_VERSION = 'FM#655'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '📋 بکنگ بھی اب سرور پر: ہر آرڈر الگ خانے میں — منشی کی بکنگ ایڈمن تک پوری اور جلدی پہنچتی ہے، دو فونوں کے آرڈر کا نمبر نہیں ٹکراتا، حذف یا مکمل آرڈر واپس زندہ نہیں ہوتا۔ سب خودکار، کچھ دبانا نہیں۔';
+const UPDATE_NOTE_654 = '📦 پیکج منگوانا اب آسان: پیکج چنیں، اکاؤنٹ نمبر اسی صفحے پر، اور منظوری ہوتے ہی ایپ خود چالو۔ کوڈ لکھنے کی ضرورت ختم۔';
 const UPDATE_NOTE_653 = '🆔 ایک دکان، ایک FM ID — ملازم یا دوسرے فون پر الگ ID نہیں بنتی، سب دکان کے پیکج سے چلتے ہیں';
 const UPDATE_NOTE_652 = '📒 گاہک کے صفحے پر بل کا «بل کے بعد بقایا» اب ترمیم کے بعد بھی درست — ریٹ / چارجز / ڈسکاؤنٹ کی تبدیلی اور ترمیم میں لی گئی وصولی اس میں شامل؛ پہلے ترمیم شدہ بل بھی خود ٹھیک نظر آئیں گے۔ کھاتہ، بقایا اور سٹاک ویسے ہی۔';
 const UPDATE_NOTE_651 = '📼 بلیک باکس: ایک ہی وقت میں بہت کام ہو تو ریکارڈ خود اگلے ڈبے میں جاتا ہے، ڈبہ کبھی نہیں بھرتا · ڈبوں کا میٹر اب بالکل اصل سائز بتاتا ہے · دکان کے حساب میں کوئی تبدیلی نہیں (#859)';
@@ -61506,6 +61507,487 @@ html body .pbtPw686:active{transform:scale(.92)}
 
      🧷 FM#647 کی ایک بار کی صفائی (fix834) 21/12 شام 7:12 پر ہو چکی — کوڈ FM#650 میں ہٹا دیا۔ */
   W.fmStk638 = { report: report, panel: panel, pull: _stkSyncPull, flush: flush, seed: seed, off: turnOff, state: function(){ return { S: S, Q: Q, depth: depth, exp: exp }; }, _check: check };
+})();
+</script>
+<script type="text/fm-boot" id="fmAoSrvJs">
+/* 📋 FM#655 (مالک کا حکم، 20 دسمبر 2026 — «بکنگ بھی سرور پر، سٹاک کی طرح»): ہر بکنگ (آرڈر) سرور پر اپنے الگ خانے میں
+   پرانا طریقہ: سب آرڈر ایک ہی ڈبے shopData/advanceOrders میں — ہر فون پوری فہرست ملا کر لکھتا (1MB حد، نمبر ٹکراؤ، چیزیں کم پہنچنا)۔
+   نیا (چالو ہو تو — shopData/aoLive.on):
+   • ہر آرڈر shopData/ao_<id> (خانے: j = آرڈر، del = حذف کا نشان، by = فون، aoAt = سرور کا وقت)۔ فون صرف وہی آرڈر لکھتا ہے جو اس نے بدلا
+   • نیا آرڈر: «پہلے سے نہ ہو» شرط؛ ترمیم: updateTime شرط — دو فون ایک ساتھ بدلیں تو سرور والا پڑھ کر ملاپ (پرانا اصول) پھر دوبارہ
+   • ایک نمبر پر دو الگ آرڈر → اپنا نئے نمبر پر؛ پہچان = بننے کا وقت (createdAt)، صرف نمبر کبھی نہیں
+   • حذف = نشان، اور صرف وہ جو advDeletedIds میں درج ہو — فون کی فہرست سے بغیر حذف غائب آرڈر سرور سے واپس آتا ہے، سرور سے کبھی نہیں مٹتا
+   • ایڈمن فون پرانے ڈبے میں آئینہ لکھتا ہے (پرانے ورژن والے فون اور ہنگامی بندش کے لیے)؛ 7 دن پرانے مکمل / حذف خانے صاف
+   ⚠️ آرڈر کے خانے / بکنگ کا حساب (recomputeReservedFromOrders) / سٹاک نہیں بدلا — صرف کلاؤڈ تک پہنچنے کا راستہ۔ */
+(function(){
+  'use strict';
+  var W = window, D = document;
+  var LIVE = 'aoLive', PRE = 'ao_', PAGE = 300, DAY = 864e5;
+  var LG_K = 'fmAoSrv_lg', AU_K = 'fmAoSrv_auto', GC_K = 'fmAoSrv_gc';
+  function jget(k, d){ try{ var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
+  function jset(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+  var DEV = localStorage.getItem('fmRec621_dev') || localStorage.getItem('fmStk638_dev') || 'X';
+  /* حالت اور بنیاد ایک ہی خانے میں (بڑی الماری) — دونوں ہمیشہ ایک ہی لمحے کے */
+  var Z = loadFromStorage('aoSrv', null) || {};
+  var S = Z.S || { on: false, ep: 0, seen: '', fullAt: 0 };  // seen = آخری دیکھا aoAt
+  var B = Z.B || {};                                          // {id: {s: سرور والی شکل, ut, del, c: پہچان}}
+  var OB = Z.OB || null;                                      // چالو ہونے سے پہلے کی بنیاد (پرانا advOrdersSyncBase)
+  var TR = Z.TR || {};                                        // {id: پہچان} — نیا آرڈر بھیجا مگر جواب ابھی نہیں ملا
+  var DU = Z.DU || {};                                        // {id:1} — یہ حذف صرف دوہری کاپی کا ہے، آرڈر کا نہیں
+  var MB = loadFromStorage('aoSrvMir', null) || {};           // {id: [نشان، …]} — آخری 5 آئینوں میں کیا لکھا تھا (تازہ پہلے)
+  var KD = loadFromStorage('aoSrvKd', null) || [];            // پرانے فونوں کو پہلے سے معلوم حذف نمبر — ان کی بازگشت نیا حذف نہیں
+  var busyPush = false, again = false, lastOk = 0, mirAt = 0, mirSig = '', oldSeenAt = 0;
+  function on(){ return S.on === true && Number(S.ep) > 0; }
+  function setBase(){ var m = {}; Object.keys(B).forEach(function(id){ if(!B[id].del) m[id] = B[id].s; }); advOrdersSyncBase = m; }
+  function save(){ setBase(); saveToStorage('aoSrv', { S: S, B: B, OB: OB, TR: TR, DU: DU }); }
+  function lg(o){ try{ var L = jget(LG_K, []); o.t = Date.now(); L.push(o); if(L.length > 200) L = L.slice(-200); jset(LG_K, L); }catch(e){} }
+  function isAdm(){ try{ return AppState.currentRole === 'admin'; }catch(e){ return false; } }
+  function canCloud(){ try{ return typeof ensureFirebaseAuth === 'function' && _isOwnerAuth(AppState.settings.fbAuth) && navigator.onLine !== false; }catch(e){ return false; } }
+  function st(o){ return _stableStr(o); }
+  function cl(o){ return JSON.parse(JSON.stringify(o)); }
+  function pj(s){ try{ return s ? JSON.parse(s) : null; }catch(e){ return null; } }
+  function hs(s){ var h = 5381; for(var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36) + '.' + s.length; }
+  function idn(o){ return !o ? '' : (o.createdAt ? String(o.createdAt) : _advIdent(o)); }
+  function idf(o){ return !o ? '' : (o.createdAt ? _advIdent(o) : ''); }   // پوری پہچان: وقت + ملازم + گاہک — نمبر الگ ہو تب بھی وہی آرڈر
+  function gone(id){ return (advDeletedIds || []).indexOf(id) >= 0; }
+  function ungone(id){ advDeletedIds = (advDeletedIds || []).filter(function(x){ return x !== id; }); saveToStorage('advDeletedIds', advDeletedIds); }
+  function oldDone(o){ return _advDone(o) && _advAgeDays(o) >= 3; }
+  function utc(a, b){ function n(x){ var p = String(x || '').replace('Z', '').split('.'); return p[0] + '.' + ((p[1] || '') + '000000000').slice(0, 9); } a = n(a); b = n(b); return a < b ? -1 : a > b ? 1 : 0; }
+
+  /* ---------- سرور ---------- */
+  function docName(id){ return 'projects/' + FIREBASE_PROJECT_ID + '/databases/(default)/documents/shopData/' + id; }
+  async function post(verb, body){
+    var tok = await ensureFirebaseAuth(); if(!tok) throw new Error('no-auth');
+    return fetch('https://firestore.googleapis.com/v1/projects/' + FIREBASE_PROJECT_ID + '/databases/(default)/documents:' + verb + '?key=' + FIREBASE_API_KEY,
+      { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok }, body: JSON.stringify(body) });
+  }
+  function commit(writes){ return post('commit', { writes: writes }); }
+  function parseDoc(d){
+    var f = d.fields || {};
+    return { id: Number(String(d.name || '').split('/').pop().slice(PRE.length)), o: pj(f.j && f.j.stringValue), del: !!(f.del && f.del.booleanValue), dup: !!(f.dup && f.dup.booleanValue), ut: d.updateTime, at: (f.aoAt && f.aoAt.timestampValue) || '', name: d.name };
+  }
+  async function getOne(id){
+    var r = await authFirestoreFetch('shopData/' + PRE + id + '?key=' + FIREBASE_API_KEY, { cache: 'no-store' });
+    if(r && r.status === 404) return { id: id, missing: true };
+    if(!r || !r.ok) return null;
+    return parseDoc(await r.json());
+  }
+  /* aoAt > since والے سب خانے، صفحہ وار (بہت سے آرڈر ایک ہی لمحے کے ہوں تب بھی کوئی نہ رہے)؛ ناکامی = null */
+  async function query(since){
+    var out = [], cur = null;
+    for(var p = 0; p < 60; p++){
+      var q = { from: [{ collectionId: 'shopData' }], where: { fieldFilter: { field: { fieldPath: 'aoAt' }, op: 'GREATER_THAN', value: { timestampValue: since } } },
+        orderBy: [{ field: { fieldPath: 'aoAt' }, direction: 'ASCENDING' }, { field: { fieldPath: '__name__' }, direction: 'ASCENDING' }], limit: PAGE };
+      if(cur) q.startAt = { values: [{ timestampValue: cur.at }, { referenceValue: cur.name }], before: false };
+      var r = await post('runQuery', { structuredQuery: q });
+      if(!r || !r.ok) return null;
+      var rows = (await r.json() || []).filter(function(x){ return x && x.document; });
+      rows.forEach(function(x){ var d = parseDoc(x.document); cur = d; if(/\/shopData\/ao_\d+$/.test(d.name)) out.push(d); });
+      if(rows.length < PAGE) return out;
+    }
+    return null;
+  }
+
+  /* ---------- فون کی فہرست ---------- */
+  /* ایک آرڈر کا ملاپ — پرانا اصول (mergeAdvanceOrderLists کا اندر والا حصہ) جوں کا توں */
+  function mergeOne(baseS, l, c, preferCloud){
+    var lChanged = preferCloud ? false : (!baseS || st(l) !== baseS);
+    var m = lChanged ? _advSticky(l, c) : _advSticky(c, l);
+    var lt = Number(l.itemsTs) || 0, ct = Number(c.itemsTs) || 0, src = null;
+    if(lt !== ct) src = lt > ct ? l : c;
+    else if(!lt && (l.items || []).length !== (c.items || []).length) src = (l.items || []).length > (c.items || []).length ? l : c;
+    if(src && src.items){ m.items = cl(src.items); if(src.itemsTs) m.itemsTs = src.itemsTs; }
+    return m;
+  }
+  function find(id){ return (advanceOrdersData || []).find(function(o){ return o && o.id === id; }) || null; }
+  function dropLocal(id, noMark){ advanceOrdersData = (advanceOrdersData || []).filter(function(o){ return !(o && o.id === id); }); if(!noMark) _advRememberDeleted(id); }
+  function putLocal(o){ var i = (advanceOrdersData || []).findIndex(function(x){ return x && x.id === o.id; }); if(i >= 0) advanceOrdersData[i] = o; else advanceOrdersData.push(o); }
+  function aoKeepSync(){ advanceOrdersData.sort(function(a, b){ return new Date(b.createdAt) - new Date(a.createdAt); }); saveToStorage('advanceOrders', advanceOrdersData); try{ recomputeReservedFromOrders(); }catch(e){} }
+  function maxId(){ var m = Math.max(0, (Number(nextAdvOrderId) || 1) - 1); (advanceOrdersData || []).forEach(function(o){ m = Math.max(m, Number(o && o.id) || 0); }); Object.keys(B).forEach(function(k){ m = Math.max(m, Number(k) || 0); }); (advDeletedIds || []).forEach(function(x){ m = Math.max(m, Number(x) || 0); }); return m; }
+  function bumpNext(){ var m = maxId(); if(m >= nextAdvOrderId){ nextAdvOrderId = m + 1; try{ saveToStorage('nextAdvOrderId', nextAdvOrderId); }catch(e){} } }
+  function repoint(from, to){   // کھلی اسکرین (منشی کا آرڈر / بل) بھی نئے نمبر پر
+    try{ if(typeof otSavedOrderId !== 'undefined' && otSavedOrderId === from) otSavedOrderId = to; }catch(e){}
+    try{ if(typeof Billing !== 'undefined' && Billing && Billing.sourceAdvanceOrderId === from) Billing.sourceAdvanceOrderId = to; }catch(e){}
+  }
+  function renum(l){
+    var from = l.id, nid = maxId() + 1; l.renumberedFrom = from; l.id = nid; nextAdvOrderId = nid + 1; try{ saveToStorage('nextAdvOrderId', nextAdvOrderId); }catch(e){}
+    repoint(from, nid);
+    lg({ e: 'renum', from: from, to: nid }); return nid;
+  }
+  /* یہی آرڈر (اسی وقت بنا ہوا) سرور پر کسی اور نمبر سے پہلے ہی موجود ہے؟ */
+  function elsewhere(o, more){ var c = idf(o); if(!c) return false; return Object.keys(B).some(function(k){ return Number(k) !== o.id && !B[k].del && B[k].f === c; }) || !!(more && more[c] && more[c] !== o.id); }
+  /* اس نمبر پر سرور کا اور فون کا آرڈر الگ الگ ہیں: فون والا نئے نمبر پر (یا وہی آرڈر پہلے سے کہیں اور ہو تو صرف ہٹے) */
+  function clash(l, more){ if(elsewhere(l, more)){ dropLocal(l.id, true); lg({ e: 'dup-drop', id: l.id }); return 0; } return renum(l); }
+
+  /* ---------- سرور سے صرف بدلے ہوئے آرڈر ---------- */
+  function applySync(list){
+    var ch = false, more = {}, moved = [];
+    list.forEach(function(x){ if(x.o && !x.del) more[idf(x.o)] = x.id; });
+    list.forEach(function(x){
+      if(!(x.id > 0)) return;
+      if(x.at && utc(x.at, S.seen) > 0){ S.seen = x.at; S.sAt = Date.now(); }
+      var b = B[x.id]; if(b && utc(x.ut, b.ut) <= 0) return;       // پہلے سے معلوم
+      var l = find(x.id), c = idn(x.o);
+      if(x.del){
+        if(l){ var same = c ? c === idn(l) : !!(b && !b.del && b.c === idn(l)); if(same){ dropLocal(x.id); if(x.dup) moved.push([l, b && !b.del ? b.s : null]); } else clash(l, more); ch = true; }
+        else _advRememberDeleted(x.id);
+        B[x.id] = { s: '', ut: x.ut, del: 1, c: c, f: idf(x.o) }; if(x.dup) B[x.id].dup = 1; delete TR[x.id]; return;
+      }
+      if(!x.o) return;
+      var sv = st(x.o);
+      if(l && c !== idn(l)){ clash(l, more); l = null; ch = true; }
+      if(!l && gone(x.id)){
+        // فون پر یہ نمبر حذف درج ہے: وہی آرڈر ہو تو حذف سرور پر بھی جائے، کوئی اور آرڈر ہو تو وہ آنے دیا جائے
+        var mine = (b && b.c) || TR[x.id] || (OB && OB[x.id] ? idn(pj(OB[x.id])) : '');
+        if(mine && mine === c){ B[x.id] = { s: sv, ut: x.ut, c: c, f: idf(x.o) }; return; }
+        ungone(x.id);
+      }
+      if(!l){ if(!oldDone(x.o)){ putLocal(cl(x.o)); ch = true; } }
+      else if(!b){ var ob = OB && OB[x.id], m1 = mergeOne(ob || null, l, x.o, !ob && !TR[x.id]); if(st(m1) !== st(l)){ putLocal(m1); ch = true; } }
+      else if(st(l) === b.s){ if(b.s !== sv){ putLocal(cl(x.o)); ch = true; } }
+      else { putLocal(mergeOne(b.s, l, x.o)); ch = true; }
+      B[x.id] = { s: sv, ut: x.ut, c: c, f: idf(x.o) }; delete TR[x.id];
+    });
+    // دوہری کاپی والا نمبر ہٹا: اس فون کی ابھی نہ بھیجی ترمیم باقی رہنے والے نمبر پر؛ وہ نمبر یہاں نہ ہو تو آرڈر گم نہیں، نئے نمبر پر رہے
+    moved.forEach(function(p){ var l = p[0], c = idf(l), k = (advanceOrdersData || []).find(function(o){ return o && c && idf(o) === c; });
+      if(k){ if(st(l) !== p[1]){ var o = cl(l); o.id = k.id; var m = mergeOne(p[1], o, k); m.id = k.id; if(k.renumberedFrom != null) m.renumberedFrom = k.renumberedFrom; else delete m.renumberedFrom; putLocal(m); } repoint(l.id, k.id); }
+      else if(!oldDone(l) && !Object.keys(B).some(function(i){ return B[i].del && !B[i].dup && B[i].f === c; })){ var n = cl(l); renum(n); putLocal(n); } });
+    return ch;
+  }
+  /* فون کی فہرست کی دیکھ بھال: بغیر حذف غائب → واپس؛ 3 دن پرانے مکمل (سرور تک پہنچے ہوئے) → فون سے ہٹیں */
+  function tidySync(){
+    var ch = false, have = {};
+    (advanceOrdersData || []).forEach(function(o){ if(o) have[o.id] = 1; });
+    Object.keys(B).forEach(function(k){ var id = Number(k), b = B[k]; if(b.del || have[id] || gone(id)) return; var o = pj(b.s); if(!o || oldDone(o)) return; putLocal(o); ch = true; lg({ e: 'back', id: id }); });
+    // ایک ہی آرڈر دو نمبروں سے (دو فونوں نے الگ الگ اٹھایا): سب فون ایک ہی اصول — سب سے چھوٹا نمبر رہے، باقی «دوہری کاپی» کے نشان سے ہٹیں
+    var dead = {}, G = {}; Object.keys(B).forEach(function(k){ var b = B[k]; if(b.del && !b.dup && b.f) dead[b.f] = 1; });
+    (advanceOrdersData || []).forEach(function(o){ var c = idf(o); if(c) (G[c] = G[c] || []).push(o); });
+    Object.keys(G).forEach(function(c){ var L = G[c];
+      if(dead[c]){ L.forEach(function(o){ dropLocal(o.id); }); ch = true; lg({ e: 'dead-copy', n: L.length }); return; }
+      if(L.length < 2) return;
+      L.sort(function(x, y){ var bx = B[x.id] && !B[x.id].del ? 0 : 1, by = B[y.id] && !B[y.id].del ? 0 : 1; return bx - by || x.id - y.id; });
+      var k = L[0]; L.slice(1).forEach(function(o){ var m = mergeOne(null, k, o); m.id = k.id; k = m; DU[o.id] = 1; });
+      save(); L.slice(1).forEach(function(o){ dropLocal(o.id); }); putLocal(k); ch = true; lg({ e: 'dup', id: k.id, n: L.length }); });
+    var n0 = advanceOrdersData.length;
+    advanceOrdersData = advanceOrdersData.filter(function(o){ if(!o || !oldDone(o)) return !!o; var b = B[o.id]; return !(b && !b.del && b.s === st(o)); });
+    return ch || advanceOrdersData.length !== n0;
+  }
+  async function aoPullSync(){
+    if(!canCloud()) return null;
+    var full = !S.seen || Date.now() - (Number(S.fullAt) || 0) > 20 * 36e5, ep = S.ep, t0 = B, k0 = {};
+    if(full) Object.keys(B).forEach(function(k){ k0[k] = B[k].ut; });
+    // پچھلے ڈیڑھ منٹ میں کچھ آیا ہو تو 60 سیکنڈ پیچھے سے (دیر سے پہنچا آرڈر نہ رہے)، ورنہ ٹھیک وہیں سے — بے کار میں وہی آرڈر بار بار نہ پڑھے جائیں
+    var fresh = Date.now() - (Number(S.sAt) || 0) < 90000;
+    var list = await query(full ? '1970-01-01T00:00:00Z' : fresh ? new Date(Date.parse(S.seen) - 60000).toISOString() : S.seen);
+    if(!list || S.ep !== ep || B !== t0) return null;
+    var ch = applySync(list);
+    if(full){
+      // دن میں ایک بار پورا ملاپ: جو خانہ سرور پر اب نہیں (7 دن بعد کی صفائی) وہ یہاں بھی نہ رہے
+      var on1 = {}; list.forEach(function(x){ on1[x.id] = 1; });
+      Object.keys(k0).forEach(function(k){ var id = Number(k), b = B[k]; if(on1[id] || !b || b.ut !== k0[k]) return; var l = find(id); if(l && !b.del && st(l) === b.s){ dropLocal(id, true); ch = true; } delete B[k]; });
+      S.fullAt = Date.now(); OB = null;
+    }
+    if(tidySync()) ch = true;
+    if(list.length || full || ch){ bumpNext(); save(); }
+    if(ch) aoKeepSync();
+    lastOk = Date.now();
+    return { ch: ch };
+  }
+
+  /* ---------- چالو / بند کا نشان ---------- */
+  async function readLive(){
+    var r = await authFirestoreFetch('shopData/' + LIVE + '?key=' + FIREBASE_API_KEY, { cache: 'no-store' });
+    if(r && r.status === 404) return { on: false, ep: 0, auto: '', ut: null, dl: [] };
+    if(!r || !r.ok) return null;
+    var d = await r.json(), f = d.fields || {};
+    return { on: !!(f.on && f.on.booleanValue), ep: Number((f.ep && f.ep.integerValue) || 0), auto: (f.auto && f.auto.stringValue) || '', ut: d.updateTime, dl: pj(f.deletedIds && f.deletedIds.stringValue) || [] };
+  }
+  async function checkLive(){
+    if(!canCloud()) return false;
+    var L = null; try{ L = await readLive(); }catch(e){ return false; } if(!L) return false;
+    var was = on(), oldEp = S.ep;
+    S.on = L.on; S.ep = L.ep;
+    if(on() && (!was || oldEp !== S.ep)){
+      // ابھی چالو ہوا: پرانی بنیاد یاد رکھیں، پھر سب آرڈر سرور سے
+      var base = advOrdersSyncBase || {}, dl = {}; L.dl.forEach(function(x){ dl[x] = 1; });
+      OB = base; B = {}; TR = {}; DU = {}; S.seen = ''; S.fullAt = 0;
+      (advanceOrdersData || []).slice().forEach(function(o){ if(!o || !dl[o.id]) return;
+        if(Object.prototype.hasOwnProperty.call(base, o.id) && idn(pj(base[o.id])) === idn(o)) dropLocal(o.id);   // چالو ہونے سے پہلے کسی اور فون نے حذف کیا
+        else renum(o); });                                                       // نیا آرڈر، صرف نمبر حذف شدہ والا
+      _advMergeDeletedList(L.dl);
+      try{ saveToStorage('advOrdersSyncBase', null); }catch(e){}
+      lg({ e: 'new-ep', ep: S.ep }); save(); aoKeepSync();
+    } else if(was && !on()){ advOrdersSyncBase = null; saveToStorage('advOrdersSyncBase', null); B = {}; OB = null; TR = {}; DU = {}; S.seen = ''; saveToStorage('aoSrv', { S: S, B: B }); lg({ e: 'off-seen' }); }
+    return true;
+  }
+
+  /* ---------- بھیجنا: صرف بدلے / نئے / حذف آرڈر ---------- */
+  function wUpd(id, o, pre){
+    var w = { update: { name: docName(PRE + id), fields: { j: { stringValue: JSON.stringify(o) }, del: { booleanValue: false }, by: { stringValue: DEV } } }, updateTransforms: [{ fieldPath: 'aoAt', setToServerValue: 'REQUEST_TIME' }] };
+    if(pre) w.currentDocument = pre; return w;
+  }
+  function wDel(id, s){
+    return { update: { name: docName(PRE + id), fields: { j: { stringValue: s || 'null' }, del: { booleanValue: true }, dup: { booleanValue: !!DU[id] }, by: { stringValue: DEV } } }, updateTransforms: [{ fieldPath: 'aoAt', setToServerValue: 'REQUEST_TIME' }] };
+  }
+  function preOf(b){ return b ? { updateTime: b.ut } : { exists: false }; }
+  async function aoSendSync(id){
+    for(var a = 0; a < 5; a++){
+      var l = find(id), b = B[id];
+      if(!l){
+        if(!b || b.del || !gone(id)) return true;
+        var rd = await commit([wDel(id, b.s)]); if(!rd || !rd.ok) return false;
+        B[id] = { s: '', ut: (await rd.json()).writeResults[0].updateTime, del: 1, c: b.c, f: b.f }; if(DU[id]){ B[id].dup = 1; delete DU[id]; } return true;
+      }
+      if(b && b.del){ if(b.c === idn(l)){ dropLocal(id); return true; } id = clash(l); if(!id) return true; continue; }
+      if(b){ var m0 = mergeOne(b.s, l, pj(b.s)); if(st(m0) !== st(l)){ putLocal(m0); l = m0; } if(st(l) === b.s) return true; }  // پرانے بیک اپ سے آئی کاپی «مکمل» کو واپس نہ کھولے
+      var sent = cl(l); if(!b){ TR[id] = idn(sent); save(); }
+      var r = await commit([wUpd(id, sent, preOf(b))]);
+      if(r && r.ok){ B[id] = { s: st(sent), ut: (await r.json()).writeResults[0].updateTime, c: idn(sent), f: idf(sent) }; delete TR[id]; return true; }
+      if(!r || r.status < 400 || r.status >= 500 || r.status === 401 || r.status === 403 || r.status === 429) return false;
+      // شرط ناکام: سرور والا پڑھ کر فیصلہ
+      var sv = await getOne(id); if(!sv) return false;
+      if(sv.missing){ if(!b) return false; delete B[id]; continue; }
+      if(!sv.del && !sv.o) return false;
+      applySync([sv]);
+      var l2 = find(id);
+      if(!l2 || idn(l2) !== idn(sent)){ var mv = (advanceOrdersData || []).find(function(o){ return o && idn(o) === idn(sent); }); if(!mv) return true; id = mv.id; }
+    }
+    return false;
+  }
+  function dirtyIds(){
+    var ids = [], seen = {};
+    (advanceOrdersData || []).forEach(function(o){ if(!o || o.id == null) return; seen[o.id] = 1; var b = B[o.id]; if(b && !b.del && st(o) === b.s) return; ids.push(o.id); });
+    Object.keys(B).forEach(function(k){ var id = Number(k); if(!seen[id] && !B[k].del && gone(id)) ids.push(id); });
+    return ids;
+  }
+  /* نئے آرڈر بہت سے ہوں (نیٹ کے بعد) تو ایک ہی کھیپ میں؛ شرط ناکام ہو تو نیچے ایک ایک کر کے */
+  async function sendNewSync(ids){
+    var nw = ids.filter(function(id){ return !B[id] && find(id); }); if(nw.length < 4) return true;
+    for(var i = 0; i < nw.length; i += 50){
+      var part = nw.slice(i, i + 50).map(function(id){ return cl(find(id)); }); part.forEach(function(o){ TR[o.id] = idn(o); }); save();
+      var r = await commit(part.map(function(o){ return wUpd(o.id, o, { exists: false }); }));
+      if(!r) return false; if(!r.ok){ if(r.status >= 500 || r.status === 429 || r.status === 401 || r.status === 403) return false; continue; }
+      var j = await r.json(); part.forEach(function(o, n){ B[o.id] = { s: st(o), ut: j.writeResults[n].updateTime, c: idn(o), f: idf(o) }; delete TR[o.id]; });
+    }
+    return true;
+  }
+  async function _aoPush(){
+    _advStampItems();
+    saveToStorage('advanceOrders', advanceOrdersData); saveToStorage('nextAdvOrderId', nextAdvOrderId);
+    if(busyPush){ again = true; return true; }
+    busyPush = true; var ok = true, why = 'srv';
+    try{
+      if(!canCloud()){ why = 'net'; throw new Error('offline'); }
+      if(!(await aoPullSync())) throw new Error('pull');
+      var ids = dirtyIds(), before = st(advanceOrdersData);
+      if(ids.length){
+        if(!(await sendNewSync(ids))) throw new Error('send');
+        ids = dirtyIds(); for(var i = 0; i < ids.length; i++) if(!(await aoSendSync(ids[i]))) ok = false;
+        bumpNext(); save(); if(st(advanceOrdersData) !== before) aoKeepSync();
+      }
+      if(ok) mirror();
+    }catch(e){ ok = false; if(navigator.onLine === false || /fetch|network/i.test(String(e && e.message))) why = 'net'; try{ save(); }catch(x){} }
+    busyPush = false;
+    try{ saveToStorage('advPushPending', !ok); saveToStorage('advPushErr', ok ? null : { at: Date.now(), e: why }); }catch(e){}
+    try{ if(typeof W._advSyncStrip600 === 'function') W._advSyncStrip600(); }catch(e){}
+    if(again){ again = false; setTimeout(function(){ try{ pushAdvanceOrdersToCloud(); }catch(e){} }, 300); }
+    return ok;
+  }
+  async function _aoFetchSync(silent){
+    try{
+      if(!(await checkLive())) return false;
+      if(!on()) return null;
+      if(!(await aoPullSync())) return false;
+      try{ _advVaultHeal(false); }catch(e){}
+      recomputeReservedFromOrders();
+      if(dirtyIds().length) setTimeout(function(){ try{ pushAdvanceOrdersToCloud(); }catch(e){} }, 500);
+      if(!silent && typeof renderAdvanceOrdersScreen === 'function' && D.getElementById('advOrderListWrap')) renderAdvanceOrdersScreen();
+      try{ if(currentScreenName === 'orderTaking' && typeof refreshOtAfterStockChange === 'function') refreshOtAfterStockChange(); }catch(e){}
+      try{ var bm = D.getElementById('bookingDetailsModal'); if(bm && bm.classList.contains('show') && _bookingOpenVid != null) renderBookingDetails(_bookingOpenVid); }catch(e){}
+      return true;
+    }catch(e){ return false; }
+  }
+
+  /* ---------- آئینہ: پرانا ڈبہ (ایڈمن فون) ----------
+     پرانے ورژن والا فون پورا ڈبہ لکھتا ہے تو mirrorOf نشان خود مٹ جاتا ہے — تب پہلے اس کا نیا / بدلا / حذف آرڈر اٹھائیں، پھر آئینہ۔
+     جو آرڈر پچھلے آئینے جیسا ہی ہو وہ اس فون نے نہیں بدلا — نئی حالت پر کبھی نہ لکھے */
+  function importOldSync(ol, odl){
+    var n = 0;
+    odl.forEach(function(id){ id = Number(id); if(KD.indexOf(id) >= 0) return; KD.push(id); var b = B[id]; if(!(id > 0) || !b || b.del || gone(id) || !MB[id]) return; dropLocal(id); n++; });
+    ol.forEach(function(x){
+      if(!x || !(x.id > 0)) return;
+      var h = hs(st(x)); if((MB[x.id] || []).indexOf(h) >= 0) return;   // ہمارے ہی کسی پچھلے آئینے کی کاپی — ترمیم نہیں
+      var c = idf(x), same = find(x.id), l = same && idn(same) === idn(x) ? same : (c && (advanceOrdersData || []).find(function(o){ return o && idf(o) === c; })) || null;
+      // یہی آرڈر ہمارے پاس دوسرے نمبر پر ہے (یا حذف ہو چکا): پرانے فون والا نمبر «ختم» — آئینے کی حذف فہرست سے وہ فون اپنی فالتو کاپی خود ہٹا دے گا
+      function spare(){ if(!find(x.id) && !(B[x.id] && !B[x.id].del) && !gone(x.id)){ _advRememberDeleted(x.id); n++; } }
+      if(l){ var m = mergeOne(MB[l.id] && hs(st(l)) === MB[l.id][0] ? st(l) : null, l, Object.assign(cl(x), { id: l.id })); m.renumberedFrom = l.renumberedFrom; if(m.renumberedFrom == null) delete m.renumberedFrom; if(st(m) !== st(l)){ putLocal(m); n++; } if(x.id !== l.id) spare(); return; }
+      var b = B[x.id];
+      if((b && b.c === idn(x)) || oldDone(x)) return;                  // یہی آرڈر یہاں حذف / صاف ہو چکا
+      if(c && Object.keys(B).some(function(k){ return B[k].del && !B[k].dup && B[k].f === c; })){ spare(); return; }
+      if(gone(x.id) && !b && MB[x.id]) return;
+      var o = cl(x); if(b || find(x.id) || gone(x.id)) renum(o);      // نمبر کسی اور کے پاس
+      putLocal(o); n++;
+    });
+    return n;
+  }
+  /* پرانے ورژن والا فون جس نمبر کو حذف سمجھتا ہے اس پر زندہ آرڈر اسے کبھی نظر نہیں آتا — ایڈمن اسے نیا نمبر دے (نیا خانہ + پرانے کا نشان ایک ہی کھیپ میں) */
+  async function moveSync(){
+    var L = (advanceOrdersData || []).filter(function(o){ var b = o && B[o.id]; return b && !b.del && KD.indexOf(o.id) >= 0 && st(o) === b.s && !_advDone(o); });
+    for(var i = 0; i < L.length; i++){
+      var id = L[i].id, b = B[id], o = cl(L[i]), nid = maxId() + 1; o.id = nid; o.renumberedFrom = id; nextAdvOrderId = nid + 1;
+      DU[id] = 1; var d = wDel(id, b.s); d.currentDocument = { updateTime: b.ut }; delete DU[id];
+      var r = await commit([wUpd(nid, o, { exists: false }), d]); if(!r || !r.ok) continue;
+      var j = await r.json(), l = find(id); if(B[id] === b) B[id] = { s: '', ut: j.writeResults[1].updateTime, del: 1, dup: 1, c: b.c, f: b.f };
+      if(!B[nid]) B[nid] = { s: st(o), ut: j.writeResults[0].updateTime, c: idn(o), f: idf(o) };
+      if(l){ var k = cl(l); k.id = nid; k.renumberedFrom = id; dropLocal(id); if(!find(nid)) putLocal(k); }
+      repoint(id, nid); lg({ e: 'move', from: id, to: nid }); bumpNext(); save(); aoKeepSync();
+    }
+  }
+  async function mirror(force){
+    try{
+      var gap = Date.now() - oldSeenAt < 36e5 ? 20000 : 120000;
+      if(!isAdm() || (!force && (!on() || Date.now() - mirAt < gap))) return;
+      mirAt = Date.now();
+      var url = ADVANCE_ORDERS_DOC_PATH + '?key=' + FIREBASE_API_KEY;
+      var g = await authFirestoreFetch(url + '&mask.fieldPaths=mirrorOf', { cache: 'no-store' }), d = null, pre = '&currentDocument.exists=false';
+      if(!g || (!g.ok && g.status !== 404)) return;
+      if(g.ok){
+        d = await g.json();
+        if(!(d.fields && d.fields.mirrorOf)){
+          g = await authFirestoreFetch(url, { cache: 'no-store' }); if(!g || !g.ok) return; d = await g.json();
+          var f = d.fields || {};
+          if(!f.mirrorOf){ oldSeenAt = Date.now(); mirSig = '';
+            var n = importOldSync(pj(f.json && f.json.stringValue) || [], pj(f.deletedIds && f.deletedIds.stringValue) || []);
+            if(n){ lg({ e: 'old-box', n: n }); bumpNext(); save(); aoKeepSync(); setTimeout(function(){ try{ pushAdvanceOrdersToCloud(); }catch(e){} }, 200); } }
+        }
+        pre = '&currentDocument.updateTime=' + encodeURIComponent(d.updateTime);
+      }
+      if(on()) await moveSync();
+      var list = _advPrune(advanceOrdersData || []), sig = hs(st(list)) + '|' + (advDeletedIds || []).length; if(!force && sig === mirSig) return;
+      var mb = {}; list.forEach(function(o){ var h = hs(st(o)); mb[o.id] = [h].concat((MB[o.id] || []).filter(function(x){ return x !== h; })).slice(0, 5); });
+      var r = await authFirestoreFetch(url + pre, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: {
+        json: { stringValue: JSON.stringify(list) }, nextAdvOrderId: { integerValue: String(nextAdvOrderId) }, deletedIds: { stringValue: JSON.stringify(advDeletedIds) }, updatedAt: { integerValue: String(Date.now()) }, mirrorOf: { stringValue: LIVE } } }) });
+      if(r && r.ok){ mirSig = sig; MB = mb; saveToStorage('aoSrvMir', MB); (advDeletedIds || []).forEach(function(x){ if(KD.indexOf(x) < 0) KD.push(x); }); KD = KD.slice(-3000); saveToStorage('aoSrvKd', KD); } else mirAt = 0;
+    }catch(e){}
+  }
+  /* ایڈمن: دن میں ایک بار 7 دن پرانے مکمل / حذف خانے سرور سے صاف */
+  async function gc(){
+    try{
+      if(!on() || !isAdm() || !canCloud()) return;
+      var dk = new Date().toISOString().slice(0, 10); if(localStorage.getItem(GC_K) === dk) return; localStorage.setItem(GC_K, dk);
+      var ks = Object.keys(B).filter(function(k){ var b = B[k], o = pj(b.s); return b.del ? Date.now() - (Date.parse(b.ut) || Date.now()) > 7 * DAY : (o && _advDone(o) && _advAgeDays(o) >= 7); }).slice(0, 200), n = 0;
+      for(var i = 0; i < ks.length; i++){ var r = await commit([{ delete: docName(PRE + ks[i]), currentDocument: { updateTime: B[ks[i]].ut } }]); if(r && r.ok){ delete B[ks[i]]; n++; } }
+      if(n){ save(); lg({ e: 'gc', n: n }); }
+    }catch(e){}
+  }
+
+  /* ---------- چالو: سب موجودہ آرڈر الگ خانوں میں (ایڈمن فون، ایک بار) ----------
+     آرڈر + پرانے ڈبے کی شرط + «چالو» نشان ایک ہی کھیپ میں: بیچ میں کوئی فون پرانے ڈبے میں لکھ دے یا دوسرا ایڈمن فون پہلے چالو کر دے تو کچھ بھی نہیں لکھا جاتا */
+  async function seed(tag){ return _sqRun('adv', 'adv:seed', function(){ return seedDo(tag); }); }
+  async function seedDo(tag){
+    if(!isAdm()) throw new Error('صرف ایڈمن کا فون');
+    if(!canCloud()) throw new Error('نیٹ / لاگ اِن نہیں');
+    var L0 = await readLive(); if(!L0) throw new Error('سرور نہیں پڑھا گیا');
+    if(L0.on) throw new Error('پہلے سے چالو');
+    S.on = false;
+    var c = null;
+    for(var a = 0; a < 5; a++){
+      if(!(await _oldPush())) throw new Error('پرانا ڈبہ نہیں لکھا گیا');
+      c = await _oldRead(); if(!c || !c.ok || !c.updateTime) throw new Error('پرانا ڈبہ نہیں پڑھا گیا');
+      var k1 = {}, k2 = {}; c.list.forEach(function(o){ k1[o.id] = st(o); }); (advanceOrdersData || []).forEach(function(o){ k2[o.id] = st(o); });
+      if(st(k1) === st(k2)) break; c = null;
+    }
+    if(!c) throw new Error('پرانا ڈبہ ابھی بدل رہا ہے');
+    var list = c.list.filter(function(o){ return o && Number(o.id) > 0 && !oldDone(o); }), have = {}; list.forEach(function(o){ have[o.id] = 1; });
+    var left = await query('1970-01-01T00:00:00Z'); if(!left) throw new Error('سرور کے خانے نہیں پڑھے گئے');
+    var bk = await authFirestoreFetch('shopData/aoBackup?key=' + FIREBASE_API_KEY, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { json: { stringValue: JSON.stringify(c.list) }, at: { integerValue: String(Date.now()) } } }) });
+    if(!bk || !bk.ok) throw new Error('حفاظتی نقل نہیں بنی');
+    var writes = left.filter(function(x){ return !have[x.id]; }).map(function(x){ return { delete: docName(PRE + x.id) }; }).concat(list.map(function(o){ return wUpd(o.id, o); }));
+    while(writes.length > 450){ var r0 = await commit(writes.splice(0, 400)); if(!r0 || !r0.ok) throw new Error('آرڈر سرور پر نہیں گئے (' + (r0 && r0.status) + ')'); }
+    var ep = Date.now();
+    writes.push({ update: { name: docName('advanceOrders'), fields: { mirrorOf: { stringValue: LIVE } } }, updateMask: { fieldPaths: ['mirrorOf'] }, currentDocument: { updateTime: c.updateTime } });
+    writes.push({ update: { name: docName(LIVE), fields: { on: { booleanValue: true }, ep: { integerValue: String(ep) }, auto: { stringValue: tag || L0.auto || '' }, n: { integerValue: String(list.length) },
+      deletedIds: { stringValue: JSON.stringify(advDeletedIds || []) }, by: { stringValue: DEV }, ver: { stringValue: APP_BUILD_VERSION } } }, currentDocument: L0.ut ? { updateTime: L0.ut } : { exists: false } });
+    var r = await commit(writes); if(!r || !r.ok) throw new Error('چالو نہیں ہوا (' + (r && r.status) + ')');
+    MB = {}; c.list.forEach(function(o){ MB[o.id] = [hs(st(o))]; }); saveToStorage('aoSrvMir', MB); KD = (advDeletedIds || []).slice(); saveToStorage('aoSrvKd', KD);
+    await checkLive(); await aoPullSync();
+    lg({ e: 'seed', n: list.length });
+    return list.length;
+  }
+  async function turnOff(){ return _sqRun('adv', 'adv:off', async function(){
+    if(!isAdm()) throw new Error('صرف ایڈمن کا فون');
+    if(!on()) throw new Error('پہلے سے بند');
+    if(!(await _aoPush())) throw new Error('سرور تک نہیں پہنچے');
+    await mirror(true);
+    var r = await authFirestoreFetch('shopData/' + LIVE + '?key=' + FIREBASE_API_KEY + '&updateMask.fieldPaths=on&updateMask.fieldPaths=offAt', { method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fields: { on: { booleanValue: false }, offAt: { integerValue: String(Date.now()) } } }) });
+    if(!r || !r.ok) throw new Error('بند نہیں ہوا');
+    if(await aoPullSync()) await mirror(true);   // بند ہونے کے لمحے تک آئے آرڈر بھی پرانے ڈبے میں
+    await checkLive(); lg({ e: 'off' });
+  }); }
+
+  /* ---------- لگانا: پرانے فنکشن چالو حالت میں نئے راستے پر ---------- */
+  var _oldPush = W._pushAdvanceOrdersRaw, _oldFetch = W._fetchAdvanceOrdersRaw, _oldRead = W._advReadCloud;
+  if(typeof _oldPush !== 'function' || typeof _oldFetch !== 'function' || typeof _oldRead !== 'function') return;
+  if(on()) setBase();
+  // بند حالت: ہر بھیجنے / لینے سے پہلے سرور سے پوچھے کہ چالو تو نہیں ہو گیا؛ نیٹ ہو مگر جواب نہ ملے تو پرانے ڈبے کو نہ چھیڑے (بعد میں خود دوبارہ)
+  async function liveKnown(){ if(on() || !canCloud()) return true; return await checkLive(); }
+  W._pushAdvanceOrdersRaw = async function(){
+    if(await liveKnown()) return on() ? _aoPush() : _oldPush();
+    saveToStorage('advanceOrders', advanceOrdersData); saveToStorage('nextAdvOrderId', nextAdvOrderId); saveToStorage('advPushPending', true); saveToStorage('advPushErr', { at: Date.now(), e: 'net' });
+    try{ W._advSyncStrip600(); }catch(e){} return false; };
+  W._fetchAdvanceOrdersRaw = async function(silent){ if(!(await liveKnown())) return false; var r = on() ? await _aoFetchSync(silent) : null; return r === null ? _oldFetch(silent) : r; };
+  W._advReadCloud = function(){ if(!on()) return _oldRead(); return aoPullSync().then(function(r){ return r ? { ok: true, list: advanceOrdersData } : { ok: false }; }, function(){ return { ok: false }; }); };
+
+  /* 🤖 خود چالو (مالک کا حکم — صدام سے ڈویلپر پینل / PIN نہیں): لائیو ہوتے ہی ایڈمن فون کھلنے کے 25 سیکنڈ بعد ایک بار */
+  var AUTO_TAG = 'goAo1', T0 = Date.now(), autoBusy = false, autoAt = 0;
+  async function autoOn(){
+    if(!AUTO_TAG || autoBusy || Date.now() - T0 < 25000 || Date.now() - autoAt < 60000) return;
+    if(localStorage.getItem(AU_K) === AUTO_TAG || !isAdm() || !canCloud()) return;
+    autoBusy = true; autoAt = Date.now();
+    try{
+      var L = await readLive(); if(!L) return;
+      if(L.auto === AUTO_TAG || L.on){ localStorage.setItem(AU_K, AUTO_TAG); await checkLive(); return; }
+      var n = await seed(AUTO_TAG); localStorage.setItem(AU_K, AUTO_TAG); lg({ e: 'auto-on', n: n });
+    }catch(e){ lg({ e: 'auto-fail', m: String(e && e.message || e) }); }
+    finally{ autoBusy = false; }
+  }
+  setInterval(function(){ try{ autoOn(); }catch(e){} }, 5000);
+  var lastTick = 0;
+  setInterval(function(){
+    try{
+      if(D.hidden || !canCloud()) return;
+      if(!on()){ if(Date.now() - lastTick >= 300000){ lastTick = Date.now(); checkLive(); } return; }
+      if(!fbPollDue('aoSrv', 30000)) return;   // 3 منٹ سے ایپ نہ چھوئی ہو تو 5 منٹ میں ایک بار
+      if(Date.now() - lastOk > 25000) fetchAdvanceOrdersFromCloud(true);
+      gc(); mirror();
+    }catch(e){}
+  }, 3000);
+  setTimeout(function(){ try{ if(!on()) checkLive(); }catch(e){} }, 3000);
+
+  function report(){
+    var dirty = []; try{ dirty = on() ? dirtyIds() : []; }catch(e){}
+    return { on: on(), ep: S.ep, seen: S.seen, known: Object.keys(B).filter(function(k){ return !B[k].del; }).length, local: (advanceOrdersData || []).length, dirty: dirty, lastOk: lastOk, log: jget(LG_K, []).slice(-15) };
+  }
+  /* ڈویلپر پینل (FM#638) والی شیٹ کے نیچے بکنگ کی حالت + بند / چالو — صرف مالک / ڈویلپر */
+  (function(){
+    var o = W.fmStk638 && W.fmStk638.panel; if(typeof o !== 'function') return;
+    W.fmStk638.panel = function(){
+      var r = o.apply(this, arguments);
+      try{
+        var box = D.querySelector('#fmStk638m > div'); if(!box || D.getElementById('fmAoSrvB')) return r;
+        var el = D.createElement('div'); el.id = 'fmAoSrvB'; el.style.cssText = 'margin-top:10px;padding:8px 10px;border-radius:12px;border:2px solid #6366f1;background:#eef2ff';
+        var draw = function(){ var x = report(); el.innerHTML = '<b>📋 بکنگ سرور پر:</b> ' + (x.on ? '🟢 چالو' : '⏸️ بند') + '<br>سرور پر آرڈر: <b>' + x.known + '</b> • فون میں: <b>' + x.local + '</b> • جانے کو باقی: <b>' + x.dirty.length + '</b>'
+          + '<div style="display:flex;gap:6px;margin-top:6px"><button type="button" data-ao="on" style="flex:1;padding:8px;border:none;border-radius:10px;background:#dcfce7;color:#166534;font:800 13px UrduAll,Arial,sans-serif">🟢 بکنگ چالو</button><button type="button" data-ao="off" style="flex:1;padding:8px;border:none;border-radius:10px;background:#fee2e2;color:#b91c1c;font:800 13px UrduAll,Arial,sans-serif">⏸️ بکنگ بند</button></div>'; };
+        el.addEventListener('click', async function(e){ var b = e.target.closest('[data-ao]'); if(!b) return; e.stopPropagation();
+          try{ if(b.getAttribute('data-ao') === 'on'){ if(!confirm('📋 بکنگ سرور پر چالو کریں؟')) return; alert('✅ ' + (await seed('')) + ' آرڈر سرور پر'); } else { if(!confirm('⏸️ بکنگ پرانے طریقے پر؟')) return; await turnOff(); alert('⏸️ بند'); } }catch(er){ alert('❌ ' + (er && er.message || er)); } draw(); });
+        draw(); var cb = box.querySelector('[data-a="close"]'); if(cb) cb.parentNode.insertBefore(el, cb); else box.appendChild(el);
+      }catch(e){}
+      return r;
+    };
+  })();
+
+  W.fmAoSrv = { report: report, push: _aoPush, seed: seed, off: turnOff, gc: gc, state: function(){ return { S: S, B: B, OB: OB, TR: TR, MB: MB }; }, mirrorNow: function(){ return mirror(true); } };
 })();
 </script>
 <script>
