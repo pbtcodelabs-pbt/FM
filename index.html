@@ -3374,109 +3374,6 @@ function __appHostKind(h, p){
         if(safe()) return run(); pend.push(run); (function wait(){ if(fired) return; if(safe()) run(); else setTimeout(wait, 2000); })(); }, o); }; } }catch(e){}
 })();
 </script>
-<script type="text/fm-boot">
-/* ===== AppShareKit — سب ایپس میں یکساں «ایپ شیئر کریں»: پوسٹر کی تصویر + پیغام + ویب/پلے اسٹور لنک =====
-   فیس بک/ٹیلی گرام/واٹس ایپ کے ویب لنک تصویر نہیں لے جا سکتے، اس لیے ہر بٹن فون کی شیئر فہرست تصویر کے ساتھ
-   کھولتا ہے (وہاں وہی ایپ چنیں)؛ پیغام کاپی ہو جاتا ہے (فیس بک لکھا ہوا متن خود نہیں لیتا — پیسٹ کریں)۔
-   AppShareKit.open({title, caption, file, build: async()=>canvas|blob, lang:'ur'|'en', playUrl, webUrl})
-   AppShareKit.poster({title, subtitle, lines:[], badge, footer, icon, c1, c2}) → canvas (سادہ پوسٹر جن ایپس میں اپنا نہیں) */
-(function(){
-  if(window.AppShareKit) return;
-  const T = {
-    ur:{h:'📤 ایپ شیئر کریں', any:'📤 کسی بھی ایپ پر (تصویر کے ساتھ)', wa:'واٹس ایپ', fb:'فیس بک', tg:'ٹیلی گرام', save:'📥 تصویر محفوظ', copy:'📋 پیغام کاپی', sms:'✉️ SMS',
-        note:'تصویر ساتھ جاتی ہے؛ پیغام اور لنک خود کاپی ہو جاتے ہیں — فیس بک میں پیسٹ کر دیں', close:'بند', making:'پوسٹر بن رہا ہے...',
-        pick:n=>'👉 فہرست میں «'+n+'» چنیں — تصویر ساتھ جائے گی؛ پیغام کاپی ہو چکا، وہاں پیسٹ کریں', saved:'📥 تصویر فون میں محفوظ ہو گئی', copied:'📋 پیغام اور لنک کاپی ہو گیا',
-        fallback:n=>'یہ فون تصویر سیدھی نہیں بھیج سکتا۔\n\n📥 تصویر گیلری میں محفوظ ہو گئی ہے اور 📋 پیغام کاپی ہو گیا ہے۔\n'+n+' کھلنے پر تصویر لگائیں اور پیغام پیسٹ کریں۔', anyName:'جس ایپ پر بھیجنا ہو'},
-    en:{h:'📤 Share this app', any:'📤 Share to any app (with picture)', wa:'WhatsApp', fb:'Facebook', tg:'Telegram', save:'📥 Save picture', copy:'📋 Copy message', sms:'✉️ SMS',
-        note:'The picture goes with it; message + links are copied — paste them on Facebook', close:'Close', making:'Preparing poster...',
-        pick:n=>'👉 Choose «'+n+'» in the list — the picture goes with it; message copied, paste it there', saved:'📥 Picture saved to phone', copied:'📋 Message and link copied',
-        fallback:n=>'This phone cannot share the picture directly.\n\n📥 Picture saved to gallery and 📋 message copied.\nWhen '+n+' opens, attach the picture and paste the message.', anyName:'the app you want'}
-  };
-  const CSS = `.ask-ov{position:fixed;inset:0;z-index:2147483600;background:rgba(8,20,40,.55);display:none;align-items:flex-end;justify-content:center;}
-.ask-ov.show{display:flex;}
-.ask-box{width:min(460px,100%);background:#fff;border-radius:22px 22px 0 0;padding:14px 14px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 30px rgba(0,0,0,.3);animation:askUp .25s ease;font-family:inherit;}
-@keyframes askUp{from{transform:translateY(100%)}to{transform:none}}
-.ask-h{display:flex;align-items:center;justify-content:space-between;font-size:17px;font-weight:800;color:#0b2a44;margin-bottom:8px;}
-.ask-h button{border:none;background:#f1f5f9;border-radius:10px;padding:5px 12px;font-weight:800;font-family:inherit;color:#334155;}
-.ask-prev{display:flex;justify-content:center;margin:2px 0 10px;min-height:60px;}
-.ask-prev img{max-height:30vh;max-width:100%;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,.25);}
-.ask-any{width:100%;min-height:50px;border:none;border-radius:14px;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;font-size:16px;font-weight:800;font-family:inherit;margin-bottom:8px;}
-.ask-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
-.ask-grid button{min-height:46px;border:none;border-radius:12px;color:#fff;font-size:14px;font-weight:800;font-family:inherit;}
-.ask-note{font-size:12px;color:#5b6b7a;text-align:center;margin-top:8px;line-height:1.7;}`;
-  let st = null;
-  function css(){ if(document.getElementById('askCss')) return; const s=document.createElement('style'); s.id='askCss'; s.textContent=CSS; document.head.appendChild(s); }
-  function toast(m, ms){ try{ if(typeof showToast==='function') return showToast(m, ms); }catch(e){} }
-  function copy(t){ try{ navigator.clipboard && navigator.clipboard.writeText(t).catch(()=>{}); }catch(e){} }
-  function save(blob, name){ try{ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }catch(e){} }
-  async function toBlob(x){ if(!x) return null; if(x instanceof Blob) return x; return await new Promise(r=> x.toBlob(r,'image/png')); }
-  async function ensure(){ if(st.blob) return st.blob; if(!st.p) st.p = (async()=>{ try{ st.blob = await toBlob(await st.build()); }catch(e){ st.blob = null; } return st.blob; })(); return st.p; }
-  async function go(target){
-    const L = T[st.lang], names = {wa:L.wa, fb:L.fb, tg:L.tg, any:L.anyName};
-    copy(st.caption);
-    if(target==='copy'){ toast(L.copied); return; }
-    if(target==='sms'){ location.href = 'sms:?body=' + encodeURIComponent(st.caption); return; }
-    let blob = st.blob; if(!blob){ toast(L.making); blob = await ensure(); }
-    if(target==='save'){ if(blob){ save(blob, st.file); toast(L.saved, 2500); } return; }
-    const file = blob ? new File([blob], st.file, {type:'image/png'}) : null;
-    if(file && navigator.canShare && navigator.canShare({files:[file]})){
-      toast(L.pick(names[target]), 5000);
-      try{ await navigator.share({files:[file], text: st.caption, title: st.title}); return; }catch(e){ if(e && e.name==='AbortError') return; }
-    }
-    if(blob) save(blob, st.file);
-    const u = encodeURIComponent(st.playUrl || st.webUrl || ''), t = encodeURIComponent(st.caption);
-    const url = target==='fb' ? 'https://www.facebook.com/sharer/sharer.php?u=' + u : target==='tg' ? 'https://t.me/share/url?url=' + u + '&text=' + t : 'https://wa.me/?text=' + t;
-    alert(L.fallback(names[target]||'')); window.open(url, '_blank');
-  }
-  function linkOf(re, t){ const m = String(t||'').match(re); return m ? m[0] : ''; }
-  window.AppShareKit = {
-    open(o){
-      css();
-      st = {title:o.title||'', caption:o.caption||'', file:o.file||'app.png', build:o.build, lang:o.lang==='en'?'en':'ur', blob:null, p:null,
-            playUrl:o.playUrl || linkOf(/https:\/\/play\.google\.com\/\S+/, o.caption), webUrl:o.webUrl || linkOf(/https?:\/\/\S+/, o.caption)};
-      const L = T[st.lang];
-      let ov = document.getElementById('askOv');
-      if(!ov){ ov = document.createElement('div'); ov.id='askOv'; ov.className='ask-ov'; document.body.appendChild(ov); ov.addEventListener('click', e=>{ if(e.target===ov) ov.classList.remove('show'); }); }
-      ov.setAttribute('dir', st.lang==='en' ? 'ltr' : 'rtl');
-      ov.innerHTML = `<div class="ask-box"><div class="ask-h"><span>${L.h}</span><button type="button" data-a="close">${L.close}</button></div>
-        <div class="ask-prev">⏳</div>
-        <button type="button" class="ask-any" data-a="any">${L.any}</button>
-        <div class="ask-grid">
-          <button type="button" data-a="wa" style="background:#16a34a">${L.wa}</button>
-          <button type="button" data-a="fb" style="background:#1877f2">${L.fb}</button>
-          <button type="button" data-a="tg" style="background:#229ed9">${L.tg}</button>
-          <button type="button" data-a="save" style="background:#7c3aed">${L.save}</button>
-          <button type="button" data-a="copy" style="background:#0f766e">${L.copy}</button>
-          <button type="button" data-a="sms" style="background:#475569">${L.sms}</button>
-        </div><div class="ask-note">${L.note}</div></div>`;
-      ov.querySelectorAll('[data-a]').forEach(b=> b.onclick = ()=>{ const a = b.dataset.a; if(a==='close'){ ov.classList.remove('show'); return; } go(a); });
-      ov.classList.add('show');
-      ensure().then(blob=>{ const pv = ov.querySelector('.ask-prev'); if(pv) pv.innerHTML = blob ? `<img alt="" src="${URL.createObjectURL(blob)}">` : ''; });
-    },
-    /* سادہ مگر خوبصورت پوسٹر — جن ایپس کا اپنا پوسٹر نہیں */
-    async poster(o){
-      const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-      const font = o.font || "'Jameel Noori Nastaleeq','Noto Nastaliq Urdu',serif";
-      try{ await document.fonts.load('700 48px ' + font); }catch(e){}
-      const g = x.createLinearGradient(0,0,0,H); g.addColorStop(0, o.c1||'#0d3b66'); g.addColorStop(1, o.c2||'#0f766e'); x.fillStyle = g; x.fillRect(0,0,W,H);
-      x.strokeStyle = 'rgba(255,215,120,.9)'; x.lineWidth = 10; x.strokeRect(30,30,W-60,H-60);
-      let y = 90;
-      if(o.icon){ try{ const im = await new Promise((res,rej)=>{ const i = new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=o.icon; }); x.save(); x.beginPath(); x.arc(W/2, y+110, 110, 0, Math.PI*2); x.closePath(); x.fillStyle='#fff'; x.fill(); x.clip(); x.drawImage(im, W/2-100, y+10, 200, 200); x.restore(); y += 250; }catch(e){} }
-      x.textAlign = 'center'; x.direction = 'rtl';
-      x.fillStyle = '#ffe08a'; x.font = `700 92px ${font}`; x.fillText(o.title||'', W/2, y+70); y += 130;
-      if(o.subtitle){ x.fillStyle = '#ffffff'; x.font = `600 46px ${font}`; x.fillText(o.subtitle, W/2, y+30); y += 90; }
-      if(o.badge){ x.fillStyle = '#16a34a'; const bw = Math.min(W-200, x.measureText(o.badge).width + 120); x.beginPath(); x.roundRect ? x.roundRect(W/2-bw/2, y, bw, 80, 40) : x.rect(W/2-bw/2, y, bw, 80); x.fill(); x.fillStyle = '#fff'; x.font = `700 42px ${font}`; x.fillText(o.badge, W/2, y+55); y += 120; }
-      x.textAlign = 'right'; x.fillStyle = '#ffffff'; x.font = `500 44px ${font}`;
-      (o.lines||[]).slice(0,7).forEach(l=>{ x.fillText('✔ ' + l, W-90, y+40); y += 82; });
-      x.textAlign = 'center';
-      x.fillStyle = 'rgba(255,255,255,.95)'; x.beginPath(); x.roundRect ? x.roundRect(120, H-230, W-240, 140, 30) : x.rect(120, H-230, W-240, 140); x.fill();
-      x.fillStyle = '#0b2a44'; x.font = `700 44px ${font}`; x.fillText(o.footer||'', W/2, H-170);
-      x.direction = 'ltr'; x.font = '700 34px Arial,sans-serif'; x.fillText(o.footer2||'', W/2, H-115);
-      return c;
-    }
-  };
-})();
-</script>
 <style id="smChCompact292">
 /* ہیلپ ڈیسک #292 (مالک کا حکم): چالان / سٹاک صفحے کے اوپر والے بٹن کمپیکٹ — ہر بٹن ایک لائن، کم اونچائی، تاکہ نیچے ریکارڈ جلد نظر آئے */
 #saTopBtns{gap:4px !important;margin-bottom:6px !important}
@@ -3615,19 +3512,6 @@ function __appHostKind(h, p){
     <div class="loginMoreToggle" id="loginMoreToggleBtn" onclick="toggleLoginMoreOptions()">⚙️ مزید آپشنز <span id="loginMoreToggleArrow">▾</span></div>
     <div id="loginMoreOptions" style="display:none;">
       <div id="loginLicenseInfoBox"></div>
-      <button onclick="shareAppLink()" style="background:#dcfce7 !important; color:var(--success) !important; margin-top:12px; display:flex; align-items:center; justify-content:center; border-radius:12px !important; padding:12px !important; font-weight:800 !important; box-shadow:0 2px 6px rgba(22,163,74,.15) !important; border:1px solid #bbf7d0 !important;"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" style="flex:0 0 auto; vertical-align:-3px; margin-right:5px;"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg>Share This App</button>
-
-      <!-- ---------- سیدھا Login سکرین سے ہی Activation Code لگانے کا آپشن — PIN سے پہلے، تاکہ کنفیوژن نہ ہو ---------- -->
-      <div class="loginHint" style="margin-top:12px;">
-        <a href="javascript:void(0)" onclick="toggleLoginActivationBox()" style="display:block; color:var(--primary-dark); font-weight:700; text-decoration:none; background:#eef2ff; padding:10px 12px; border-radius:10px; font-size:13px;">🔑 Have an activation code? Tap here.</a>
-      </div>
-      <div id="loginActivationBox" style="display:none; margin-top:10px; text-align:left; background:#f8fafc; border:1.5px solid #dbe1ea; border-radius:12px; padding:14px;">
-        <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:6px; font-weight:700;">Activation code (from your developer)</label>
-        <input type="text" id="loginActivationCodeInput" placeholder="Enter activation code" style="width:100% !important; border-radius:9px !important; border:1.5px solid #dbe1ea !important;">
-        <button onclick="activateFromLoginScreen()" style="margin-top:10px; border-radius:9px !important;">✅ Activate</button>
-        <div id="loginActivationMsg" style="margin-top:8px; font-size:13px; font-weight:700;"></div>
-      </div>
-
       <div class="loginHint" style="margin-top:8px;"><a href="javascript:void(0)" onclick="openDevChat('support')" style="display:block; color:#fff; font-weight:700; text-decoration:none; background:rgba(255,255,255,.14); padding:8px 12px; border-radius:10px; font-size:12px;">💬 Chat with Developer</a></div>
     </div>
   </div>
@@ -3797,18 +3681,11 @@ function __appHostKind(h, p){
 
 <div id="subscriptionGateScreen" style="display:none; position:fixed; inset:0; z-index:3000; background:var(--bg); align-items:center; justify-content:center; flex-direction:column; padding:20px;">
   <div class="loginBox" style="max-width:340px;">
-    <h2 onclick="handleVersionBadgeTap()" style="cursor:pointer;" title="🔒">🔒 Subscription Required</h2>
-    <p id="subGateStatus" style="font-size:13px; color:var(--muted); margin-bottom:14px;"></p>
-    <div style="background:#f1f5f9; border-radius:10px; padding:10px 12px; margin-bottom:16px;">
-      <div style="font-size:11px; color:var(--muted); margin-bottom:2px;">Your Device ID (share this with your developer)</div>
-      <div id="subGateUid" style="font-weight:800; font-size:14px; color:var(--primary-dark); word-break:break-all;"></div>
-    </div>
-    <label style="display:block; font-size:12px; color:var(--muted); text-align:left; margin-bottom:4px;">Activation code (from your developer)</label>
-    <input type="text" id="subGateCodeInput" placeholder="6-digit code">
-    <button onclick="submitActivationCode()" style="margin-top:14px;">✅ Activate</button>
-    <div id="subGateMsg" style="margin-top:10px; font-size:13px; font-weight:700;"></div>
+    <h2 onclick="handleVersionBadgeTap()" style="cursor:pointer;" title="🔒">🔒 پیکج چاہیے</h2>
+    <p id="subGateStatus" dir="rtl" style="font-size:15px; line-height:2; color:var(--muted); margin-bottom:10px;"></p>
+    <div id="subGateMsg" dir="rtl" style="margin-top:10px; font-size:14px; line-height:1.9; font-weight:700;"></div>
+    <button type="button" id="subGateWant" onclick="fmWantOpen()" style="margin-top:10px; width:100%; padding:10px; border:0; border-radius:10px; background:#f59e0b; color:#fff; font-weight:800; font-size:17px; cursor:pointer;">📦 پیکج منگوائیں</button>
     <button type="button" onclick="retrySubscriptionRestore()" style="margin-top:10px; width:100%; padding:10px; border:1.5px solid #86efac; border-radius:10px; background:#f0fdf4; color:#166534; font-weight:800; font-size:14px; cursor:pointer;">🔄 پرانی سبسکرپشن دوبارہ چیک کریں</button>
-    <div class="loginHint">No code yet? Tap the 💬 chat bubble below to ask your developer.</div>
   </div>
   <button class="devChatBubble" onclick="openDevChat('subscription')" title="Chat with Developer">💬</button>
 </div>
@@ -4138,6 +4015,7 @@ function __appHostKind(h, p){
         </div>
         <button class="homeEditModeToggle admin-only" id="homeEditModeToggle" onclick="toggleHomeEditMode()" title="آئیکن ترتیب بدلیں">✏️</button>
       </div>
+      <div id="fmDueHome" dir="rtl"></div><!-- ⏳ FM#654: ادھار پیکج کی باقی رقم (paint) -->
 
       <!-- ---------- 🎁 روزانہ ایک بار، ہلکا سا چمکتا/حرکت کرتا یاد دہانی Toast — کوئی بٹن نہیں، خود بخود 4.5 سیکنڈ میں غائب ---------- -->
       <div id="trialReminderToast" class="admin-only" style="display:none;">
@@ -4161,7 +4039,6 @@ function __appHostKind(h, p){
         </div>
         <div class="hbcIconsRow">
           <button class="hbcChatBtn" id="hbcSettingsBtn" onclick="toggleHomeSettingsPanel(event)" title="Settings">⚙️</button>
-          <button class="hbcChatBtn" onclick="shareAppLink()" title="Share This App" style="background:rgba(255,255,255,.9); color:var(--primary-dark);"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" style="display:block;"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg></button>
         </div>
         <div class="hbcLastBackupLine admin-only" id="hbcLastBackupLine"></div>
       </div>
@@ -8173,20 +8050,6 @@ function __appHostKind(h, p){
       <div class="settingsSubLabel">Developer Gmail</div>
       <input type="text" id="devEmailInput" placeholder="e.g. you@gmail.com" style="width:100%; padding:9px; margin-bottom:8px; border:1px solid #dbe1ea; border-radius:8px; font-size:13px;" oninput="saveDevSecretPanel()">
 
-      <div class="settingsSubLabel" style="margin-top:18px; padding-top:14px; border-top:1px solid #eef2f7;">App Share Link</div>
-      <div class="settingsHint" style="margin-top:0; margin-bottom:6px;">Paste your live GitHub Pages link here. The 📤 Share button on the Login and Home screens will send this link on WhatsApp/etc.</div>
-      <input type="text" id="appShareLinkInput" placeholder="e.g. https://username.github.io/FruitMandiPOS/" style="width:100%; padding:9px; margin-bottom:8px; border:1px solid #dbe1ea; border-radius:8px; font-size:13px;" oninput="saveDevSecretPanel()">
-      <textarea id="appShareMessageInput" placeholder="e.g. Try our Fruit Mandi POS App — it's fast, reliable and free to try!" rows="3" style="width:100%; padding:9px; margin-bottom:8px; border:1px solid #dbe1ea; border-radius:8px; font-size:13px; font-family:inherit; resize:vertical;" oninput="saveDevSecretPanel()"></textarea>
-
-      <div class="settingsSubLabel" style="margin-top:18px; padding-top:14px; border-top:1px solid #eef2f7;">Accounts to Receive Your Payments</div>
-      <div id="devPaymentAccountsListWrap" style="margin-bottom:10px;"></div>
-      <select id="devPaymentTypeInput" style="width:100%; padding:9px; margin-bottom:8px; border:1px solid #dbe1ea; border-radius:8px; font-size:13px;">
-        <option value="">— Select Bank/Wallet —</option>
-      </select>
-      <input type="text" id="devPaymentNumberInput" placeholder="Account Number" style="width:100%; padding:9px; margin-bottom:8px; border:1px solid #dbe1ea; border-radius:8px; font-size:13px;">
-      <input type="text" id="devPaymentNameInput" placeholder="Account Holder Name" style="width:100%; padding:9px; margin-bottom:8px; border:1px solid #dbe1ea; border-radius:8px; font-size:13px;">
-      <button class="testPrintBtn" style="margin-bottom:8px; background:#eef2ff; color:var(--primary-dark);" onclick="addDevPaymentAccount()">➕ Add This Account</button>
-
       <div class="settingsSubLabel" style="margin-top:18px; padding-top:14px; border-top:1px solid #eef2f7;">Rate Per Day (Rs.)</div>
       <input type="number" id="perDayRateInput" placeholder="e.g. 30 (Rs per day)" style="width:100%; padding:9px; margin-bottom:8px; border:1px solid #dbe1ea; border-radius:8px; font-size:13px;" oninput="saveDevSecretPanel()">
 
@@ -8199,7 +8062,7 @@ function __appHostKind(h, p){
       <!-- FM1411SA528: کوڈ بنانے والا حصہ چھپا دیا تھا — FM#581 (مالک کا حکم، 6 دسمبر): ملازم کا فون کھولنے کے لیے دوبارہ نظر آتا ہے --><div id="fmGiftGen581">
       <!-- ---------- 🎁 صدام کی ہدایت (FM3SEPTH10): فری ایڈمن گفٹ کوڈ جنریٹر — کسی کو مفت/رعایتی سبسکرپشن دینی ہو تو یہیں سے کوڈ بنائیں ---------- -->
       <div class="settingsSubLabel" style="margin-top:18px; padding-top:14px; border-top:1px solid #eef2f7; color:#15803d;">🎁 Generate Gift / Activation Code</div>
-      <div class="settingsHint" style="margin-top:0; margin-bottom:6px;">دورانیہ منتخب کریں — کوڈ بن کر نیچے نظر آئے گا، اسی وقت WhatsApp پر شیئر کر سکتے ہیں۔ خالی چھوڑیں تو کوئی بھی ڈیوائس اسے ایک بار استعمال کر سکے گی۔</div>
+      <div class="settingsHint" style="margin-top:0; margin-bottom:6px;">دورانیہ اور فون کا Device UID لکھیں — وہ فون خود چالو ہو جائے گا۔ عام پیکج ہیلپ ڈیسک سے FM ID پر لگتا ہے۔</div>
       <!-- ---------- 👤 صدام کی ہدایت (FM3SEPTH10): کسٹمر کا نام بھی ساتھ محفوظ ہو — بعد میں فہرست میں پہچانا جا سکے ---------- -->
       <div style="display:flex; gap:6px; margin-bottom:8px;"><input type="tel" inputmode="tel" id="giftCodeMobileInput" placeholder="📱 موبائل (03001234567)" dir="ltr" style="flex:1; min-width:0; padding:9px; border:1px solid #dbe1ea; border-radius:8px; font-size:13px;"><button type="button" onclick="licPickContact()" style="flex:none; padding:0 10px; border:none; border-radius:8px; background:#0d9488; color:#fff; font-weight:900; font-size:12.5px; white-space:nowrap; cursor:pointer;">📇 فون بک</button></div>
       <input type="text" id="giftCodeNameInput" placeholder="کسٹمر کا نام (مثلاً: احمد فروٹ شاپ)" style="width:100%; padding:9px; margin-bottom:8px; border:1px solid #dbe1ea; border-radius:8px; font-size:13px;">
@@ -8216,7 +8079,7 @@ function __appHostKind(h, p){
       جب پرانے کسٹمر کی سبسکرپشن جزوی طور پر باقی ہو اور اسے صرف اتنے ہی دن کا نیا کوڈ دینا ہو ---------- -->
       <input type="number" id="giftCodeCustomDaysInput" min="1" placeholder="دنوں کی تعداد لکھیں (مثلاً 15)" style="display:none; width:100%; padding:9px; margin-bottom:8px; border:1.5px solid var(--primary); border-radius:8px; font-size:13px;">
       <input type="text" id="giftCodeUidInput" placeholder="📲 گاہک کا Device UID — لکھیں تو کوڈ لکھے بغیر اس کے فون پر خود چالو" style="width:100%; padding:9px; margin-bottom:4px; border:1px solid #dbe1ea; border-radius:8px; font-size:13px;">
-      <div class="settingsHint" style="margin-top:0; margin-bottom:8px; font-size:11px;">ℹ️ یہ خانہ صرف اس وقت بھریں جب کوڈ کسی ایک مخصوص فون کے لیے لاک کرنا ہو۔ خالی چھوڑنے پر بھی، جیسے ہی کسٹمر کوڈ لگائے گا، اس کی ڈیوائس کی UID خودکار محفوظ ہو جائے گی — کسی کو میسج کر کے UID پہلے سے لینے کی ضرورت نہیں۔ اسی خودکار UID کی بدولت کریش/دوبارہ انسٹال ہونے پر بھی سبسکرپشن خودکار بحال ہو جاتی ہے، دوبارہ کوڈ نہیں مانگنا پڑتا۔</div>
+      <div class="settingsHint" style="margin-top:0; margin-bottom:8px; font-size:11px;">ℹ️ Device UID لازمی ہے۔ یہ لاگ اِن صفحے پر «مزید آپشنز» میں «📱 Device ID» ہے۔</div>
       <button class="testPrintBtn" style="background:#dcfce7; color:#15803d;" onclick="generateGiftCode()">🎁 Generate Code</button>
       <div id="giftCodeResultWrap" style="display:none; margin-top:10px; background:#f0fdf4; border:1.5px solid #86efac; border-radius:10px; padding:12px; text-align:center;">
         <div id="giftCodeResultText" style="font-size:20px; font-weight:900; letter-spacing:2px; color:#15803d;"></div>
@@ -8671,35 +8534,6 @@ function __appHostKind(h, p){
     </div>
 
 <!-- BACKUP CONFIRMATION MODAL (Export/Import کی کامیابی خوبصورتی سے دکھانے کے لیے) -->
-<!-- 🗂️ VIEW PACKAGE PLANS MODAL — ہر کوئی دیکھ سکتا ہے (Login سے پہلے بھی)، بغیر کسی PIN کے -->
-<div class="modalOverlay" id="packagePlansModal" style="z-index:3600;" onclick="if(event.target===this) this.classList.remove('show')">
-  <div class="modalBox" style="max-width:400px; max-height:82vh; overflow-y:auto;">
-    <h3 onclick="handleVersionBadgeTap()" style="cursor:pointer;" title="🔒">🗂️ Package Plans</h3>
-
-    <!-- ---------- 🧮 کیلکولیٹر — کوئی بھی دن لکھیں، قیمت خودکار بنے ---------- -->
-    <div id="planCalcWrap" style="background:#eef2ff; border-radius:12px; padding:14px; margin-top:10px; text-align:center;">
-      <label style="font-size:12px; font-weight:700; color:var(--primary-dark); display:block; margin-bottom:6px;">Number of Days</label>
-      <input type="number" id="planCalcDaysInput" placeholder="e.g. 30" oninput="updatePlanCalculator()" style="width:100%; padding:10px; border:1.5px solid #c7d2fe; border-radius:10px; font-size:18px; text-align:center; font-weight:800; box-sizing:border-box;">
-      <div style="font-size:12px; color:var(--muted); margin-top:10px;">Total Price</div>
-      <div id="planCalcPriceOutput" style="font-size:26px; font-weight:800; color:var(--primary-dark);">—</div>
-    </div>
-
-    <div id="devPaymentAccountWrap" style="display:none; background:#fff7ed; border-radius:10px; padding:11px 14px; margin-top:10px; font-size:12.5px;">
-      <div style="font-weight:700; color:#9a3412; margin-bottom:2px;">💳 Send Payment To <span style="font-weight:400; font-size:11px;">(tap number to copy)</span></div>
-      <div id="devPaymentAccountText" onclick="copyDevPaymentNumber()" style="color:#7c2d12; font-weight:600; cursor:pointer; text-decoration:underline dotted;"></div>
-      <button id="devPaymentSwitchBtn" onclick="switchDevPaymentAccount()" style="display:none; margin-top:8px; border:1px solid #fdba74; background:#fff; color:#9a3412; border-radius:8px; padding:6px 10px; font-size:11.5px; font-weight:700;">🔄 Try a Different Wallet/Bank</button>
-    </div>
-
-    <div id="packagePlansWrap" style="margin-top:14px;"></div>
-    <button class="checkoutBtn" style="margin-top:14px; background:#7c3aed;" onclick="sharePackagePlansPoster()">🖼️ Share as Poster</button>
-    <p style="font-size:11px; color:var(--muted); line-height:1.6; margin-top:12px; text-align:center;">
-      💳 Payment issue? Tap below and we'll help you complete it manually.
-    </p>
-    <button class="checkoutBtn" style="margin-top:8px; background:#c2410c;" onclick="sendTroubleSubscribingMessage()">💬 Still Stuck? Contact Us</button>
-    <button class="checkoutBtn" style="margin-top:10px; background:var(--success);" onclick="document.getElementById('packagePlansModal').classList.remove('show'); openDevChat('subscription');">💬 Chat with Developer</button>
-    <button class="cancelBtn" style="width:100%; margin-top:10px;" onclick="document.getElementById('packagePlansModal').classList.remove('show')">Close</button>
-  </div>
-</div>
 
 <!-- 📋 REPLY TEMPLATES MODAL — کوئی PIN درکار نہیں، ہوم پیج سے ایک ٹیپ میں کھلتا ہے -->
 <div class="modalOverlay" id="replyTemplatesModal" onclick="if(event.target===this) this.classList.remove('show')">
@@ -8854,18 +8688,10 @@ function __appHostKind(h, p){
 <div class="modalOverlay" id="trialUrgentModal" onclick="if(event.target===this) dismissTrialUrgentModal()">
   <div class="backupConfirmBox">
     <div class="backupConfirmIconWrap" style="background:#fee2e2; color:var(--danger);"><span>⚠️</span></div>
-    <h3 id="trialUrgentTitle">Trial ending soon</h3>
-    <p style="font-size:12.5px; color:var(--muted); line-height:1.6; margin-top:2px;" id="trialUrgentBody">
-      Subscribe to keep using the same reports and features and to continue your business without interruption.
-    </p>
-    <button class="backupConfirmCloseBtn" style="background:linear-gradient(155deg,#dc2626,#991b1b); margin-top:14px;" onclick="dismissTrialUrgentModal(); goTo('billing'); openPackagePlansModal();">🎟️ Subscribe Now</button>
-    <button class="backupConfirmCloseBtn" style="background:#f1f5f9; color:var(--text); margin-top:8px;" onclick="dismissTrialUrgentModal()">Remind Me Later</button>
-    <div style="margin-top:14px; padding-top:12px; border-top:1px dashed #dbe1ea; text-align:left;">
-      <p style="font-size:11.5px; color:var(--muted); line-height:1.6; margin-bottom:8px;">
-        💳 Payment issue? Tap below and we'll help you complete it manually.
-      </p>
-      <button class="backupConfirmCloseBtn" style="background:#fff7ed; color:#c2410c; font-size:12.5px; padding:10px;" onclick="sendTroubleSubscribingMessage()">💬 Still Stuck? Contact Us</button>
-    </div>
+    <h3 id="trialUrgentTitle" dir="rtl"></h3>
+    <p dir="rtl" style="font-size:15px; color:var(--muted); line-height:2; margin-top:2px;" id="trialUrgentBody"></p>
+    <button class="backupConfirmCloseBtn" style="background:#16a34a; margin-top:14px;" onclick="dismissTrialUrgentModal(); fmWantOpen();">📦 پیکج منگوائیں</button>
+    <button class="backupConfirmCloseBtn" style="background:#f1f5f9; color:var(--text); margin-top:8px;" onclick="dismissTrialUrgentModal()">بعد میں</button>
   </div>
 </div>
 
@@ -10634,8 +10460,9 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#653'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🆔 ایک دکان، ایک FM ID — ملازم یا دوسرے فون پر الگ ID نہیں بنتی، سب دکان کے پیکج سے چلتے ہیں';
+const APP_BUILD_VERSION = 'FM#654'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '📦 پیکج منگوانا اب آسان: پیکج چنیں، اکاؤنٹ نمبر اسی صفحے پر، اور منظوری ہوتے ہی ایپ خود چالو۔ کوڈ لکھنے کی ضرورت ختم۔';
+const UPDATE_NOTE_653 = '🆔 ایک دکان، ایک FM ID — ملازم یا دوسرے فون پر الگ ID نہیں بنتی، سب دکان کے پیکج سے چلتے ہیں';
 const UPDATE_NOTE_652 = '📒 گاہک کے صفحے پر بل کا «بل کے بعد بقایا» اب ترمیم کے بعد بھی درست — ریٹ / چارجز / ڈسکاؤنٹ کی تبدیلی اور ترمیم میں لی گئی وصولی اس میں شامل؛ پہلے ترمیم شدہ بل بھی خود ٹھیک نظر آئیں گے۔ کھاتہ، بقایا اور سٹاک ویسے ہی۔';
 const UPDATE_NOTE_651 = '📼 بلیک باکس: ایک ہی وقت میں بہت کام ہو تو ریکارڈ خود اگلے ڈبے میں جاتا ہے، ڈبہ کبھی نہیں بھرتا · ڈبوں کا میٹر اب بالکل اصل سائز بتاتا ہے · دکان کے حساب میں کوئی تبدیلی نہیں (#859)';
 const UPDATE_NOTE_649 = '👤 بلیک باکس کی ہر لائن میں کام کرنے والے کا نام اور عہدہ — «ایڈمن صدام نے کیا» / «منشی عبدالوہاب نے کیا»؛ دوسرے فون سے آیا کام بھی اصل کرنے والے کے نام سے۔';
@@ -11780,13 +11607,13 @@ function maybeShowPaidReminder(daysLeft){
       <div style="font-size:14px;color:#334155;line-height:1.9">ختم ہونے کی تاریخ: <b dir="ltr">${formatDateDMY(AppState.settings.subscriptionExpiry)}</b><br>کام نہ رکے، اس لیے ابھی تجدید کروا لیں۔</div>
       <div style="display:flex;gap:8px;margin-top:14px">
         <button id="prLater" style="flex:1;padding:11px;border:none;border-radius:10px;background:#e2e8f0;color:#334155;font-weight:900;font-size:14px;cursor:pointer">بعد میں</button>
-        <button id="prRenew" style="flex:1;padding:11px;border:none;border-radius:10px;background:#16a34a;color:#fff;font-weight:900;font-size:14px;cursor:pointer">💬 تجدید کے لیے رابطہ</button>
+        <button id="prRenew" style="flex:1;padding:11px;border:none;border-radius:10px;background:#16a34a;color:#fff;font-weight:900;font-size:14px;cursor:pointer">📦 پیکج منگوائیں</button>
         <button id="prHd" style="flex:1;padding:11px;border:none;border-radius:10px;background:#fff7d6;border:1.5px solid #facc15;font-weight:900;font-size:14px;cursor:pointer"><span class="pbthd-sos" style="background:#facc15;color:#111;border-radius:8px;padding:1px 7px;font-weight:900;font-family:Arial,sans-serif;white-space:nowrap;display:inline-block">? Help Desk</span></button>
       </div></div>`;
     document.body.appendChild(ov);
     ov.querySelector('#prLater').onclick = () => ov.remove();
     ov.querySelector('#prHd').onclick = () => { ov.remove(); try{ if(typeof openHelpDesk==='function') openHelpDesk(); else if(window.PBTHelp) PBTHelp.open({}); }catch(e){} };   /* مالک کا حکم (4 دسمبر): ہر یاد دہانی میں پیلا Help Desk */
-    ov.querySelector('#prRenew').onclick = () => { ov.remove(); try{ openDevChat('subscription'); }catch(e){} };
+    ov.querySelector('#prRenew').onclick = () => { ov.remove(); try{ window.fmWantOpen(); }catch(e){} };
   }catch(e){}
 }
 function maybeShowTrialReminder(daysLeft){
@@ -11797,14 +11624,14 @@ function maybeShowTrialReminder(daysLeft){
 
   if(daysLeft <= 2){
     document.getElementById('trialUrgentTitle').textContent =
-      daysLeft <= 0 ? 'Your free trial has ended' : `Only ${daysLeft} day${daysLeft===1?'':'s'} left in your trial`;
+      daysLeft <= 0 ? 'مفت دن آج ختم ہو رہے ہیں' : `مفت دنوں میں سے صرف ${daysLeft} دن باقی`;
     document.getElementById('trialUrgentBody').textContent =
-      'Subscribe now to keep using the same reports and features, and to continue your business without any interruption.';
+      'ابھی پیکج منگوا لیں تاکہ آپ کا کام نہ رکے۔';
     document.getElementById('trialUrgentModal').classList.add('show');
   } else {
     const toast = document.getElementById('trialReminderToast');
     document.getElementById('trialReminderToastText').textContent =
-      `You are in your Free Trial period. ${daysLeft} day${daysLeft===1?'':'s'} remaining — subscribe anytime to keep using the same reports & features and continue your business smoothly.`;
+      `مفت استعمال چل رہا ہے، ${daysLeft} دن باقی ہیں۔`;
     toast.style.display = 'flex';
     toast.style.animation = 'none'; toast.offsetHeight; toast.style.animation = ''; // ---------- ری سٹارٹ اینیمیشن ----------
     setTimeout(() => { toast.style.display = 'none'; }, 4600);
@@ -12462,30 +12289,11 @@ function _removedResetDeviceUID_unused(){
   location.reload();
 }
 
-// ---------- 📤 ایپ کا لائیو لنک شیئر کریں — Login اور Home دونوں جگہ سے کال ہوتا ہے۔
-// Web Share API سپورٹ ہو تو یوزر اپنی مرضی کی ایپ (WhatsApp, SMS, Email وغیرہ) چن سکتا ہے،
-// ورنہ سیدھا WhatsApp پر کھل جائے گا۔ لنک Settings > Admin Control > App Share Link سے بدلا جا سکتا ہے۔ ----------
-async function shareAppLink(){
-  /* یکساں «ایپ شیئر»: پوسٹر کی تصویر ہر بٹن سے ساتھ (واٹس ایپ، فیس بک، ٹیلی گرام…)، پیغام + لنک کاپی */
-  const link = (AppState.settings.appShareLink || '').trim() || (location.origin + location.pathname.replace(/index\.html$/i, ''));
-  const customMsg = (AppState.settings.appShareMessage || '').trim();
-  const apk = 'https://github.com/pbtcodelabs-pbt/FM/releases/download/fm-webview-apk/SaddamFruitMandi.apk'; /* ایپ شیئر = APK کا پکا لنک (ہمیشہ تازہ) + انسٹال کا طریقہ؛ کمپیوٹر کے لیے ویب لنک */
-  const text = customMsg ? `${customMsg}\n\n📲 موبائل ایپ (APK):\n${apk}\n\n🌐 کمپیوٹر / Chrome:\n${link}` : `🍎 فروٹ منڈی سافٹ وئیر\n\n📲 موبائل ایپ ڈاؤن لوڈ کریں:\n${apk}\n\n✅ *انسٹال کا آسان طریقہ:*\n1️⃣ لنک دبائیں — فائل ڈاؤن لوڈ ہو گی\n2️⃣ ڈاؤن لوڈ مکمل ہو تو فائل کھولیں\n3️⃣ «نامعلوم ایپس» کی اجازت مانگے تو اجازت دیں\n4️⃣ Install دبائیں — ایپ تیار\n\n🌐 کمپیوٹر (Chrome) میں یہ لنک کھولیں:\n${link}`;
-  AppShareKit.open({title: 'فروٹ منڈی سافٹ وئیر', caption: text, file: 'fruit-mandi-app.png', lang: 'ur', webUrl: link,
-    build: ()=> AppShareKit.poster({title: 'فروٹ منڈی سافٹ وئیر', subtitle: 'منڈی کا مکمل حساب — ایک ہی ایپ میں', icon: 'icons/icon-192.png',
-      lines: ['سیکنڈوں میں بل اور رسید', 'گاہک اور زمیندار کا ادھار / کھاتہ', 'روزانہ کیش، خرچ اور منافع کی رپورٹ', 'بل پرنٹ یا واٹس ایپ پر بھیجیں', 'موبائل اور کمپیوٹر دونوں پر'],
-      footer: 'سوال / مسئلہ / مشورہ: ایپ کے اندر Help Desk', footer2: link.replace(/^https?:\/\//,''),   /* مالک کا حکم: ڈویلپر کا نام / ذاتی نمبر نہیں */ c1: '#7c2d12', c2: '#ea580c'})});
-}
 
 
 function buildDevChatMessage(){
   const uid = getOrCreateDeviceUID();
   if(devChatContext === 'subscription'){
-    // ---------- اگر کیلکولیٹر سے دن/قیمت منتخب ہوں تو پیغام میں شامل کریں، ورنہ عام دلچسپی کا پیغام بھیجیں ----------
-    if(selectedPlanDays && selectedPlanPrice){
-      // ---------- ✏️ صدام کی ہدایت (FM20SEPSU12): اردو پیغام — فروٹ منڈی کا نام واضح ہو تاکہ ڈویلپر کو پتہ چلے یہ کس ایپ کی درخواست ہے ----------
-      return `محترم ڈویلپر السلام علیکم ورحمتہ اللہ وبرکاتہ \n\nمیں فروٹ منڈی ایپ ${selectedPlanDays} دن کے لیے Rs. ${selectedPlanPrice.toLocaleString()} میں سبسکرائب کرنا چاہتا ہوں۔\n\nمیری UID...یہ ہے\n\n${uid}\n\n\nمجھے سبسکرپشن کوڈ بھیج دیں`;
-    }
     return buildAdInquiryMessage();
   }
   // ---------- 📇 صدام کی ہدایت (FM6SEPSU): یہاں پہلے انگریزی میں "beta version...issue" والا پیغام + Device ID
@@ -12494,22 +12302,6 @@ function buildDevChatMessage(){
   return `محترم بھائی۔۔۔میں فروٹ منڈی ایپ کے بارے میں آپ سے کچھ ڈسکس کرنا چاہتا ہوں۔۔۔۔جب آپ فری ہوں تو میرے میسیج کا جواب دے دیجیے گا۔۔۔`;
 }
 
-// ---------- 🆘 "Trouble Subscribing?" — Trial ختم ہونے کے قریب، یا Package Plans میں، ان لوگوں کے لیے
-// جن کا ڈیبٹ/کریڈٹ کارڈ Google Play پر کام نہیں کر رہا۔ WhatsApp پر ایک تیار (fill-in-the-blank) پیغام کھلتا ہے
-// تاکہ نام/ملک/مسئلہ خود بھر کر بھیج سکیں، اور آپ کو مکمل تفصیل کے ساتھ پیغام ملے —
-// ---------- یہ LOCAL فائل ہے — یہاں Device ID ضرور شامل ہوگا تاکہ ڈویلپر UID سے Activation Code بنا سکے ----------
-function sendTroubleSubscribingMessage(){
-  if(typeof window.fmWantOpen === 'function') return window.fmWantOpen();   /* پرانا UID والا پیغام ختم */
-  const uid = getOrCreateDeviceUID();
-  const msg = `Hi, I'm trying to subscribe to Fruit Mandi POS but I'm having trouble completing the payment.\n\n` +
-    `My Name: \n` +
-    `My Country/City: \n` +
-    `What's the problem: \n\n` +
-    `Please guide me on how I can subscribe.\n\n` +
-    `My Device ID:\n${uid}`;
-  const contact = getDeveloperContact();
-  window.open(`https://wa.me/${contact.whatsapp}?text=${encodeURIComponent(msg)}`, '_blank');
-}
 
 // ---------- My Ads پوسٹر/اشتہار دیکھ کر رابطہ کرنے والے نئے دلچسپی رکھنے والے کے لیے مختصر، دوستانہ پیغام —
 // "package plan" کا پرانا فرض شدہ حوالہ ہٹا دیا، چونکہ اب کوئی پیڈ پیکج پلان دکھایا نہیں جاتا ----------
@@ -12557,7 +12349,7 @@ async function setupLoginScreen(){
     } else {
       // ---------- ⚠️ صدام کی ہدایت (FM10SEPTH0844AM): سبسکرپشن/ٹرائل ختم ہو تو یہ پیغام مین سکرین پر ہی
       // صاف، نمایاں (سرخ) نظر آئے — کسی سمیٹے ہوئے سیکشن کے اندر چھپا نہ ہو ---------- -->
-      statusEl.textContent = `⚠️ Subscription Expired — please contact the developer to continue.`;
+      statusEl.textContent = '⚠️ پیکج ختم ہو گیا — «📦 پیکج منگوائیں» دبائیں';
       statusEl.style.background = '#fef2f2';
       statusEl.style.color = '#991b1b';
       subscriptionExpired = true;
@@ -13681,14 +13473,11 @@ function showRoleToast(role, name){
 
 // ---------- سبسکرپشن ختم/غیر فعال ہونے پر یہ صفحہ دکھایا جائے — فعال سازی کوڈ درج کرنے کے لیے ----------
 function showSubscriptionGate(){
-  const uid = getOrCreateDeviceUID();
-  document.getElementById('subGateUid').textContent = uid;
+  getOrCreateDeviceUID();
   const exp = AppState.settings.subscriptionExpiry;
   document.getElementById('subGateStatus').textContent = exp
-    ? (AppState.settings.isOnFreeTrial
-        ? `Your 30-day free trial ended on ${formatDateDMY(exp)}. Please contact the developer to continue.`
-        : `Your subscription expired on ${formatDateDMY(exp)}.`)
-    : `This app is not yet activated.`;
+    ? (AppState.settings.isOnFreeTrial ? 'مفت دن' : 'آپ کا پیکج') + ' \u2068' + formatDateDMY(exp) + '\u2069 کو ختم ہو گیا۔ نیچے سے نیا پیکج منگوائیں۔ آپ کا سارا ریکارڈ محفوظ ہے۔'
+    : 'اس فون پر ابھی کوئی پیکج نہیں ہے۔';
   document.getElementById('subscriptionGateScreen').style.display = 'flex';
   setTimeout(() => { try{ retrySubscriptionRestore(); }catch(e){} }, 300);
   /* FM#579 (مالک کا حکم — صدام کا ملازم «پرانی اسکرین پر کھڑا»): ملازم کا فون — کوڈ نہیں چاہیے، مالک کے فون کا پیکج خود آتا ہے؛ جب تک یہ صفحہ کھلا ہے ہر 45 سیکنڈ خود دیکھتا ہے */
@@ -13705,31 +13494,8 @@ function showSubscriptionGate(){
   if(!window.__fmGateRetry579) window.__fmGateRetry579 = setInterval(() => { try{ const g = document.getElementById('subscriptionGateScreen');
     if(!g || g.style.display === 'none' || g.style.display === ''){ clearInterval(window.__fmGateRetry579); window.__fmGateRetry579 = 0; return; }
     if(navigator.onLine !== false) restoreSubscriptionFromCloud().then(ok => { if(ok) setTimeout(() => { try{ location.reload(); }catch(e){} }, 1200); }).catch(() => {}); }catch(e){} }, 45000);
-  // ---------- 🧹 صدام کی ہدایت (FM3SEPTH10): Package Plans (قیمتوں کی فہرست/خود سے ادائیگی) کا پاپ اپ خودکار
-  // نہیں کھلے گا — چونکہ اصل طریقہ کار یہ ہے کہ صدام خود Developer Panel سے کوڈ بنا کر کسٹمر کو دیتے ہیں،
-  // کسٹمر کو صرف یہی ایک سادہ کوڈ کا خانہ نظر آنا چاہیے (نیچے), الگ سے قیمتوں کا پاپ اپ الجھن پیدا کرتا تھا ---------- -->
 }
 
-async function submitActivationCode(){
-  const code = document.getElementById('subGateCodeInput').value;
-  const msgEl = document.getElementById('subGateMsg');
-  msgEl.style.color = 'var(--muted)';
-  msgEl.textContent = '⏳ Checking code online...';
-  const result = await activateSubscription(code);
-  if(result.success){
-    msgEl.style.color = 'var(--success)';
-    msgEl.textContent = `✅ Activated! ${result.daysGranted} day(s) added — valid until ${result.expiry}. Opening app...`;
-    setTimeout(() => {
-      document.getElementById('subscriptionGateScreen').style.display = 'none';
-      document.getElementById('app').style.display = 'grid';
-      goTo('billing');
-      showRoleToast(AppState.currentRole, AppState.currentUser?.name || '');
-    }, 1200);
-  } else {
-    msgEl.style.color = 'var(--danger)';
-    msgEl.textContent = '❌ ' + result.message;
-  }
-}
 
 // ---------- ⚙️ صدام کی ہدایت (FM10SEPTH0844AM): "مزید آپشنز" کھولیں/بند کریں — تاکہ Share/Activation
 // Code/Chat with Developer صرف ضرورت پر ہی نظر آئیں، مین سکرین صاف/کمپیکٹ رہے ----------
@@ -14735,28 +14501,7 @@ async function deleteProductRowInSheet(productId){
   restoreMainScrollY(savedScrollY);
 }
 
-// ---------- Login سکرین پر ہی سیدھا کوڈ لگانے کا خانہ کھولیں/بند کریں ----------
-function toggleLoginActivationBox(){
-  const box = document.getElementById('loginActivationBox');
-  if(box) box.style.display = box.style.display === 'none' ? 'block' : 'none';
-}
 
-// ---------- PIN درج کیے بغیر ہی، سیدھا Login سکرین سے کوڈ لگا کر ٹرائل/سبسکرپشن فعال کریں ----------
-async function activateFromLoginScreen(){
-  const code = document.getElementById('loginActivationCodeInput').value;
-  const msgEl = document.getElementById('loginActivationMsg');
-  msgEl.style.color = 'var(--muted)';
-  msgEl.textContent = '⏳ Checking code online...';
-  const result = await activateSubscription(code);
-  if(result.success){
-    msgEl.style.color = 'var(--success)';
-    msgEl.textContent = `✅ Activated! ${result.daysGranted} day(s) added — valid until ${result.expiry}.`;
-    setTimeout(() => { setupLoginScreen(); }, 1000); // ---------- لاگ ان سکرین کی حیثیت (Trial/Subscribed) فوراً تازہ ہو جائے ----------
-  } else {
-    msgEl.style.color = 'var(--danger)';
-    msgEl.textContent = '❌ ' + result.message;
-  }
-}
 
 // ---------- اگر اس ڈیوائس پر پن یاد رکھا ہوا ہے تو خودکار لاگ ان کر دیں (لاگ ان اسکرین دکھائے بغیر) ----------
 function tryAutoLogin(){
@@ -23426,7 +23171,7 @@ async function retrySubscriptionRestore(){
   try{ ok = await restoreSubscriptionFromCloud(); }catch(e){}
   if(!ok && m && !/✅/.test(m.textContent)){
     m.style.color = 'var(--danger)';
-    m.textContent = navigator.onLine === false ? '❌ انٹرنیٹ نہیں — انٹرنیٹ چلا کر دوبارہ دبائیں۔' : '❌ اس فون پر کوئی چالو سبسکرپشن نہیں ملی۔ پرانا کوڈ دوبارہ ڈال دیں، یا نیا کوڈ لیں۔';
+    m.textContent = navigator.onLine === false ? '❌ انٹرنیٹ نہیں — انٹرنیٹ چلا کر دوبارہ دبائیں۔' : '❌ اس فون پر کوئی چالو سبسکرپشن نہیں ملی۔ «📦 پیکج منگوائیں» سے درخواست بھیجیں، یا Help Desk پر لکھیں۔';
   }
 }
 
@@ -23457,20 +23202,9 @@ function renderLoginLicenseInfo(){
   box.innerHTML = `<div dir="rtl" style="background:#f0fdf4; border:1.5px solid #86efac; border-radius:12px; padding:10px; margin-top:12px; text-align:right; font-family:UrduAll,'JameelNooriNastaleeq','Noto Nastaliq Urdu',serif;">
     <div style="font-size:14px; font-weight:800; color:#166534;">📋 آپ کی سبسکرپشن کی معلومات</div>
     ${row('📱 Device ID', val(_bkEsc(uid || '—')) + (uid ? btn('📋 کاپی', `_licCopy('${uid}', this)`, '#e0f2fe', '#075985') : ''))}
-    <div style="background:#fff; border:1.5px solid #dbe1ea; border-radius:10px; padding:7px 9px; margin-top:6px;">
-      <div style="display:flex; align-items:center; gap:8px;"><span style="flex:0 0 auto; font-size:13px; font-weight:800; color:#334155;">🔑 کوڈ</span>${val(_bkEsc(code || '— ابھی کوئی کوڈ نہیں'))}</div>
-      ${code ? `<div style="display:flex; gap:6px; margin-top:6px; justify-content:flex-start;">${btn('📋 کاپی', `_licCopy(${JSON.stringify(code).replace(/"/g, '&quot;')}, this)`, '#e0f2fe', '#075985')}${btn('⬇️ خانے میں لگائیں', 'licPasteCodeIntoBox()', '#dcfce7', '#166534')}</div>` : ''}
-    </div>
     ${row('📅 ختم ہونے کی تاریخ', val(_bkEsc(expTxt)))}
-    <div style="font-size:12px; color:#475569; margin-top:6px; line-height:1.7;">یہ کوڈ سنبھال کر رکھیں — اسی موبائل پر ایپ دوبارہ لگانی پڑے تو یہی کوڈ دوبارہ ڈال دیں۔</div>
+    <div style="font-size:12px; color:#475569; margin-top:6px; line-height:1.7;">ایپ دوبارہ لگانی پڑے تو اسی موبائل پر آپ کا پیکج خود واپس آ جاتا ہے۔</div>
   </div>`;
-}
-function licPasteCodeIntoBox(){
-  const code = AppState.settings.lastActivationCode || '';
-  const ab = document.getElementById('loginActivationBox');
-  if(ab) ab.style.display = 'block';
-  const inp = document.getElementById('loginActivationCodeInput');
-  if(inp){ inp.value = code; try{ inp.focus(); inp.scrollIntoView({block:'center', behavior:'smooth'}); }catch(e){} }
 }
 
 
@@ -51769,41 +51503,6 @@ async function unlockAdminControl(){
   dpReset('securityDobInput');
 }
 
-// ---------- Admin Control میں موجودہ Payment Accounts کی فہرست دکھائیں (ہر ایک کے ساتھ حذف کا بٹن) ----------
-function renderDevPaymentAccountsList(){
-  const wrap = document.getElementById('devPaymentAccountsListWrap');
-  if(!wrap) return;
-  const accounts = AppState.settings.devPaymentAccounts || [];
-  if(accounts.length === 0){
-    wrap.innerHTML = `<div style="color:var(--muted); font-size:12px; padding:4px 2px;">No accounts added yet.</div>`;
-    return;
-  }
-  wrap.innerHTML = accounts.map((acc, idx) => `
-    <div style="display:flex; align-items:center; justify-content:space-between; background:#f8fafc; border:1px solid #eef2f7; border-radius:8px; padding:8px 10px; margin-bottom:6px; font-size:12.5px;">
-      <div><b>${acc.type}</b>: ${acc.number}${acc.name ? ' (' + acc.name + ')' : ''}</div>
-      <button onclick="deleteDevPaymentAccount(${idx})" style="border:none; background:none; font-size:16px; padding:2px 6px;">🗑️</button>
-    </div>
-  `).join('');
-}
-function addDevPaymentAccount(){
-  const type = document.getElementById('devPaymentTypeInput').value;
-  const number = document.getElementById('devPaymentNumberInput').value.trim();
-  const name = document.getElementById('devPaymentNameInput').value.trim();
-  if(!type || !number){ alert('Please select a bank/wallet and enter the account number.'); return; }
-  AppState.settings.devPaymentAccounts = AppState.settings.devPaymentAccounts || [];
-  AppState.settings.devPaymentAccounts.push({type, number, name});
-  document.getElementById('devPaymentTypeInput').value = '';
-  document.getElementById('devPaymentNumberInput').value = '';
-  document.getElementById('devPaymentNameInput').value = '';
-  persistAllData();
-  renderDevPaymentAccountsList();
-}
-function deleteDevPaymentAccount(idx){
-  if(!confirm('Delete this account?')) return;
-  AppState.settings.devPaymentAccounts.splice(idx, 1);
-  persistAllData();
-  renderDevPaymentAccountsList();
-}
 
 async function saveAdminControl(){
   await saveSecurityRecoveryInfo();
@@ -51840,6 +51539,7 @@ function toggleCustomGiftDaysInput(){
 async function generateGiftCode(){
   const daysSelectVal = document.getElementById('giftCodeDaysInput').value;
   const uidVal = document.getElementById('giftCodeUidInput').value.trim();
+  if(!uidVal){ alert('⚠️ ایپ میں کوڈ لکھنے کا خانہ ختم ہو چکا ہے۔\n\nپیکج ہیلپ ڈیسک سے FM ID پر لگائیں — یا یہاں اس فون کا Device UID لکھیں، پھر وہ فون خود چالو ہو جائے گا۔'); return; }   // FM#654
   const nameVal = document.getElementById('giftCodeNameInput').value.trim(); // ---------- 👤 صدام کی ہدایت (FM3SEPTH10) ----------
   const isLifetime = daysSelectVal === 'lifetime';
   const isCustom = daysSelectVal === 'custom';
@@ -52062,9 +51762,7 @@ function licCodeDone(o){
   ov.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl';
   const dur = typeof _licDur === 'function' ? _licDur(o.days) : (o.days + ' دن');
   const wa = o.mobile ? _licWa(o.mobile) : '';
-  const steps = o.uid
-    ? '✅ یہ کوڈ گاہک کے فون (UID: ' + o.uid + ') سے جڑا ہے — اس کے فون پر انٹرنیٹ کے ساتھ ایپ کھلتے ہی <b>خود چالو</b> ہو جائے گا، کوڈ لکھنے کی ضرورت نہیں۔'
-    : '📲 گاہک اپنی ایپ میں «Activation Code» کے خانے میں یہ کوڈ لکھ کر Activate دبائے۔<br>💡 اگلی بار گاہک کا UID ساتھ لکھیں تو کوڈ لکھے بغیر اس کے فون پر خود چالو ہو جائے گا۔';
+  const steps = '✅ یہ کوڈ گاہک کے فون (UID: ' + o.uid + ') سے جڑا ہے — اس کے فون پر انٹرنیٹ کے ساتھ ایپ کھلتے ہی <b>خود چالو</b> ہو جائے گا، کوڈ لکھنے کی ضرورت نہیں۔';   // FM#654: کوڈ ہمیشہ UID کے ساتھ
   ov.innerHTML = `<div style="background:#fff;border-radius:16px;max-width:430px;width:100%;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.35);text-align:center">
     <div style="font-size:40px">✅</div>
     <div style="font-size:18px;font-weight:900;color:#15803d">کوڈ بن گیا</div>
@@ -52567,31 +52265,6 @@ async function unlockDevSecretPanel(){
   document.getElementById('devWhatsappInput').value = AppState.settings.devWhatsapp || '';
   document.getElementById('devSmsInput').value = AppState.settings.devSms || '';
   document.getElementById('devEmailInput').value = AppState.settings.devEmail || '';
-  document.getElementById('appShareLinkInput').value = AppState.settings.appShareLink || '';
-  document.getElementById('appShareMessageInput').value = AppState.settings.appShareMessage || '';
-  // ---------- Payment اکاؤنٹ dropdown خالی ہو تو بھریں (وہی BANK_LOGIN_URLS جو سپلائر اکاؤنٹس میں استعمال ہوتی ہے) ----------
-  const payTypeSel = document.getElementById('devPaymentTypeInput');
-  if(payTypeSel.options.length <= 1){
-    Object.keys(BANK_LOGIN_URLS).forEach(bank => {
-      const opt = document.createElement('option');
-      opt.value = bank; opt.textContent = bank;
-      payTypeSel.appendChild(opt);
-    });
-  }
-  // ---------- پرانا واحد اکاؤنٹ ہو اور نئی فہرست ابھی خالی ہو تو خودکار فہرست میں منتقل کر دیں (ایک بار) ----------
-  AppState.settings.devPaymentAccounts = AppState.settings.devPaymentAccounts || [];
-  if(AppState.settings.devPaymentAccounts.length === 0 && AppState.settings.devPaymentType && AppState.settings.devPaymentNumber){
-    AppState.settings.devPaymentAccounts.push({
-      type: AppState.settings.devPaymentType,
-      number: AppState.settings.devPaymentNumber,
-      name: AppState.settings.devPaymentName || ''
-    });
-    persistAllData();
-  }
-  payTypeSel.value = '';
-  document.getElementById('devPaymentNumberInput').value = '';
-  document.getElementById('devPaymentNameInput').value = '';
-  renderDevPaymentAccountsList();
   document.getElementById('perDayRateInput').value = AppState.settings.perDayRate || '';
   renderDayPresetsInAdmin();
   document.getElementById('devSecretNewPasswordInput').value = '';
@@ -52601,8 +52274,6 @@ async function saveDevSecretPanel(){
   AppState.settings.devWhatsapp = document.getElementById('devWhatsappInput').value.trim();
   AppState.settings.devSms = document.getElementById('devSmsInput').value.trim();
   AppState.settings.devEmail = document.getElementById('devEmailInput').value.trim();
-  AppState.settings.appShareLink = document.getElementById('appShareLinkInput').value.trim();
-  AppState.settings.appShareMessage = document.getElementById('appShareMessageInput').value.trim();
   AppState.settings.perDayRate = parseFloat(document.getElementById('perDayRateInput').value) || 0;
 
   const newPw = document.getElementById('devSecretNewPasswordInput').value;
@@ -52907,348 +52578,6 @@ async function saveFirstPinSetup(){
 }
 
 // ---------- 📋 Saved Reply Templates — سبسکرپشن پلانز وغیرہ ایک بار لکھیں، بار بار صرف Copy کریں ----------
-// ---------- 🗂️ Package Plans — ہر کوئی دیکھ سکتا ہے، صرف Admin ترتیب دے سکتا ہے ----------
-let selectedPlanDays = null;
-let selectedPlanPrice = null;
-
-/* =====================================================================
-   💳 GOOGLE PLAY BILLING — صرف اُس وقت فعال ہوتا ہے جب یہ ایپ Play Store سے
-   نصب شدہ TWA کے طور پر چل رہی ہو (براؤزر/عام PWA میں یہ خودکار بند رہتا ہے،
-   وہاں پرانا Local/EasyPaisa نظام ہی چلتا رہے گا — دونوں ورژن ایک ہی فائل میں محفوظ)۔
-
-   ⚠️ ضروری: نیچے PLAY_BILLING_PRODUCTS میں دیے گئے sku بالکل انہی ناموں سے
-   Play Console → Monetize → Subscriptions میں بنانے ہوں گے، ورنہ خریداری ناکام ہوگی۔
-   ===================================================================== */
-const PLAY_BILLING_PRODUCTS = [
-  { sku: 'aio_pos_trial7',    days: 7,     label: '7 Days Free'  },
-  { sku: 'aio_pos_monthly',   days: 30,    label: '1 Month'      },
-  { sku: 'aio_pos_6month',    days: 180,   label: '6 Months'     },
-  { sku: 'aio_pos_yearly',    days: 365,   label: '1 Year'       },
-  { sku: 'aio_pos_lifetime',  days: 36500, label: 'Lifetime (100 Years)' },
-];
-
-function isPlayBillingAvailable(){
-  // ---------- 🔒 یہ LOCAL/Direct فائل ہے — Play Store پر نہیں جاتی۔ اس لیے Google Play Billing
-  // کبھی فعال نہ ہو، ہمیشہ Local Package Plans + Activation Code نظام ہی چلے ----------
-  return false;
-}
-
-// ---------- Play Console سے قیمتیں لا کر کیش کر لیں — تاکہ Package Plans میں دکھائی جا سکیں ----------
-let playBillingDetailsCache = null;
-let playBillingLoadFailed = false; // ---------- ناکامی کی صورت میں Loading… ہمیشہ کے لیے اٹکنے کی بجائے خودکار Local/EasyPaisa پر واپس آ جائے ----------
-async function loadPlayBillingDetails(){
-  if(!isPlayBillingAvailable()) return null;
-  if(playBillingDetailsCache) return playBillingDetailsCache;
-  try{
-    const service = await window.getDigitalGoodsService('https://play.google.com/billing');
-    const details = await service.getDetails(PLAY_BILLING_PRODUCTS.map(p => p.sku));
-    if(!details || details.length === 0){ playBillingLoadFailed = true; return null; }
-    playBillingDetailsCache = details;
-    return details;
-  } catch(err){
-    console.error('Play Billing details load failed:', err);
-    playBillingLoadFailed = true;
-    return null;
-  }
-}
-
-// ---------- خریداری کا اصل عمل — کامیابی پر Play کو acknowledge کر کے، اسی طرح دن جوڑیں جیسے Local کوڈ سے جوڑتے ہیں ----------
-async function purchaseViaPlayBilling(sku, days){
-  if(!isPlayBillingAvailable()){
-    alert('❌ This purchase only works inside the app when installed from the Play Store.');
-    return;
-  }
-  try{
-    const paymentMethod = { supportedMethods: 'https://play.google.com/billing', data: { sku } };
-    const request = new PaymentRequest([paymentMethod]);
-    const response = await request.show();
-    const { purchaseToken } = response.details;
-    await response.complete('success');
-
-    const service = await window.getDigitalGoodsService('https://play.google.com/billing');
-    await service.acknowledge(purchaseToken, 'repeat'); // ---------- 'repeat' = subscription، ورنہ Google 3 دن بعد خودکار رقم واپس کر دیتا ہے ----------
-
-    // ---------- کامیاب خریداری — بالکل اسی طرح دن جوڑیں جیسے Local activation code سے جوڑے جاتے ہیں ----------
-    const hasActivePaidSub = isSubscriptionActive() && !AppState.settings.isOnFreeTrial;
-    const base = hasActivePaidSub ? new Date(AppState.settings.subscriptionExpiry) : new Date();
-    base.setDate(base.getDate() + days);
-    AppState.settings.subscriptionExpiry = base.toISOString().slice(0,10);
-    AppState.settings.subscriptionActivatedOn = new Date().toISOString().slice(0,10);
-    AppState.settings.isOnFreeTrial = false;
-    AppState.settings.subscriptionViaPlayBilling = true;
-    persistAllData();
-    document.getElementById('packagePlansModal')?.classList.remove('show');
-    refreshAllScreens();
-    alert('✅ Subscription activated successfully via Google Play!');
-  } catch(err){
-    console.error('Play Billing purchase failed:', err);
-    if(err && err.name !== 'AbortError'){ // ---------- صارف نے خود منسوخ کیا ہو تو خاموشی سے واپس، ورنہ پیغام دکھائیں ----------
-      alert('❌ Purchase could not be completed. Please try again.');
-    }
-  }
-}
-
-
-function openPackagePlansModal(){
-  document.getElementById('planCalcDaysInput').value = '';
-  document.getElementById('planCalcPriceOutput').textContent = '—';
-  selectedPlanDays = null;
-  selectedPlanPrice = null;
-  devPaymentSelectedIdx = 0;
-  playBillingLoadFailed = false; // ---------- ہر بار پاپ اپ کھلنے پر دوبارہ کوشش کا موقع دیں ----------
-  renderPackagePlansView();
-  document.getElementById('packagePlansModal').classList.add('show');
-  // ---------- Play Store سے نصب شدہ ہو تو تھوڑی دیر بعد قیمتیں لوڈ ہو کر دوبارہ رینڈر ہوں گی — 6 سیکنڈ میں جواب نہ آئے تو خودکار Local/EasyPaisa پر واپس ----------
-  if(isPlayBillingAvailable()){
-    loadPlayBillingDetails().then(() => renderPackagePlansView());
-    setTimeout(() => {
-      if(!playBillingDetailsCache){ playBillingLoadFailed = true; renderPackagePlansView(); }
-    }, 6000);
-  }
-}
-
-// ---------- کوئی بھی دن لکھیں — قیمت خودکار بنے (دن × روزانہ کی شرح)، Chat پیغام کے لیے بھی محفوظ ہو جائے ----------
-let devPaymentSelectedIdx = 0; // ---------- Package Plans میں فی الحال کون سا Dev Payment Account دکھایا جا رہا ہے ----------
-// ---------- کسٹمر "🔄 Try a Different Wallet/Bank" دبائے تو اگلے محفوظ شدہ اکاؤنٹ پر منتقل ہو جائیں (آخری کے بعد پہلے پر واپس) ----------
-function switchDevPaymentAccount(){
-  const accounts = AppState.settings.devPaymentAccounts || [];
-  if(accounts.length <= 1) return;
-  devPaymentSelectedIdx = (devPaymentSelectedIdx + 1) % accounts.length;
-  renderPackagePlansView();
-}
-// ---------- اکاؤنٹ نمبر پر ٹیپ کرتے ہی کلپ بورڈ میں کاپی ہو جائے — تاکہ کسٹمر کو ٹائپ نہ کرنا پڑے ----------
-function copyDevPaymentNumber(){
-  const accounts = AppState.settings.devPaymentAccounts || [];
-  const acc = accounts[devPaymentSelectedIdx];
-  if(!acc) return;
-  const el = document.getElementById('devPaymentAccountText');
-  const originalText = el.textContent;
-  const showCopied = () => { el.textContent = '✅ Copied: ' + acc.number; setTimeout(() => { el.textContent = originalText; }, 1800); };
-  if(navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(acc.number).then(showCopied).catch(() => {});
-  } else {
-    try{
-      const ta = document.createElement('textarea');
-      ta.value = acc.number; ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      showCopied();
-    }catch(e){ /* کاپی ناکام — خاموشی سے نظرانداز */ }
-  }
-}
-
-function updatePlanCalculator(){
-  const days = parseInt(document.getElementById('planCalcDaysInput').value) || 0;
-  const rate = AppState.settings.perDayRate || 0;
-  const output = document.getElementById('planCalcPriceOutput');
-  if(days <= 0 || rate <= 0){
-    output.textContent = '—';
-    selectedPlanDays = null;
-    selectedPlanPrice = null;
-    return;
-  }
-  const price = days * rate;
-  output.textContent = `Rs. ${price.toLocaleString()}`;
-  selectedPlanDays = days;
-  selectedPlanPrice = price;
-}
-
-// ---------- دنوں کو خوش کن لیبل میں بدلیں — "30 days" کی بجائے "1 Month" وغیرہ ----------
-function formatPlanDaysLabel(days){
-  if(days === 30) return '1 Month';
-  if(days === 90) return '3 Months';
-  if(days === 180) return '6 Months';
-  if(days === 365) return '1 Year';
-  if(days % 30 === 0 && days > 0) return `${days / 30} Months`;
-  return `${days} day${days === 1 ? '' : 's'}`;
-}
-
-// ---------- کسی محفوظ شدہ پلان پر ٹیپ کریں تو کیلکولیٹر فوراً اسی دن/قیمت سے بھر جائے
-// (fixedPrice ہو تو وہی استعمال ہوگی، ورنہ per-day rate سے حساب ہوگی) ----------
-function selectPresetPlan(days, fixedPrice){
-  document.getElementById('planCalcDaysInput').value = days;
-  if(fixedPrice != null){
-    selectedPlanDays = days;
-    selectedPlanPrice = fixedPrice;
-    document.getElementById('planCalcPriceOutput').textContent = `Rs. ${fixedPrice.toLocaleString()}`;
-  } else {
-    updatePlanCalculator();
-  }
-}
-
-// ---------- پلان پر ٹیپ کرتے ہی سیدھا Chat with Developer کھل جائے (WhatsApp/SMS/Email چننے کے لیے) —
-// کسٹمر کو الگ سے نیچے کا بٹن دبانے کی ضرورت نہیں رہتی، ایک ٹیپ میں پیغام تیار ----------
-function selectPresetPlanAndChat(days, fixedPrice){
-  selectPresetPlan(days, fixedPrice);
-  document.getElementById('packagePlansModal').classList.remove('show');
-  openDevChat('subscription');
-}
-
-function renderPackagePlansView(){
-  const wrap = document.getElementById('packagePlansWrap');
-
-  // ---------- 💳 Play Store سے نصب شدہ ہو تو یہاں سے صرف اور صرف Google Play کے ذریعے خریداری دکھائیں —
-  // Google Play پالیسی کے مطابق TWA/Play Store انسٹال میں کوئی متبادل (EasyPaisa/Local) پیمنٹ کبھی نہیں دکھانی —
-  // اس لیے ناکامی کی صورت میں بھی نیچے دیے گئے Local سیکشن پر گرنا منع ہے؛ صرف "دوبارہ کوشش کریں" دکھائیں ----------
-  if(isPlayBillingAvailable()){
-    document.getElementById('planCalcWrap').style.display = 'none';
-    document.getElementById('devPaymentAccountWrap').style.display = 'none';
-    if(playBillingLoadFailed){
-      wrap.innerHTML = `
-        <div style="text-align:center; padding:20px 10px;">
-          <div style="color:var(--danger); font-weight:700; margin-bottom:12px;">⚠️ Could not load plans from Google Play. Please check your internet connection.</div>
-          <button class="testPrintBtn" onclick="playBillingLoadFailed=false; playBillingDetailsCache=null; renderPackagePlansView(); loadPlayBillingDetails().then(()=>renderPackagePlansView());">🔄 Try Again</button>
-        </div>`;
-      return;
-    }
-    if(!playBillingDetailsCache){
-      wrap.innerHTML = `<div style="text-align:center; padding:20px 10px; color:var(--muted);">🔍 Loading plans from Google Play…</div>`;
-      return;
-    }
-    wrap.innerHTML = PLAY_BILLING_PRODUCTS.map(p => {
-      const info = playBillingDetailsCache.find(d => d.itemId === p.sku);
-      const priceLabel = info ? `${info.price.currency} ${info.price.value}` : '—';
-      return `
-      <div onclick="purchaseViaPlayBilling('${p.sku}', ${p.days})" style="display:flex; justify-content:space-between; align-items:center; background:#f8fafc; border-radius:10px; padding:11px 14px; margin-bottom:8px; cursor:pointer;">
-        <div style="font-weight:800; font-size:14px;">${p.label}</div>
-        <div style="font-weight:700; font-size:13px; color:var(--primary-dark);">${priceLabel}</div>
-      </div>`;
-    }).join('');
-    return;
-  }
-
-  // ---------- یہاں سے نیچے صرف اُس صورت میں چلتا ہے جب ایپ Play Store TWA کے طور پر انسٹال ہی نہ ہو
-  // (عام براؤزر/GitHub/Netlify یا الگ Local سائیڈ لوڈ APK) — Play Store والے ورژن میں یہ حصہ کبھی نظر نہیں آئے گا ----------
-  const plans = AppState.settings.subscriptionPlans || [];
-  const rate = AppState.settings.perDayRate || 0;
-
-  if(rate > 0){
-    document.getElementById('planCalcWrap').style.display = 'block';
-  } else {
-    document.getElementById('planCalcWrap').style.display = 'none';
-  }
-
-  // ---------- ڈویلپر کے پیمنٹ اکاؤنٹس — قیمت کے فوراً نیچے، تاکہ کسٹمر کو الگ سے پوچھنا نہ پڑے؛
-  // ایک سے زیادہ ہوں تو "🔄 Try a Different Wallet/Bank" سے دوسرے اکاؤنٹ پر منتقل ہو سکتے ہیں ----------
-  const s = AppState.settings;
-  const devAccounts = s.devPaymentAccounts || [];
-  if(devAccounts.length > 0){
-    if(devPaymentSelectedIdx >= devAccounts.length) devPaymentSelectedIdx = 0;
-    const acc = devAccounts[devPaymentSelectedIdx];
-    document.getElementById('devPaymentAccountText').textContent = `${acc.type}: ${acc.number}${acc.name ? ' (' + acc.name + ')' : ''}`;
-    document.getElementById('devPaymentAccountWrap').style.display = 'block';
-    document.getElementById('devPaymentSwitchBtn').style.display = devAccounts.length > 1 ? 'inline-block' : 'none';
-  } else {
-    document.getElementById('devPaymentAccountWrap').style.display = 'none';
-  }
-
-  if(plans.length === 0){
-    wrap.innerHTML = rate > 0 ? '' : `<div style="color:var(--muted); font-size:12px; padding:10px 2px;">No plans published yet. Please chat with the developer directly.</div>`;
-    return;
-  }
-  wrap.innerHTML = plans.map(p => {
-    const price = p.price != null ? p.price : (rate > 0 ? p.days * rate : null);
-    const priceLabel = price != null ? 'Rs. ' + price.toLocaleString() : '—';
-    return `
-    <div onclick="selectPresetPlanAndChat(${p.days}, ${p.price != null ? p.price : 'null'})" style="display:flex; justify-content:space-between; align-items:center; background:#f8fafc; border-radius:10px; padding:11px 14px; margin-bottom:8px; cursor:pointer;">
-      <div style="font-weight:800; font-size:14px;">${formatPlanDaysLabel(p.days)}</div>
-      <div style="font-weight:700; font-size:13px; color:var(--primary-dark);">${priceLabel}</div>
-    </div>`;
-  }).join('');
-}
-
-// ---------- 📦 Subscription Plans کا خوبصورت، فوری شیئر ایبل پوسٹر — کسٹمر پوچھے تو ایک ٹیپ میں WhatsApp پر بھیج دیں ----------
-async function sharePackagePlansPoster(){
-  const plans = AppState.settings.subscriptionPlans || [];
-  const rate = AppState.settings.perDayRate || 0;
-  const devAccounts = AppState.settings.devPaymentAccounts || [];
-  const acc = devAccounts[devPaymentSelectedIdx] || devAccounts[0] || null;
-
-  const W = 640;
-  const rowH = 62;
-  const headerH = 190;
-  const accountH = acc ? 90 : 0;
-  const footerH = 90;
-  const H = headerH + Math.max(plans.length, 1) * rowH + accountH + footerH;
-
-  const canvas = document.createElement('canvas');
-  canvas.width = W; canvas.height = H;
-  const ctx = canvas.getContext('2d');
-
-  // ---------- پس منظر ----------
-  const theme = THEME_PRESETS.find(t => t.id === AppState.settings.themeId) || THEME_PRESETS[0];
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, W, H);
-
-  let y = 0;
-  ctx.fillStyle = theme.primary;
-  ctx.fillRect(0, 0, W, headerH);
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#fff';
-  ctx.font = "800 26px Poppins, sans-serif";
-  ctx.fillText(AppState.settings.businessName || 'Fruit Mandi POS', W/2, 55);
-  ctx.font = "900 30px Poppins, sans-serif";
-  ctx.fillText('📦 Subscription Plans', W/2, 105);
-  ctx.font = "600 14px Poppins, sans-serif";
-  ctx.fillText('Choose the plan that suits you best', W/2, 135);
-  if(rate > 0){
-    ctx.font = "600 13px Poppins, sans-serif";
-    ctx.fillText(`(or any custom duration — Rs. ${rate}/day)`, W/2, 160);
-  }
-
-  y = headerH + 20;
-  ctx.textAlign = 'left';
-  if(plans.length === 0){
-    ctx.fillStyle = '#64748b';
-    ctx.font = "600 15px Poppins, sans-serif";
-    ctx.textAlign = 'center';
-    ctx.fillText('Contact us for pricing details', W/2, y + 20);
-    y += rowH;
-  } else {
-    plans.forEach((p, idx) => {
-      const price = p.price != null ? p.price : (rate > 0 ? p.days * rate : null);
-      const priceLabel = price != null ? 'Rs. ' + price.toLocaleString() : '—';
-      const rowY = y + idx * rowH;
-      ctx.fillStyle = idx % 2 === 0 ? '#f8fafc' : '#ffffff';
-      ctx.fillRect(30, rowY, W - 60, rowH - 10);
-      ctx.fillStyle = '#0f172a';
-      ctx.font = "800 19px Poppins, sans-serif";
-      ctx.textAlign = 'left';
-      ctx.fillText(formatPlanDaysLabel(p.days), 52, rowY + 34);
-      ctx.fillStyle = theme.primary;
-      ctx.font = "800 20px Poppins, sans-serif";
-      ctx.textAlign = 'right';
-      ctx.fillText(priceLabel, W - 52, rowY + 34);
-    });
-    y += plans.length * rowH;
-  }
-
-  y += 10;
-  if(acc){
-    ctx.fillStyle = '#fff7ed';
-    ctx.fillRect(30, y, W - 60, accountH - 15);
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#9a3412';
-    ctx.font = "700 14px Poppins, sans-serif";
-    ctx.fillText('💳 Send Payment To:', 50, y + 30);
-    ctx.fillStyle = '#7c2d12';
-    ctx.font = "700 16px Poppins, sans-serif";
-    ctx.fillText(`${acc.type}: ${acc.number}${acc.name ? ' (' + acc.name + ')' : ''}`, 50, y + 56);
-    y += accountH;
-  }
-
-  ctx.fillStyle = theme.primaryDark || '#0b4a45';
-  ctx.fillRect(0, H - footerH, W, footerH);
-  ctx.fillStyle = '#fff';
-  ctx.textAlign = 'center';
-  ctx.font = "700 15px Poppins, sans-serif";
-  const contactNum = '+' + (AppState.settings.devWhatsapp || '923206793793').replace(/\D/g, '');
-  ctx.fillText(`💬 Questions? WhatsApp us: ${contactNum}`, W/2, H - footerH/2 + 6);
-
-  showImageSharePreview(canvas, 'Subscription_Plans.png', 'Subscription Plans', 'Here are our subscription plans:');
-}
-
 function renderDayPresetsInAdmin(){
   const wrap = document.getElementById('dayPresetsWrap');
   const plans = AppState.settings.subscriptionPlans || [];
@@ -59207,7 +58536,7 @@ window.openHelpDesk = openHelpDesk;
    مالک (ایڈمن) کا فون: سرور (AIO worker /aioid، app FM) سے ایک ID (مثلاً FM48213) — لاگ اِن / «Subscription Required» پر نظر؛
    ہر 6 گھنٹے ایپ کی موجودہ آخری تاریخ (`exp0`) بھی بھیجتا ہے — ہیلپ ڈیسک «✅ Activate package ← فروٹ منڈی» میں «N دن باقی» (15 سے کم پیلا، 7 سے کم لال)؛
    ہیلپ ڈیسک سے پیکج → یہ فون خود (/entclaim app FM kind a) → نئی تاریخ **صرف اگر پرانی سے آگے** (پرانا پیکج کبھی کم / ختم نہیں) + 🎉۔
-   پرانا کوڈ / ڈویلپر پینل والا نظام ویسا ہی چلتا ہے۔ ملازم (منشی) کے فون پر نہیں۔ کلید: localStorage fmIdV1 (FM کی اپنی، fmPos_ نہیں) */
+   پرانے کوڈ والے اپنی آخری تاریخ تک ویسے ہی چلتے ہیں؛ گاہک کا کوڈ لکھنے والا خانہ FM#654 سے ختم (ڈویلپر پینل کا UID والا کوڈ خود چالو)۔ ملازم (منشی) کے فون پر نہیں۔ کلید: localStorage fmIdV1 (FM کی اپنی، fmPos_ نہیں) */
 (function(){
   const W = 'https://aio-pos-verify.pbtcodelabs.workers.dev';
   const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -59253,12 +58582,12 @@ window.openHelpDesk = openHelpDesk;
       + '<b style="font:900 18px/1.3 Arial,sans-serif;letter-spacing:1px;direction:ltr;color:#15803d">' + E(m.id) + '</b>'
       + '<button type="button" onclick="fmIdCopy(this)" style="' + bt + ';border:0;background:#15803d!important;color:#fff!important">📋</button>'
       + '<button type="button" onclick="fmIdRefresh(this)" style="' + bt + ';border:1.5px solid #15803d;background:#fff!important;color:#15803d!important">🔄</button></div>'
-      + '<button type="button" onclick="fmWantOpen()" style="' + bt + ';display:block;margin:4px auto 2px!important;border:0;background:#f59e0b!important;color:#fff!important">📦 پیکج منگوائیں</button>'
+      + (small ? '' : '<button type="button" onclick="fmWantOpen()" style="' + bt + ';display:block;margin:4px auto 2px!important;border:0;background:#f59e0b!important;color:#fff!important">📦 پیکج منگوائیں</button>')
       + (stTxt ? '<div style="font-size:12px;color:#166534;font-weight:800">' + E(stTxt) + '</div>' : '') + '</div>';
   }
   function paint(){
     try{
-      if(!ownerPhone() && !me().id){ document.querySelectorAll('.fmIdCard,#fmWantHome').forEach(x => x.remove()); return; }   /* FM0412FR573: لاگ اِن صفحے پر (ابھی ایڈمن نہیں) بھی اسی فون کی FM ID + «📦 پیکج منگوائیں» */
+      if(!ownerPhone() && !me().id){ document.querySelectorAll('.fmIdCard,#fmWantHome,#fmDueHome > *').forEach(x => x.remove()); return; }   /* FM0412FR573: لاگ اِن صفحے پر (ابھی ایڈمن نہیں) بھی اسی فون کی FM ID + «📦 پیکج منگوائیں» */
       try{ const sr = document.getElementById('subBoxRow'); let hb = document.getElementById('fmWantHome');
         if(sr && ownerPhone() && me().id && sr.style.display !== 'none'){ if(!hb){ hb = document.createElement('button'); hb.type = 'button'; hb.id = 'fmWantHome'; hb.onclick = () => window.fmWantOpen(); }
           /* FM#617 (ہیلپ ڈیسک #694): سبسکرپشن کی پٹی ہمیشہ پوری نظر آئے — «پیکج پلان» اسی پٹی کے اندر چھوٹا سا بٹن؛ 3 دن یا کم رہ جائیں تو لال «پیکج منگوائیں» */
@@ -59268,20 +58597,85 @@ window.openHelpDesk = openHelpDesk;
           hb.style.cssText = 'display:block;flex:0 0 auto;width:auto!important;min-width:0!important;margin:0!important;padding:2px 7px!important;border:0!important;border-radius:8px!important;background:' + (urgent ? '#dc2626' : '#f59e0b') + '!important;color:#fff!important;font-size:11px!important;font-weight:900;line-height:1.5;white-space:nowrap;' + K;
           if(hb.parentNode !== sr) sr.appendChild(hb); }
         else if(hb) hb.remove(); }catch(e){}
+      const dh = document.getElementById('fmDueHome');
+      if(dh){ const d = isAdmin() && me().due, x = d ? '<button type="button" onclick="fmDueShow()"' + (late(d) && !d.paid ? ' class="late"' : '') + '>' + (d.paid ? '✅ رقم کی اطلاع پہنچ گئی' : '⏳ باقی رقم') + ' ' + rs(d.amt) + (d.by && !d.paid ? ' — وعدہ <bdi style="font-family:Arial,sans-serif">' + dmy(d.by) + '</bdi>' : '') + '</button>' : ''; if(dh.__h !== x){ dh.__h = x; dh.innerHTML = x; } }
       const h = cardHTML(false), lb = document.getElementById('loginLicenseInfoBox');
       if(lb && h){ let c = document.getElementById('fmIdLogin'); if(!c){ c = document.createElement('div'); c.id = 'fmIdLogin'; } if(c.nextElementSibling !== lb) lb.before(c); if(c.innerHTML !== h) c.innerHTML = h; }
       const g = document.getElementById('subGateStatus');
       if(g && h){ let c = document.getElementById('fmIdGate'); if(!c){ c = document.createElement('div'); c.id = 'fmIdGate'; g.insertAdjacentElement('afterend', c); } const h2 = cardHTML(true); if(c.innerHTML !== h2) c.innerHTML = h2; }
     }catch(e){}
   }
+  /* 💰 FM#654 (مالک کا حکم، 24 دسمبر 2026 — یکساں پیکج نظام، نمونہ سبزی منڈی SM#384؛ شیئر، دعوت اور پرومو کے بغیر): درخواست کے بعد حالت + اکاؤنٹ نمبر (صرف سرور سے، `McsStats.PAY` — یہاں نمبر نہ لکھیں)
+     + اختیاری «پیسے بھیج دیے» (سلپ لازمی نہیں)؛ ادھار کی پٹی اور یاد دہانی؛ رقم ملنے پر شکریہ۔ سب صرف مالک کے فون پر۔ رقم باقی ہونے سے ایپ کبھی بند نہیں ہوتی */
+  const rs = n => '<bdi style="font-family:Arial,sans-serif">Rs ' + (Number(n) || 0).toLocaleString('en-US') + '</bdi>';
+  const dig = v => String(v || '').replace(/[۰-۹]/g, x => '۰۱۲۳۴۵۶۷۸۹'.indexOf(x)).replace(/[٠-٩]/g, x => '٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/\D/g, '');
+  const accHtml = p => p ? '<div class="acc"><span>' + E(p.co) + '</span><b dir="ltr" data-no="' + E(p.no) + '">' + E(String(p.no).replace(/^(0\d{3})(\d{7})$/, '$1 $2')) + '</b><span>نام: <bdi>' + E(p.nm) + '</bdi></span><div class="ab"><button type="button" data-no="' + E(p.no) + '">📋 نمبر کاپی کریں</button>'
+    + (/Android/i.test(navigator.userAgent) ? '<a href="https://play.google.com/store/apps/details?id=pk.com.telenor.phoenix" target="_blank" rel="noopener">📱 ایزی پیسہ کھولیں</a>' : '') + '</div></div>' : '<div class="n">📶 اکاؤنٹ نمبر آ رہا ہے — انٹرنیٹ چالو رکھیں</div>';   /* intent: لنک نہیں — ویب ویو APK میں ایرر کھلتا ہے */
+  const payF = '<label>جس نام سے رقم بھیجی (اختیاری)<input data-py="nm" maxlength="40" autocomplete="off"></label><label>ٹرانزیکشن نمبر کے آخری 4 ہندسے (اختیاری)<input data-py="t4" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="1234" dir="ltr" style="text-align:center"></label><button type="button" class="ok" data-py="send">✅ اطلاع بھیج دیں</button>';
+  const openB = '<button type="button" class="ok" data-py="open">✅ میں نے پیسے بھیج دیے</button>';
+  function wireAcc(root){ root.querySelectorAll('[data-no]').forEach(b => { b.onclick = () => { const n = b.dataset.no, c = b.closest('.acc').querySelector('button'), ok = () => { c.textContent = '✅ کاپی ہو گیا'; setTimeout(() => { c.textContent = '📋 نمبر کاپی کریں'; }, 1800); }; try{ navigator.clipboard.writeText(n).then(ok, () => prompt('Copy', n)); }catch(e){ prompt('Copy', n); } }; }); }
+  function payBox(title, amt, form, msg){
+    const w = me().want || {}, paid = w.paid;
+    return '<div class="fmPayB"><div class="h">📦 ' + E(title) + ' — ' + rs(amt) + '</div><div class="st"><span class="on">✅ درخواست پہنچ گئی</span><span class="' + (paid ? 'on' : '') + '">' + (paid ? '✅' : '2.') + ' رقم بھیجنے کی اطلاع</span><span>' + (paid ? '⏳' : '3.') + ' پیکج چالو</span></div>'
+      + (paid ? '<div class="n">✅ آپ کی اطلاع پہنچ گئی۔ رقم دیکھتے ہی پیکج خود چالو ہو جائے گا اور آپ کو یہیں پیغام آ جائے گا — دوبارہ پوچھنے کی ضرورت نہیں۔</div>' : accHtml(w.pay) + (form ? payF : openB))
+      + (msg ? '<div class="n">' + msg + '</div>' : '') + '<button type="button" class="lk" data-py="other">دوسرا پیکج چنیں</button></div>';
+  }
+  function setWant(r){ const m = me(); if(r.want) m.want = { pkg: r.want.pkg, at: r.want.at, amt: r.want.amt || 0, paid: r.want.paid || null, pay: r.pay || null }; else delete m.want; save(m); try{ PY.onWant && PY.onWant(); }catch(e){} }
+  async function syncWant(){ const m = me(); if(!m.want || !m.id) return; try{ const r = await post('/aioid', { op: 'wantst', id: m.id, dev: m.dev }); if(r && r.ok) setWant(r); }catch(e){} }
+  /* جواب: 'ok' | 'noid' | 'net' | 'bad' | 'gone' (سرور پر درخواست / ادھار ہے ہی نہیں) */
+  async function sendWant(pkg, amt){
+    if(!me().id) await reg(true); const m = me(); if(!m.id || !m.dev) return navigator.onLine === false ? 'net' : 'noid';
+    try{ const r = await post('/aioid', { op: 'want', id: m.id, dev: m.dev, pkg, amt }); if(!r || !r.ok) return 'bad';
+      const m2 = me(), old = m2.want || {}; m2.want = { pkg, at: Date.now(), amt, pay: r.pay || old.pay || null, paid: old.paid || null }; save(m2); return 'ok'; }catch(e){ return 'net'; }
+  }
+  async function sendPaid(root, due){
+    const m = me(), v = k => root.querySelector('[data-py=' + k + ']'), nm = v('nm').value.trim(), t4 = dig(v('t4').value); v('send').disabled = true;
+    try{ const r = await post('/aioid', Object.assign({ op: 'paid', id: m.id, dev: m.dev, nm, t4 }, due ? { due: 1 } : {}));
+      if(r && r.ok){ if(due){ const m2 = me(); m2.due = r.due; save(m2); } else setWant(r); return 'ok'; }
+      if(r && r.reason === 'no_want'){ await syncWant(); return 'gone'; }
+      if(r && r.reason === 'no_due'){ const m2 = me(); delete m2.due; save(m2); check(true); return 'gone'; }
+      return 'bad'; }catch(e){ return 'net'; }
+  }
+  const err = r => r === 'net' ? '📶 انٹرنیٹ نہیں — انٹرنیٹ چالو کر کے دوبارہ دبائیں' : r === 'noid' ? (me().dup ? '📱 اس دکان کی FM ID دوسرے فون پر ہے — پیکج اسی فون سے منگوائیں، یا Help Desk پر لکھیں' : '⏳ آپ کی FM ID بن رہی ہے — انٹرنیٹ چالو رکھیں، ایک منٹ بعد دوبارہ دبائیں') : r === 'bad' ? '⚠️ نہیں جا سکا — دوبارہ کوشش کریں' : '';
+  const PY = { onWant: null };
+  function over(id, html){ const o0 = document.getElementById(id); if(o0) o0.remove(); const o = document.createElement('div'); o.id = id; o.className = 'fmPayOv'; o.dir = 'rtl'; o.innerHTML = html; document.body.appendChild(o); o.querySelectorAll('[data-py=x]').forEach(b => b.onclick = () => o.remove()); return o; }
+  /* ⏳ ادھار */
+  const today = () => ymd(new Date()), late = d => !!d.by && d.by <= today();
+  window.fmDueShow = function(form, msg){
+    const d = me().due; if(!d){ const o = document.getElementById('fmDue'); if(o) o.remove(); return; }
+    const o = over('fmDue', '<div class="fmPayB"><div class="h">⏳ باقی رقم — ' + rs(d.amt) + '</div>'
+      + (d.paid ? '<div class="n">✅ آپ کی اطلاع پہنچ گئی۔ رقم دیکھتے ہی آپ کو یہیں شکریہ کا پیغام آ جائے گا۔</div>'
+        : '<div class="n">آپ کا پیکج چالو ہے۔' + (!d.by ? '' : late(d) ? '<br>آپ نے <b class="en">' + dmy(d.by) + '</b> کو رقم بھیجنے کا کہا تھا، براہِ کرم آج بھیج دیں۔' : '<br>رقم بھیجنے کی تاریخ: <b class="en">' + dmy(d.by) + '</b>') + '</div>' + accHtml(d.pay) + (form === true ? payF : openB))
+      + (msg ? '<div class="n">' + msg + '</div>' : '') + '<button type="button" class="lk" data-py="x">' + (d.paid ? 'بند کریں' : 'بعد میں') + '</button></div>');
+    wireAcc(o); const op = o.querySelector('[data-py=open]'), sn = o.querySelector('[data-py=send]');
+    if(op) op.onclick = () => fmDueShow(true);
+    if(sn) sn.onclick = async () => { const r = await sendPaid(o, true); fmDueShow(false, err(r)); paint(); };
+  };
+  function takeDue(r){
+    const m = me(); if(r.due) m.due = r.due; else delete m.due;
+    if(r.thx && r.thx.at !== m.thxAt){ m.thxAt = r.thx.at; m.thx = { amt: r.thx.amt, left: r.thx.left }; } save(m);
+    if(!r.due || m.thx){ const o = document.getElementById('fmDue'); if(o) o.remove(); }
+  }
+  /* رقم ملنے کا شکریہ — ایک ہی بار، ہوم پر (بل بناتے وقت نہیں) */
+  function thxTick(){
+    const m = me(), t = m.thx; if(!t || !homeFree()) return; delete m.thx; save(m);
+    over('fmThx', '<div class="fmPayB"><div class="h">🌹 شکریہ!</div><div class="n">آپ کی رقم <b>' + rs(t.amt) + '</b> ہمارے ایزی پیسہ اکاؤنٹ میں مل گئی ہے۔' + (t.left > 0 ? '<br>باقی رقم: <b>' + rs(t.left) + '</b>' : '<br>آپ کا حساب صاف ہے، مہربانی۔') + '</div><button type="button" class="ok" data-py="x">جزاک اللہ ✅</button></div>');
+  }
+  /* ہوم صفحہ، مالک لاگ اِن، اوپر کوئی اور پیغام نہیں — تبھی خوش آمدید / یاد دہانی (بل بناتے وقت نہیں) */
+  const shown = id => { const e = document.getElementById(id); return !!e && getComputedStyle(e).display !== 'none'; };
+  const homeFree = () => { const a = document.querySelector('.screen.active'); return !!ownerPhone() && AppState.currentRole === 'admin' && document.visibilityState === 'visible' && !!a && a.id === 'screen-home' && !['loginScreen', 'subscriptionGateScreen', 'ownerGate', 'fmDue', 'fmThx', 'fmIdCele', 'fmWantOv', 'fmDg618', 'pbtCg'].some(shown) && !document.querySelector('.modalOverlay.show'); };
+  function dueTick(){ const m = me(), d = m.due; if(!d || d.paid || !late(d) || m.dueDay === today() || !homeFree()) return; m.dueDay = today(); save(m); fmDueShow(); }
   function celebrate(expStr, days, life, pay){
     try{
+      /* مالک نے «پیسے مل گئے» دبایا تو رقم کی تصدیق، «میری طرف سے» دبایا تو تحفہ */
+      const note = pay && pay.gift ? '🎁 یہ پیکج آپ کے لیے تحفہ ہے — کوئی رقم نہیں بھیجنی' : pay && pay.p > 0 ? '💰 آپ کی رقم مل گئی: ' + rs(pay.p) + ' — شکریہ' : '';
       const o0 = document.getElementById('fmIdCele'); if(o0) o0.remove();
       const o = document.createElement('div'); o.id = 'fmIdCele';
       o.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:rgba(5,46,22,.82);display:flex;align-items:center;justify-content:center;padding:18px';
       o.innerHTML = '<div dir="rtl" style="background:#fff;border-radius:22px;max-width:380px;width:100%;padding:22px 18px 18px;text-align:center;box-shadow:0 14px 44px rgba(0,0,0,.5);' + K + '">'
         + '<div style="font-size:54px;line-height:1.2">🎉</div><div style="font-size:24px;font-weight:900;color:#15803d;margin:4px 0 8px">مبارک ہو! آپ کا پیکج چالو ہو گیا</div>'
-        + '<div style="font-size:17px;color:#334155;line-height:2.1">' + (life ? '♾️ لائف ٹائم' : '⏳ <b style="font-family:Arial,sans-serif">' + days + '</b> دن — <b style="font-family:Arial,sans-serif">' + E(dmy(expStr)) + '</b> تک') + (pay && pay.f > pay.p && pay.p > 0 ? '<div style="margin:6px 0;padding:6px 8px;border-radius:12px;background:#fef3c7;border:1.5px solid #f59e0b;font-size:16px;line-height:1.9">💰 اصل قیمت: <s style="font-family:Arial,sans-serif">Rs ' + pay.f.toLocaleString('en-US') + '</s><br>🎁 آپ کے لیے خاص رعایت: <b style="font-family:Arial,sans-serif">Rs ' + (pay.f - pay.p).toLocaleString('en-US') + '</b><br>✅ آپ سے وصول: <b style="font-family:Arial,sans-serif">Rs ' + pay.p.toLocaleString('en-US') + '</b></div>' : '') + '<br>🆔 FM ID: <b style="font-family:Arial,sans-serif;direction:ltr">' + E(me().id) + '</b></div>'
+        + (note ? '<div data-note style="background:#ecfdf5;border:1.5px solid #10b981;border-radius:12px;padding:3px 10px;margin-bottom:6px;font-size:18px;line-height:2.1;color:#065f46">' + note + '</div>' : '')
+        + '<div style="font-size:17px;color:#334155;line-height:2.1">' + (life ? '♾️ لائف ٹائم' : '⏳ <b style="font-family:Arial,sans-serif">' + days + '</b> دن — <b style="font-family:Arial,sans-serif">' + E(dmy(expStr)) + '</b> تک') + (pay && !pay.due && pay.f > pay.p && pay.p > 0 ? '<div style="margin:6px 0;padding:6px 8px;border-radius:12px;background:#fef3c7;border:1.5px solid #f59e0b;font-size:16px;line-height:1.9">💰 اصل قیمت: <s style="font-family:Arial,sans-serif">Rs ' + pay.f.toLocaleString('en-US') + '</s><br>🎁 آپ کے لیے خاص رعایت: <b style="font-family:Arial,sans-serif">Rs ' + (pay.f - pay.p).toLocaleString('en-US') + '</b><br>✅ آپ سے وصول: <b style="font-family:Arial,sans-serif">Rs ' + pay.p.toLocaleString('en-US') + '</b></div>' : '') + '<br>🆔 FM ID: <b style="font-family:Arial,sans-serif;direction:ltr">' + E(me().id) + '</b></div>'
         + '<button type="button" onclick="document.getElementById(\'fmIdCele\').remove()" style="margin-top:14px;width:auto!important;padding:9px 34px!important;border:none!important;border-radius:999px!important;background:#15803d!important;color:#fff!important;font-size:18px;font-weight:800">جزاک اللہ ✅</button></div>';
       document.body.appendChild(o);
     }catch(e){}
@@ -59289,13 +58683,14 @@ window.openHelpDesk = openHelpDesk;
   let last = 0, busy = false;
   async function check(force){
     const m = me(), s = st(); if(!m.id || !m.dev || busy || !ownerPhone() || navigator.onLine === false) return;
-    if(!force && Date.now() - last < 10 * 60e3) return;
+    if(!force && Date.now() - last < (m.want || m.due ? 60e3 : 10 * 60e3)) return;
     busy = true; last = Date.now();
     try{
       const r = await post('/entclaim', { app: 'FM', kind: 'a', aio: m.id, adev: m.dev, dev: m.dev });
       if(r && r.ok && r.active){
         const expStr = r.life ? '2099-12-31' : ymd(new Date(r.exp));
         if(s.fmIdExp !== expStr){
+          const less = !!s.fmIdExp && expStr < s.fmIdExp;
           const gate = document.getElementById('subscriptionGateScreen'), gateOn = gate && gate.style.display && gate.style.display !== 'none';
           const cur = String(s.subscriptionExpiry || '').slice(0, 10);
           /* 🟥 پرانا پیکج کبھی کم نہیں: نئی تاریخ صرف اگر موجودہ سے آگے ہو (یا ٹرائل / کوئی پیکج نہ ہو) */
@@ -59304,8 +58699,8 @@ window.openHelpDesk = openHelpDesk;
           try{ persistAllData(); }catch(e){}
           try{ setupLoginScreen(); }catch(e){} try{ renderSubscriptionBanner(); }catch(e){} try{ renderLoginLicenseInfo(); }catch(e){} try{ syncSubscriptionToCloud(); }catch(e){}
           let days = 0; try{ days = daysLeftInSubscription(); }catch(e){}
-          celebrate(s.subscriptionExpiry, days, !!r.life, { f: Number(String(r.fullAmt || '').replace(/[^0-9]/g, '')) || 0, p: Number(String(r.paidAmt || '').replace(/[^0-9]/g, '')) || 0 });   /* FM0312TH569: رعایت ہو تو مبارکباد میں */
-          m.e0 = -1; save(m); reg(true);   /* ہیلپ ڈیسک میں نئی تاریخ فوراً */
+          if(!less) celebrate(s.subscriptionExpiry, days, !!r.life, { f: Number(String(r.fullAmt || '').replace(/[^0-9]/g, '')) || 0, p: Number(String(r.paidAmt || '').replace(/[^0-9]/g, '')) || 0, gift: /مفت/.test(String(r.paidAmt || '')), due: !!r.due });   /* FM0312TH569: رعایت ہو تو مبارکباد میں */
+          { const m9 = me(); m9.e0 = -1; save(m9); } reg(true);   /* ہیلپ ڈیسک میں نئی تاریخ فوراً */
           try{ fmPushShopLicense(); }catch(e){}   /* FM#579 (مالک کا حکم — صدام کا ملازم): نیا پیکج فوراً دکان کے آئینے میں، ملازموں کے فون خود کھلیں */
           if(gateOn) setTimeout(() => { try{ location.reload(); }catch(e){} }, 6000);
         }
@@ -59314,54 +58709,57 @@ window.openHelpDesk = openHelpDesk;
         s.fmIdExp = ''; s.fmIdKey = ''; delete s.fmPrevExp;
         try{ persistAllData(); setupLoginScreen(); renderSubscriptionBanner(); }catch(e){}
       }
+      if(r && r.ok) takeDue(r);
+      await syncWant();
     }catch(e){}
     try{ if(s.fmIdExp) fmPushShopLicense(); }catch(e){}   /* FM#579: پہلے سے لگا FM ID پیکج بھی آئینے میں (کل والا پیکج) */
     busy = false; paint();
   }
-  /* 📩 FM0212WE567 (مالک کا حکم — سبزی منڈی SM2411TU317 جیسا): «📦 پیکج منگوائیں» — پیکج (صرف مالک / +1 / +2 / +3 ملازم) × مدت (1 / 3 / 6 مہینے، 1 سال) چنیں →
-     رقم (ایپ کی اپنی پلان قیمت × فون) → «✅ یہ پیکج منگوائیں» → سرور (/aioid op want اسی FM ID پر) → ہیلپ ڈیسک «فروٹ منڈی» ٹیب میں «📩 گاہک نے مانگا»؛
-     مالک پیسے وصول کر کے چالو کرے → یہ فون خود چالو + 🎉۔ صرف مالک (ایڈمن) کا فون۔ کوئی واٹس ایپ / کوڈ نہیں۔ */
+  /* 📩 FM0212WE567 → FM#654: پیکج منگوانے کا یہی ایک صفحہ — پیکج (صرف مالک / +1 / +2 / +3 ملازم) اور مدت چنیں → رقم (ایپ کی اپنی پلان قیمت × فون) →
+     «✅ یہ پیکج منگوائیں» → سرور (/aioid op want، اسی FM ID پر) → اسی جگہ اکاؤنٹ نمبر + اختیاری «پیسے بھیج دیے» → مالک ہیلپ ڈیسک سے چالو کرے تو یہ فون خود چالو + 🎉۔
+     صرف مالک (ایڈمن) کا فون۔ کوئی واٹس ایپ / کوڈ نہیں۔ */
   window.fmWantOpen = function(){
     try{
-      const m0 = me(); if(!ownerPhone() && !m0.id){ alert('یہ صرف مالک (ایڈمن) کے فون پر ہے'); return; }
+      if(st().fmJoinedAsStaff || (!ownerPhone() && !me().id)){ alert('پیکج صرف مالک کے فون سے منگوایا جاتا ہے — ملازم کا فون دکان کے پیکج سے خود چلتا ہے۔'); return; }
       const PS = [['p1', 'صرف مالک', 1], ['p1p1', 'مالک + 1 ملازم', 2], ['p1p2', 'مالک + 2 ملازم', 3], ['p1p3', 'مالک + 3 ملازم', 4]];
       const MS = [['1m', '1 مہینہ', 30], ['3m', '3 مہینے', 90], ['6m', '6 مہینے', 180], ['1y', '1 سال', 365]];
       const plans = (st().subscriptionPlans && st().subscriptionPlans.length ? st().subscriptionPlans : [{ days: 30, price: 1000 }, { days: 90, price: 3000 }, { days: 180, price: 6000 }, { days: 365, price: 11000 }]);
       const priceOf = d => { const p = plans.find(x => Number(x.days) === d); if(p && Number(p.price) > 0) return Number(p.price); return Math.round((Number(st().perDayRate) || 33.33) * d); };
-      let sp = 'p1', sm = '1m';
-      const amt = () => priceOf(MS.find(x => x[0] === sm)[2]) * PS.find(x => x[0] === sp)[2];
-      const fmt = n => Number(n || 0).toLocaleString('en-US');
-      const chip = on => 'padding:7px 4px;border-radius:10px;font-weight:800;font-size:14px;border:2px solid ' + (on ? '#b45309;background:#fef3c7;color:#7c2d12' : '#e2e8f0;background:#fff;color:#334155') + ';' + K;
+      let sp = 'p1', sm = '1m', choose = false, form = false;
+      const amtOf = (p, m) => priceOf(MS.find(x => x[0] === m)[2]) * PS.find(x => x[0] === p)[2];
+      const chip = on => 'width:auto!important;margin:0!important;padding:7px 4px!important;border-radius:10px!important;font-weight:800;font-size:14px;border:2px solid ' + (on ? '#b45309!important;background:#fef3c7!important;color:#7c2d12!important' : '#e2e8f0!important;background:#fff!important;color:#334155!important') + ';' + K;
+      /* بھیجی ہوئی درخواست: { p, m, amt } یا null */
+      const sent = () => { const w = me().want, k = w && /^fm-(p1(?:p[1-3])?)-(1m|3m|6m|1y)$/.exec(w.pkg || ''); return k ? { p: k[1], m: k[2], amt: w.amt || amtOf(k[1], k[2]) } : null; };
       const o0 = document.getElementById('fmWantOv'); if(o0) o0.remove();
-      const o = document.createElement('div'); o.id = 'fmWantOv';
-      o.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:rgba(3,37,25,.7);display:flex;align-items:center;justify-content:center;padding:14px';
+      const o = document.createElement('div'); o.id = 'fmWantOv'; o.className = 'fmPayOv'; o.dir = 'rtl';
+      const X = '<button type="button" class="lk" data-x="1">✖ بند کریں</button>';
       const draw = msg => {
-        const w0 = me().want;
-        o.innerHTML = '<div dir="rtl" style="background:#fffbeb;border:2px solid #f59e0b;border-radius:18px;max-width:400px;width:100%;padding:14px 12px;' + K + '">'
-          + '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:19px;color:#7c2d12">📦 پیکج منگوائیں</b><button type="button" data-x="1" style="width:auto!important;padding:2px 10px!important;border:0;background:#e2e8f0!important;border-radius:8px!important;font-size:16px">✕</button></div>'
-          + '<div style="font-size:13px;color:#475569;margin:2px 0 6px">🆔 FM ID: <b style="font-family:Arial,sans-serif">' + E(m0.id || '—') + '</b></div>'
-          + '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:5px">' + PS.map(p => '<button type="button" data-wp="' + p[0] + '" style="' + chip(sp === p[0]) + '">' + p[1] + '</button>').join('') + '</div>'
-          + '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:5px">' + MS.map(x => '<button type="button" data-wm="' + x[0] + '" style="' + chip(sm === x[0]) + '">' + x[1] + '</button>').join('') + '</div>'
-          + '<div style="margin-top:8px;font-weight:900;font-size:19px;color:#047857">💰 رقم: <span style="font-family:Arial,sans-serif">Rs ' + fmt(amt()) + '</span></div>'
-          + '<button type="button" id="fmWantGo" style="margin-top:8px;width:100%!important;padding:10px!important;border:0;border-radius:12px!important;background:#16a34a!important;color:#fff!important;font-size:17px;font-weight:900;' + K + '">✅ یہ پیکج منگوائیں</button>'
-          + (msg ? '<div style="margin-top:8px;font-size:14px;line-height:1.9">' + msg + '</div>' : w0 && w0.pkg ? '<div style="margin-top:8px;font-size:13px;color:#475569">📨 پچھلی درخواست بھیجی جا چکی ہے — رقم کی تصدیق کے بعد یہ فون خود چالو ہو جائے گا۔</div>' : '')
-          + '</div>';
-        o.querySelector('[data-x]').onclick = () => o.remove();
-        o.querySelectorAll('[data-wp]').forEach(b => b.onclick = () => { sp = b.dataset.wp; draw(); });
-        o.querySelectorAll('[data-wm]').forEach(b => b.onclick = () => { sm = b.dataset.wm; draw(); });
-        o.querySelector('#fmWantGo').onclick = async () => {
-          const m = me();
-          if(!m.id || !m.dev){ draw('📶 ابھی آپ کی FM ID نہیں بنی — انٹرنیٹ چالو کر کے «🔄» دبائیں، پھر دوبارہ'); return; }
-          const pkg = 'fm-' + sp + '-' + sm, a = amt(), b = o.querySelector('#fmWantGo'); b.disabled = true; b.textContent = '⏳ بھیجا جا رہا ہے…';
-          try{
-            const r = await post('/aioid', { op: 'want', id: m.id, dev: m.dev, pkg, amt: a });
-            if(r && r.ok){ const m2 = me(); m2.want = { pkg, at: Date.now(), amt: a }; save(m2);
-              draw('✅ <b>آپ کا پیکج منظوری کے لیے بھیج دیا گیا ہے</b><br>📦 ' + PS.find(x => x[0] === sp)[1] + ' — ' + MS.find(x => x[0] === sm)[1] + ' · <b style="font-family:Arial,sans-serif">Rs ' + fmt(a) + '</b><br>رقم کی تصدیق ہوتے ہی یہ فون خود چالو ہو جائے گا۔'); }
-            else draw('⚠️ نہیں جا سکا — دوبارہ کوشش کریں');
-          }catch(e){ draw('📶 انٹرنیٹ نہیں — انٹرنیٹ چالو کر کے دوبارہ دبائیں'); }
-        };
+        const w = choose ? null : sent(), on = (q, f) => { const b = o.querySelector(q); if(b) b.onclick = f; };
+        if(w){
+          o.innerHTML = '<div class="fmWantIn">' + payBox(PS.find(x => x[0] === w.p)[1] + ' — ' + MS.find(x => x[0] === w.m)[1], w.amt, form, msg) + '</div>';
+          o.querySelector('.fmPayB').insertAdjacentHTML('beforeend', X); wireAcc(o);
+          on('[data-py=other]', () => { choose = true; sp = w.p; sm = w.m; draw(); });
+          on('[data-py=open]', () => { form = true; draw(); });
+          on('[data-py=send]', async () => { const r = await sendPaid(o, false); if(r === 'ok' || r === 'gone') form = false; draw(err(r)); });
+        } else {
+          o.innerHTML = '<div class="fmWantIn"><div class="fmPayB"><div class="h">📦 پیکج منگوائیں</div>'
+            + '<div style="font-size:13px">🆔 FM ID: <b class="en">' + E(me().id || '—') + '</b></div>'
+            + '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin-top:4px">' + PS.map(p => '<button type="button" data-wp="' + p[0] + '" style="' + chip(sp === p[0]) + '">' + p[1] + '</button>').join('') + '</div>'
+            + '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:5px">' + MS.map(x => '<button type="button" data-wm="' + x[0] + '" style="' + chip(sm === x[0]) + '">' + x[1] + '</button>').join('') + '</div>'
+            + '<div style="margin-top:8px;font-weight:900;font-size:19px;color:#047857">💰 رقم: ' + rs(amtOf(sp, sm)) + '</div>'
+            + '<button type="button" id="fmWantGo" class="ok">✅ یہ پیکج منگوائیں</button>'
+            + '<div class="n" style="font-size:14px">' + (msg || 'درخواست بھیجتے ہی رقم بھیجنے کا اکاؤنٹ نمبر یہیں آ جائے گا۔ منظوری ہوتے ہی یہ فون خود چالو ہو جائے گا، کوئی کوڈ نہیں۔') + '</div>' + X + '</div></div>';
+          o.querySelectorAll('[data-wp]').forEach(b => b.onclick = () => { sp = b.dataset.wp; draw(); });
+          o.querySelectorAll('[data-wm]').forEach(b => b.onclick = () => { sm = b.dataset.wm; draw(); });
+          on('#fmWantGo', async () => {
+            const b = o.querySelector('#fmWantGo'); b.disabled = true; b.textContent = '⏳ بھیجا جا رہا ہے…';
+            const r = await sendWant('fm-' + sp + '-' + sm, amtOf(sp, sm)); if(r === 'ok'){ choose = false; form = false; } draw(err(r)); });
+        }
+        on('[data-x]', () => o.remove());
       };
       draw(); document.body.appendChild(o);
+      PY.onWant = () => { if(o.isConnected && !choose && !form) draw(); };   /* مالک نے درخواست ہٹائی / پیکج لگا / اکاؤنٹ نمبر آیا */
+      syncWant();
     }catch(e){}
   };
   window.fmIdCheck = check; window.fmIdMe = me;
@@ -59369,10 +58767,40 @@ window.openHelpDesk = openHelpDesk;
   try{ const r1 = window.renderSubscriptionBanner; if(typeof r1 === 'function') window.renderSubscriptionBanner = renderSubscriptionBanner = function(){ const x = r1.apply(this, arguments); paint(); return x; }; }catch(e){}
   setTimeout(() => { reg(); check(true); paint(); }, 4000);
   setInterval(() => { reg(); check(false); paint(); }, 30e3);
+  setInterval(() => { thxTick(); dueTick(); }, 3e3);
   document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible'){ reg(); check(false); } });
   window.addEventListener('online', () => { reg(); check(true); });
 })();
 </script>
+<style id="fmPayCss">
+/* FM#654: پیکج کی درخواست / ادھار / شکریہ — ایک ہی ڈبہ */
+.fmPayOv{position:fixed;inset:0;z-index:2147483600;background:rgba(3,37,30,.82);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto;box-sizing:border-box}
+.fmPayOv .fmPayB{max-width:380px;margin:auto;box-shadow:0 14px 44px rgba(0,0,0,.5);background:#fff}
+.fmPayB{width:100%;box-sizing:border-box;border:2px solid #f59e0b;border-radius:16px;padding:10px 12px;background:#fffbeb;text-align:center;color:#334155;font-family:'JameelNooriNastaleeqKasheeda','JameelNooriNastaleeq','Noto Nastaliq Urdu',serif;line-height:2}
+.fmPayB *{box-sizing:border-box}
+.fmPayB .h{font-weight:900;font-size:19px;color:#7c2d12}
+.fmPayB .n{font-size:16px;margin-top:6px}
+.fmPayB .en{font-family:Arial,sans-serif;direction:ltr;unicode-bidi:isolate}
+.fmPayB .st{display:flex;flex-direction:column;gap:3px;margin-top:6px;text-align:start}
+.fmPayB .st span{padding:1px 10px;border-radius:9px;background:#f1f5f9;color:#64748b;font-size:14px;font-weight:800}
+.fmPayB .st .on{background:#dcfce7;color:#166534}
+.fmPayB .acc{margin-top:8px;border:2px solid #16a34a;border-radius:14px;background:#f0fdf4;padding:6px 10px;font-size:15px;color:#14532d}
+.fmPayB .acc>b{display:block;font:900 24px/1.5 Arial,sans-serif;letter-spacing:1px;color:#0f172a;cursor:pointer}
+.fmPayB .ab{display:flex;gap:6px;margin-top:4px}
+.fmPayB .ab>*{flex:1 1 0;min-width:0;width:auto;margin:0;padding:6px 4px;border:1.5px solid #16a34a;border-radius:10px;background:#fff;color:#166534;font:inherit;font-size:14px;font-weight:800;text-decoration:none;cursor:pointer;white-space:nowrap}
+.fmPayB label{display:block;margin-top:8px;text-align:start;font-size:14px;font-weight:800}
+.fmPayB input{width:100%;padding:9px;border:2px solid #86efac;border-radius:10px;font:16px/1.4 Arial,sans-serif;background:#fff;color:#0f172a}
+.fmPayB .ok{display:block;width:100%;margin:10px 0 0;padding:8px;border:0;border-radius:12px;background:#16a34a;color:#fff;font:inherit;font-weight:800;font-size:18px;cursor:pointer}
+.fmPayB .ok:disabled{opacity:.6}
+.fmPayB .lk{display:block;width:100%;margin:6px 0 0;padding:4px;border:0;background:none;color:#475569;font:inherit;font-size:15px;text-decoration:underline;cursor:pointer}
+#fmDueHome button{display:block;width:calc(100% - 4px);margin:0 2px 10px;padding:7px 10px;border:2px solid #f59e0b;border-radius:14px;background:#fffbeb;color:#7c2d12;font:800 16px/2 'JameelNooriNastaleeqKasheeda','JameelNooriNastaleeq','Noto Nastaliq Urdu',serif;cursor:pointer}
+#fmDueHome button.late{border-color:#dc2626;background:#fef2f2;color:#991b1b}
+/* گیٹ: سبز ڈبے پر لکھائی صاف پڑھی جائے */
+#subscriptionGateScreen .loginBox h2,#subscriptionGateScreen #subGateStatus{color:#fff !important}
+#subGateWant{background:#f59e0b !important;color:#fff !important}
+#subGateMsg:not(:empty){background:#fff;border-radius:10px;padding:4px 8px;line-height:2;direction:rtl}
+.fmWantIn{width:100%;max-width:400px;margin:auto}.fmWantIn .fmPayB{max-width:none}
+</style>
 <script type="text/fm-boot">
 /* FM2511WE548 (صدام بھائی، ہیلپ ڈیسک #421): چالان کارڈ کا «✏️ ایڈٹ» اب ایک ہی شیٹ — آمد، 💰 خرید، 💪 مزدوری، 🏷️ قیمت فروخت اور 🏭 بیوپاری
    سب ایک جگہ بدلیں؛ «✅ محفوظ» = پہلے آمد (پرانا `_chApplyQty` حساب) پھر وہی پرانا `saveChalanAccounting` (کھاتہ / روزانہ خریداری) — کوئی نیا حساب نہیں */
@@ -60882,7 +60310,7 @@ html body .pbtPw686:active{transform:scale(.92)}
 <!-- /PBTLO686 -->
 <script type="text/fm-boot" id="hdLogin570">
 /* FM0412FR570 (مالک کا حکم، 4 دسمبر 2026): لاگ اِن / سائن اپ کا پرانا 💬 بلبلہ (ڈویلپر کا ذاتی واٹس ایپ / SMS / جی میل) ختم —
-   اس کی جگہ نیچے دو بٹن: پیلا «? Help Desk» (سوال / مسئلہ) + «📲 ایپ شیئر کریں» (APK کا پکا لنک، `shareAppLink`)؛
+   اس کی جگہ نیچے پیلا «? Help Desk» (سوال / مسئلہ)؛ «ایپ شیئر کریں» FM#654 سے ختم (فروٹ منڈی ذاتی ایپ — شیئر، دعوت، پرومو نہیں)؛
    `openDevChat` / `sendDevChat` (پیکج کارڈ، «Chat with Developer»، فوری رابطہ) اب سب Help Desk۔ ذاتی واٹس ایپ دوبارہ نہ لگائیں۔ */
 (function(){
   function hd(){ try{ if(typeof openHelpDesk === 'function') openHelpDesk(); }catch(e){} }
@@ -60892,21 +60320,21 @@ html body .pbtPw686:active{transform:scale(.92)}
     if(!document.getElementById('hdl570css')){ var c = document.createElement('style'); c.id = 'hdl570css';
       c.textContent = '.hdl570{position:fixed;bottom:16px;left:10px;right:10px;z-index:3500;display:flex;gap:10px;justify-content:center;pointer-events:none}'
         + '.hdl570 button{pointer-events:auto;border:0;border-radius:999px;padding:9px 16px;font:700 15px Noori,"Jameel Noori Nastaleeq",Tahoma,sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.3);display:inline-flex;align-items:center;gap:6px;cursor:pointer}'
-        + '.hdl570 .hd{background:#fff;color:#111}.hdl570 .sh{background:linear-gradient(#22c55e,#15803d);color:#fff}';
+        + '.hdl570 .hd{background:#fff;color:#111}';
       document.head.appendChild(c); }
     document.querySelectorAll('.devChatBubble').forEach(function(b){
       var w = document.createElement('div'); w.className = 'hdl570';
-      w.innerHTML = '<button type="button" class="hd" data-k="hd">' + Y + '</button><button type="button" class="sh" data-k="sh">📲 ایپ شیئر کریں</button>';
-      w.addEventListener('click', function(e){ var k = e.target.closest('[data-k]'); if(!k) return; e.stopPropagation(); if(k.dataset.k === 'hd') hd(); else { try{ shareAppLink(); }catch(er){ hd(); } } });
+      w.innerHTML = '<button type="button" class="hd" data-k="hd">' + Y + '</button>';
+      w.addEventListener('click', function(e){ var k = e.target.closest('[data-k]'); if(!k) return; e.stopPropagation(); hd(); });
       var pa = b.parentElement; if(pa && pa.style) pa.style.paddingBottom = '76px';   /* بٹن نیچے کی لکھائی نہ ڈھانپیں */
       b.replaceWith(w);
     });
-    /* سائن اپ (رجسٹریشن) کا صفحہ — کارڈ کے نیچے یہی دو بٹن */
+    /* سائن اپ (رجسٹریشن) کا صفحہ — کارڈ کے نیچے یہی بٹن */
     document.querySelectorAll('#smRegOverlay .smCard, #fmRegOverlay .smCard').forEach(function(cd){
       if(cd.querySelector('.hdl570in')) return; var w = document.createElement('div'); w.className = 'hdl570 hdl570in';
       w.style.cssText = 'position:static;margin-top:4px;pointer-events:auto';
-      w.innerHTML = '<button type="button" class="hd" data-k="hd" style="box-shadow:0 2px 6px rgba(0,0,0,.2)">' + Y + '</button><button type="button" class="sh" data-k="sh">📲 ایپ شیئر کریں</button>';
-      w.addEventListener('click', function(e){ var k = e.target.closest('[data-k]'); if(!k) return; e.preventDefault(); e.stopPropagation(); if(k.dataset.k === 'hd') hd(); else { try{ shareAppLink(); }catch(er){ hd(); } } });
+      w.innerHTML = '<button type="button" class="hd" data-k="hd" style="box-shadow:0 2px 6px rgba(0,0,0,.2)">' + Y + '</button>';
+      w.addEventListener('click', function(e){ var k = e.target.closest('[data-k]'); if(!k) return; e.preventDefault(); e.stopPropagation(); hd(); });
       cd.appendChild(w);
     });
     document.querySelectorAll('a[onclick*="openDevChat"]').forEach(function(a){ if(/Chat with Developer/i.test(a.textContent)) a.textContent = '💬 سوال / مسئلہ — Help Desk'; });
