@@ -10461,8 +10461,9 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#656'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '📊 «خرید، فروخت، منافع» رپورٹ میں اب ایک ایک نگ کی قیمت خرید اور قیمت فروخت، اور ہندسے بڑے اور موٹے۔ ✏️ بل میں ترمیم: پہلے سے لگی وصولی کی رقم بھی وہیں بدلیں — بقایا اور کیش خود درست۔';
+const APP_BUILD_VERSION = 'FM#657'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '💵 بیوپاری کی ادائیگی اب پکی: رقم ایک ہی بار لکھیں، بقایا اسی وقت کم ہوگا۔ بیچ میں دوسرے فون سے کھاتہ تازہ ہو جائے تو ایپ نیا بقایا دکھا کر دوبارہ پوچھے گی۔';
+const UPDATE_NOTE_656 = '📊 «خرید، فروخت، منافع» رپورٹ میں اب ایک ایک نگ کی قیمت خرید اور قیمت فروخت، اور ہندسے بڑے اور موٹے۔ ✏️ بل میں ترمیم: پہلے سے لگی وصولی کی رقم بھی وہیں بدلیں — بقایا اور کیش خود درست۔';
 const UPDATE_NOTE_655 = '📋 بکنگ بھی اب سرور پر: ہر آرڈر الگ خانے میں — منشی کی بکنگ ایڈمن تک پوری اور جلدی پہنچتی ہے، دو فونوں کے آرڈر کا نمبر نہیں ٹکراتا، حذف یا مکمل آرڈر واپس زندہ نہیں ہوتا۔ سب خودکار، کچھ دبانا نہیں۔';
 const UPDATE_NOTE_654 = '📦 پیکج منگوانا اب آسان: پیکج چنیں، اکاؤنٹ نمبر اسی صفحے پر، اور منظوری ہوتے ہی ایپ خود چالو۔ کوڈ لکھنے کی ضرورت ختم۔';
 const UPDATE_NOTE_653 = '🆔 ایک دکان، ایک FM ID — ملازم یا دوسرے فون پر الگ ID نہیں بنتی، سب دکان کے پیکج سے چلتے ہیں';
@@ -31530,13 +31531,15 @@ function _supPmAfterChange(s){
 }
 async function supPmDelete(pid){
   if(AppState.currentRole !== 'admin'){ await uAlert('🔒 صرف ایڈمن', 'بیوپاری کی ادائیگی صرف ایڈمن حذف کر سکتا ہے۔'); return; }
-  const { pm, s } = _supPmFind(pid);
+  let { pm, s } = _supPmFind(pid);
   if(!pm || !s){ await uAlert('⚠️ ریکارڈ نہیں ملا', 'یہ ادائیگی پرانے آرکائیو میں ہے یا پہلے ہی حذف ہو چکی۔'); return; }
   const isOut = pm.direction === 'out';
+  const _amt0 = Number(pm.amount);
   if(!(await uDialog({ title: isOut ? '⚠️ ادائیگی حذف کریں؟' : '⚠️ وصولی حذف کریں؟',
     message: isOut ? 'یہ ادائیگی کھاتے سے نکل جائے گی اور بیوپاری کا بقایا اتنا <b>بڑھ جائے گا</b>۔ دی ہوئی نقد کیش میں واپس آ جائے گی۔ چھوٹ بھی ساتھ ختم ہو گی۔' : 'یہ وصولی کھاتے سے نکل جائے گی اور بیوپاری کا بقایا / والٹ پہلے والا ہو جائے گا۔ لی ہوئی نقد کیش سے کم ہو جائے گی۔',
     rows: _supPmRows(pm), okText: 'ہاں، آگے', cancelText: '✖ واپس', tone: 'red' }))) return;
   if(!(await _askAdminPinForSerialMaster(isOut ? 'بیوپاری کی ادائیگی حذف کرنے کے لیے' : 'بیوپاری کی وصولی حذف کرنے کے لیے'))) return;
+  { const _f = _supPmFind(pid); if(!_f.pm || !_f.s || Number(_f.pm.amount) !== _amt0){ await uAlert('⚠️ ریکارڈ بدل گیا', 'کھاتہ ابھی تازہ ہوا ہے — دوبارہ کھول کر کوشش کریں۔'); return; } pm = _f.pm; s = _f.s; } // 🔄 FM#657: PIN کے بعد تازہ کھاتہ
   try{ pauseCloudPolling && pauseCloudPolling(10000); }catch(e){}
   const before = Math.round(Number(s.total_payable) || 0);
   const d = _supPmUndo(s, pm);
@@ -31548,9 +31551,10 @@ async function supPmDelete(pid){
 }
 async function supPmEdit(pid){
   if(AppState.currentRole !== 'admin'){ await uAlert('🔒 صرف ایڈمن', 'بیوپاری کی ادائیگی صرف ایڈمن بدل سکتا ہے۔'); return; }
-  const { pm, s } = _supPmFind(pid);
+  let { pm, s } = _supPmFind(pid);
   if(!pm || !s){ await uAlert('⚠️ ریکارڈ نہیں ملا', 'یہ ادائیگی پرانے آرکائیو میں ہے یا پہلے ہی حذف ہو چکی۔'); return; }
   const isOut = pm.direction === 'out';
+  const _amt0 = Number(pm.amount);
   if(!(await uDialog({ title: isOut ? '⚠️ ادائیگی بدلیں؟' : '⚠️ وصولی بدلیں؟', message: 'بدلنے سے بیوپاری کا بقایا بھی بدل جائے گا۔ صرف غلطی درست کرنے کے لیے بدلیں۔', rows: _supPmRows(pm), okText: 'ہاں، آگے', cancelText: '✖ واپس', tone: 'red' }))) return;
   if(!(await _askAdminPinForSerialMaster(isOut ? 'بیوپاری کی ادائیگی بدلنے کے لیے' : 'بیوپاری کی وصولی بدلنے کے لیے'))) return;
   const esc = x => (typeof escRlHtml === 'function' ? escRlHtml(x) : String(x == null ? '' : x).replace(/[<>"]/g, ''));
@@ -31567,6 +31571,7 @@ async function supPmEdit(pid){
   if(nAmt <= 0){ await uAlert('⚠️ رقم درست نہیں', 'رقم صفر سے زیادہ ہو۔ پوری ادائیگی ختم کرنی ہو تو 🗑️ حذف دبائیں۔'); return; }
   let nDay = /^\d{4}-\d{2}-\d{2}$/.test(window.__sp.day || '') ? window.__sp.day : day;
   if(nDay > bizCurrentDate()) nDay = bizCurrentDate();
+  { const _f = _supPmFind(pid); if(!_f.pm || !_f.s || Number(_f.pm.amount) !== _amt0){ await uAlert('⚠️ ریکارڈ بدل گیا', 'کھاتہ ابھی تازہ ہوا ہے — دوبارہ کھول کر کوشش کریں۔'); return; } pm = _f.pm; s = _f.s; } // 🔄 FM#657: PIN کے بعد تازہ کھاتہ
   try{ pauseCloudPolling && pauseCloudPolling(10000); }catch(e){}
   const oldDisc = Number(pm.discount) || 0;
   const d = _supPmUndo(s, pm);
@@ -32923,6 +32928,11 @@ function updatePaySupplierRemainingHint(){
   hint.innerHTML = buildSupplierSplitLines(sp, amount, false) +
     (discount > sp.payable && sp.mode === 'pay' ? `<br><span style="color:var(--danger);">⚠️ چھوٹ بقایا سے زیادہ نہیں ہو سکتی — صرف Rs. ${sp.discEff.toLocaleString()} لگے گی</span>` : '');
 }
+/* 🔄 FM#657 (مالک کا حکم، 25 دسمبر 2026): تصدیق کا ڈبہ کھلا ہو اور اسی دوران کلاؤڈ کا ملاپ suppliersData کی نئی فہرست رکھ دے تو پہلے پکڑا
+   «s» پرانی فہرست کا رہ جاتا تھا — ادائیگی لکھی جاتی مگر بقایا کم نہ ہوتا (24 دسمبر، ایک ہی ادائیگی دو بار درج)۔
+   اصول: ہر await کے بعد بیوپاری تازہ فہرست سے دوبارہ لیں۔ جانچ tests/booking/suppay657.js */
+function _supNow(id){ return (suppliersData || []).find(x => x && x.supplier_id === id) || null; }
+const _SUP_AGAIN_ROW = { label: '🔄 بقایا ابھی تازہ ہوا ہے', value: 'دوبارہ دیکھ لیں', bg: '#fef9c3', fg: '#854d0e' };
 async function confirmPaySupplier(){
   const amount = parseFloat(document.getElementById('paySupplierAmount').value) || 0;
   const discount = parseFloat(document.getElementById('paySupplierDiscount').value) || 0;
@@ -32931,16 +32941,19 @@ async function confirmPaySupplier(){
     await uAlert('⚠️ رقم درج کریں', 'براہ کرم درست رقم لکھیں — رقم صفر یا خالی نہیں ہو سکتی۔');
     return;
   }
-  const s = suppliersData.find(x => x.supplier_id === activePaySupplierId);
+  const _sid = activePaySupplierId;
+  let s = _supNow(_sid);
   if(!s) return;
 
   const _fromPo = !!window.__payFromPo; // 💵 FM410SU301
-  const sp = calcSupplierSplit(s, amount, discount, mode);
+  let sp;
+  for(let again = false;; again = true){ // 🔄 FM#657: «ہاں» کے بعد تازہ کھاتہ — بیچ میں بقایا بدلا ہو تو نئے حساب سے دوبارہ پوچھیں
+  sp = calcSupplierSplit(s, amount, discount, mode);
   // ---------- 🗨️ FM510MO308 (صدام کی ہدایت): ہر ادائیگی/وصولی پر ایک ہی صاف اردو تصدیقی ڈبہ — پورا حساب سامنے۔
   // پرانا "یہ آپ کے موجودہ نقد (Rs. 0) سے زیادہ ہے" والا سوال ختم — وہ ایپ کے کیش حساب سے آتا تھا جو دکان پر استعمال
   // ہی نہیں ہوتا، اس لیے ہر ادائیگی پر بلاوجہ "صفر سے زیادہ" لکھا آتا تھا ---------- -->
   const fmtR = n => 'Rs. ' + (Number(n) || 0).toLocaleString();
-  const cRows = [];
+  const cRows = again ? [_SUP_AGAIN_ROW] : [];
   if(mode === 'pay'){
     cRows.push({ label: '📊 اس کا بقایا (ہم نے دینا)', value: fmtR(sp.payable) });
     if(sp.wallet > 0) cRows.push({ label: '💳 پہلے سے ایڈوانس اس کے پاس', value: fmtR(sp.wallet), bg: '#f0fdf4', fg: '#166534' });
@@ -32964,6 +32977,11 @@ async function confirmPaySupplier(){
     rows: cRows, okText: mode === 'pay' ? '✅ ادائیگی محفوظ کریں' : '✅ وصولی محفوظ کریں', cancelText: '✖ واپس'
   });
   if(!ok) return;
+  s = _supNow(_sid);
+  if(!s){ await uAlert('⚠️ بیوپاری نہیں ملا', 'یہ بیوپاری ابھی فہرست سے ہٹ گیا ہے — ادائیگی محفوظ نہیں ہوئی۔'); return; }
+  const _sp2 = calcSupplierSplit(s, amount, discount, mode);
+  if(_sp2.payable === sp.payable && _sp2.wallet === sp.wallet) break;
+  }
 
   let note = document.getElementById('paySupplierNote').value.trim();
   const accIdx = document.getElementById('paySupplierAccountSelect').value;
@@ -42404,17 +42422,25 @@ function updateSupLoanHint(){
   set('slExtraWallet', '+ ' + clFmt(sp.extraToWallet));
 }
 async function saveSupLoan(){
-  const s = suppliersData.find(x => x.supplier_id === activeSupLoanId);
+  const _sid = activeSupLoanId;
+  let s = _supNow(_sid);
   if(!s) return;
   const amount = Math.max(0, parseFloat(document.getElementById('supLoanAmount').value) || 0);
   const pay = Math.max(0, parseFloat(document.getElementById('supLoanPay').value) || 0);
   if(amount <= 0){ await uAlert('⚠️ رقم درج کریں', 'دستی کیش کی رقم لکھیں۔'); return; }
-  const sp = calcSupLoan(s, amount, pay);
+  let sp;
+  for(let again = false;; again = true){ // 🔄 FM#657: «ہاں» کے بعد تازہ کھاتہ
+  sp = calcSupLoan(s, amount, pay);
   const lines = [`📥 دستی کیش لیا: ${clFmt(amount)}`, `📊 سابقہ بقایا: ${clFmt(sp.before)}`];
   if(sp.fromWallet > 0) lines.push(`💳 ہمارا ایڈوانس واپس: ${clFmt(sp.fromWallet)}`);
   lines.push(`🧮 ٹوٹل رقم: ${clFmt(sp.total)}`, `💸 ادائیگی: ${sp.pay > 0 ? clFmt(sp.pay) : '—'}`, `✅ اب تک ٹوٹل بقایا: ${clFmt(sp.after)}`);
   if(sp.extraToWallet > 0) lines.push(`💳 والٹ میں جمع: ${clFmt(sp.extraToWallet)}`);
-  if(!(await uDialog({ title: '🧺 ' + s.name, message: lines.join('<br>'), okText: '✅ محفوظ کریں', cancelText: '✖ واپس' }))) return; // 🗨️ FM510MO308: اردو ڈبہ
+  if(!(await uDialog({ title: '🧺 ' + s.name, message: (again ? '🔄 بقایا ابھی تازہ ہوا ہے — دوبارہ دیکھ لیں<br>' : '') + lines.join('<br>'), okText: '✅ محفوظ کریں', cancelText: '✖ واپس' }))) return; // 🗨️ FM510MO308: اردو ڈبہ
+  s = _supNow(_sid);
+  if(!s){ await uAlert('⚠️ بیوپاری نہیں ملا', 'یہ بیوپاری ابھی فہرست سے ہٹ گیا ہے — رقم محفوظ نہیں ہوئی۔'); return; }
+  const _sp2 = calcSupLoan(s, amount, pay);
+  if(_sp2.before === sp.before && _sp2.wallet === sp.wallet) break;
+  }
 
   const memo = document.getElementById('supLoanNote').value.trim();
   const now = new Date();
