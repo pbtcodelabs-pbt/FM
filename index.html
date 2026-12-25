@@ -10461,8 +10461,9 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#657'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '💵 بیوپاری کی ادائیگی اب پکی: رقم ایک ہی بار لکھیں، بقایا اسی وقت کم ہوگا۔ بیچ میں دوسرے فون سے کھاتہ تازہ ہو جائے تو ایپ نیا بقایا دکھا کر دوبارہ پوچھے گی۔';
+const APP_BUILD_VERSION = 'FM#658'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🔴 لال ڈبہ اب صرف کل کے بل کی کمی دکھاتا ہے۔ گاہک کل کے بل سے زیادہ دے تو زائد رقم پرانے بقایا میں جاتی ہے، اگلے دن کی وصولی سے نہیں کٹتی۔ آج کے بل کا کرایہ بھی کل کی وصولی میں نہیں گنا جاتا۔';
+const UPDATE_NOTE_657 = '💵 بیوپاری کی ادائیگی اب پکی: رقم ایک ہی بار لکھیں، بقایا اسی وقت کم ہوگا۔ بیچ میں دوسرے فون سے کھاتہ تازہ ہو جائے تو ایپ نیا بقایا دکھا کر دوبارہ پوچھے گی۔';
 const UPDATE_NOTE_656 = '📊 «خرید، فروخت، منافع» رپورٹ میں اب ایک ایک نگ کی قیمت خرید اور قیمت فروخت، اور ہندسے بڑے اور موٹے۔ ✏️ بل میں ترمیم: پہلے سے لگی وصولی کی رقم بھی وہیں بدلیں — بقایا اور کیش خود درست۔';
 const UPDATE_NOTE_655 = '📋 بکنگ بھی اب سرور پر: ہر آرڈر الگ خانے میں — منشی کی بکنگ ایڈمن تک پوری اور جلدی پہنچتی ہے، دو فونوں کے آرڈر کا نمبر نہیں ٹکراتا، حذف یا مکمل آرڈر واپس زندہ نہیں ہوتا۔ سب خودکار، کچھ دبانا نہیں۔';
 const UPDATE_NOTE_654 = '📦 پیکج منگوانا اب آسان: پیکج چنیں، اکاؤنٹ نمبر اسی صفحے پر، اور منظوری ہوتے ہی ایپ خود چالو۔ کوڈ لکھنے کی ضرورت ختم۔';
@@ -37612,9 +37613,8 @@ function rlRedBoxShort(c, D){
     const tot = custShortThrough(c, D, D);
     const dt = new Date(D + 'T12:00:00'); dt.setDate(dt.getDate() - 1);
     const prevD = toLocalDateStr(dt);
-    const gY = _custGoodsOn(c, prevD), rT = _custRecOn(c, D);
     const adjT = (c.shortAdj || []).some(x => x && x.date === D && isFinite(Number(x.after)));
-    return adjT ? 0 : Math.max(0, Math.min(tot, Math.round(gY - rT)));
+    return adjT ? 0 : Math.max(0, Math.min(tot, _redToday(c, prevD, D)));
   }catch(e){ return null; }
 }
 function rlHistRows(c){
@@ -37638,10 +37638,11 @@ function rlHistRows(c){
      پہلے: ہر دن کے ڈبے میں صرف اسی تاریخ پر درج وصولی آتی تھی (کل کا ڈبہ 16,500 دکھاتا جو اصل میں پرانے مال کی تھی) اور زائد رقم سب سے پرانی کم وصولی میں جاتی تھی۔
      صرف دکھانے کا حساب — لال ڈبہ (custShortThrough)، کھاتہ، بل، رقم کچھ نہیں بدلا */
   const allD = Object.keys(gDay).concat(Object.keys(rDay), Object.keys(collDay), Object.keys(ownDay)).filter((d, i2, a2) => a2.indexOf(d) === i2 && d <= entryD && !(zr && d < zr)).sort();
+  allD.forEach(d => { if(d < RED_NEW_DAY) return; const o = _custOwnOn(c, d); if(o > 0){ ownDay[d] = (ownDay[d] || 0) + o; collDay[d] = Math.max(0, (collDay[d] || 0) - o); } }); // 🔴 FM#658: اس بل کا کرایہ اسی بل میں
   const left = {}, got = {}, src = {}; let usedT = 0, extraT = 0;
   allD.forEach(d => { const g = Math.round(gDay[d] || 0), o = Math.round(ownDay[d] || 0); left[d] = g > 0 ? Math.max(0, g - o) : 0; got[d] = g > 0 ? o : 0; });
   allD.forEach(cd => { let A = Math.round(collDay[cd] || 0); if(A <= 0) return;
-    const order = allD.filter(d => d < cd && left[d] > 0).reverse(); if(left[cd] > 0) order.push(cd);
+    const order = allD.filter(d => d < cd && left[d] > 0).reverse(); if(left[cd] > 0 && (cd < RED_NEW_DAY || Math.min(A - order.reduce((a, d) => a + left[d], 0), _custBillCashOn(c, cd) - _custOwnOn(c, cd)) >= left[cd])) order.push(cd); /* FM#658: زائد رقم پرانے بقایا میں، اسی دن کے مال میں نہیں */
     for(let k = 0; k < order.length && A > 0; k++){ const d = order[k], t = Math.min(A, left[d]); left[d] -= t; got[d] += t; A -= t; (src[d] = src[d] || []).push({ d: cd, t }); if(cd === entryD && d !== cd) usedT += t; }
     if(cd === entryD) extraT = A;
   });
@@ -38230,6 +38231,30 @@ async function editBillShort(){
 }
 // 🔴 FM0512SA576 (#557): وصولی کی وہ زائد رقم جو والٹ میں «اضافی رقم / اضافی وصولی» لکھ کر گئی — گاہک نے دی تو وہ بھی وصولی ہے، ورنہ لال ڈبہ باقی رہتا تھا
 function _isExtraCollectDeposit(h){ return !!(h && h.type === 'deposit' && /^\s*اضافی\s*(رقم|وصولی)/.test(String(h.note || ''))); }
+/* 🔴 FM#658 (مالک + صدام بھائی کا حکم، 25 دسمبر 2026): لال ڈبہ = صرف «کل کے بل» کی کمی۔
+   (1) کل کے بل سے زیادہ دیا ہو تو زائد رقم پرانی کمی / پرانے بقایا میں — اسی دن کے تازہ مال کو کبھی نہیں کاٹتی (پہلے کاٹتی تھی، تو اگلے دن کی کمی غلط نکلتی)۔
+   (2) بل کے ساتھ دیا اسی بل کا کرایہ (`discount`) اسی بل کا ہے — کل کے مال کی وصولی نہیں (پہلے کل کی کمی چھپا دیتا تھا)۔
+   24 دسمبر کے مال سے نیا اصول؛ اس سے پہلے کے بل اور پرانی جمع کمی ویسی ہی۔ کھاتہ / بقایا نہیں بدلتا۔ جانچ tests/booking/redbox658.js */
+var RED_NEW_DAY = '2026-12-24';
+function _custOwnOn(c, d){ // اسی دن کے بل کے کرائے میں اسی دن ملی رقم (بل بناتے وقت + اسی دن ترمیم میں وصولی)
+  let o = 0;
+  (invoicesData || []).forEach(inv => {
+    if(!inv || inv.customer_id !== c.customer_id || inv.status === 'voided' || invDay(inv) !== d) return;
+    const billCash = Math.max(0, (Number(inv.paid_now) || 0) - (Number(inv.wallet_applied) || 0));
+    const need = Math.min(_drGoodsOrig(inv), Math.max(0, (Number(inv.discount) || 0) - billCash)); if(need <= 0) return;
+    let got = Math.max(0, (Number(inv.cash_received_now) || 0) - billCash);
+    if(got < need) (paymentsData || []).forEach(pm => { if(pm && pm.method !== 'Wallet' && _bePayOf(pm, inv) && bsPayDay(pm) === d) got += Number(pm.amount) || 0; });
+    o += Math.min(need, got);
+  });
+  return o;
+}
+function _custBillCashOn(c, d){ // بل بناتے وقت ملی نقد جو اس بل میں «ادا» نہیں لکھی گئی (ایپ پرانے بلوں پر لگا دیتی ہے)
+  return (invoicesData || []).reduce((a, inv) => (inv && inv.customer_id === c.customer_id && inv.status !== 'voided' && invDay(inv) === d) ? a + Math.max(0, (Number(inv.cash_received_now) || 0) - Math.max(0, (Number(inv.paid_now) || 0) - (Number(inv.wallet_applied) || 0))) : a, 0);
+}
+function _redToday(c, prevD, D){ // «آج کی کم وصولی» = کل کا مال − آج کی وصولی
+  const nw = prevD >= RED_NEW_DAY;
+  return Math.round((_custGoodsOn(c, prevD) - (nw ? _custOwnOn(c, prevD) : 0)) - (_custRecOn(c, D) - (nw ? _custOwnOn(c, D) : 0)));
+}
 function _custGoodsOn(c, d){ // اس دن کا ادھار مال (بل + نقد دیا) — لال ڈبے کی پکی رقم کے بعد اسی دن کا مال
   let g = 0;
   (invoicesData || []).forEach(inv => { if(inv && inv.customer_id === c.customer_id && inv.status !== 'voided' && invDay(inv) === d) g += _drGoodsOrig(inv); });
@@ -38269,7 +38294,10 @@ function custShortThrough(c, D, noGoodsDay){ // noGoodsDay: اس دن کا ما�
   const days = Array.from(new Set(Object.keys(gD).concat(Object.keys(rD), Object.keys(aSet)))).filter(d => d && d <= D && (!zLast || d >= zLast)).sort();
   let short = 0;
   days.forEach(d => {
-    if(aSet[d] !== undefined){ short = Math.max(0, aSet[d]) + (d === noGoodsDay ? 0 : _custGoodsOn(c, d)); return; }
+    if(aSet[d] !== undefined){ short = Math.max(0, aSet[d]) + (d === noGoodsDay ? 0 : _custGoodsOn(c, d) - (D > RED_NEW_DAY && d >= RED_NEW_DAY ? _custOwnOn(c, d) : 0)); return; }
+    if(D > RED_NEW_DAY && d >= RED_NEW_DAY){ const own = _custOwnOn(c, d); const rec = Math.max(0, (rD[d] || 0) - own); let g = d === noGoodsDay ? 0 : Math.max(0, (gD[d] || 0) - own);
+      if(g > 0 && Math.min(rec - short, _custBillCashOn(c, d) - own) >= g) g = 0; // بل بنتے وقت ہی پچھلی کمی کے بعد یہ پورا بل بھی نقد دے دیا
+      short = Math.max(0, short - rec) + g; return; } // 🔴 FM#658: وصولی پہلے پچھلے مال میں، پھر آج کا مال پورا جڑے
     short = Math.max(0, short + (gD[d] || 0) - (rD[d] || 0));
   });
   return Math.round(short);
@@ -48217,7 +48245,7 @@ function _billPayLayout(invoice, fscale, rowScale){
   const noteH = (y && y.notes) ? Math.round(sumRowH * 2.5) : 0; // 📝 نوٹ کی جگہ (زیادہ سے زیادہ دو سطریں، موٹی لکھائی)
   const yH = y ? (yTitleH + _payRowsH(_yBoxRows(y), sumRowH) + noteH + 2 + redH) : 0;
   let todayShort = 0, todayD = '', prevShort = 0, prevD = '';
-  try{ const c = invoice.customer_id != null ? (customersData || []).find(x => x && x.customer_id === invoice.customer_id) : null; todayD = invDay(invoice); if(c && todayD){ todayShort = custShortThrough(c, todayD, todayD); try{ const _pd = new Date(todayD + 'T12:00:00'); _pd.setDate(_pd.getDate() - 1); prevD = toLocalDateStr(_pd); /* FM2511WE549 (مالک + صدام بھائی، ہیلپ ڈیسک #423): دائیں «کل <تاریخ> تک ٹوٹل کم وصولی» = پرانا بقایا؛ بائیں «آج <تاریخ> کی کم وصولی» = کل کا تازہ مال − آج کی وصولی (جو کم رہا)؛ دونوں کا جوڑ = آج تک کی ٹوٹل کم وصولی (`custShortThrough` ویسا) */ const _tot = todayShort; const _gY = _custGoodsOn(c, prevD), _rT = _custRecOn(c, todayD); const _adjT = (c.shortAdj || []).some(x => x && x.date === todayD && isFinite(Number(x.after))); const _new = _adjT ? 0 : Math.max(0, Math.min(_tot, Math.round(_gY - _rT))); todayShort = _new; prevShort = Math.max(0, Math.round(_tot - _new)); }catch(e){} } /* 1511SU (#254 مالک کی درستی): نارنجی = صرف کل کے دن کی کم وصولی (کل تک کی کل − پرسوں تک کی کل)، لال = آج تک ٹوٹل */ }catch(e){} // FM1511SU532 (#254): کل تک کی کم وصولی بھی
+  try{ const c = invoice.customer_id != null ? (customersData || []).find(x => x && x.customer_id === invoice.customer_id) : null; todayD = invDay(invoice); if(c && todayD){ todayShort = custShortThrough(c, todayD, todayD); try{ const _pd = new Date(todayD + 'T12:00:00'); _pd.setDate(_pd.getDate() - 1); prevD = toLocalDateStr(_pd); /* FM2511WE549 (مالک + صدام بھائی، ہیلپ ڈیسک #423): دائیں «کل <تاریخ> تک ٹوٹل کم وصولی» = پرانا بقایا؛ بائیں «آج <تاریخ> کی کم وصولی» = کل کا تازہ مال − آج کی وصولی (جو کم رہا)؛ دونوں کا جوڑ = آج تک کی ٹوٹل کم وصولی (`custShortThrough` ویسا) */ const _tot = todayShort; const _adjT = (c.shortAdj || []).some(x => x && x.date === todayD && isFinite(Number(x.after))); const _new = _adjT ? 0 : Math.max(0, Math.min(_tot, _redToday(c, prevD, todayD))); todayShort = _new; prevShort = Math.max(0, Math.round(_tot - _new)); }catch(e){} } /* 1511SU (#254 مالک کی درستی): نارنجی = صرف کل کے دن کی کم وصولی (کل تک کی کل − پرسوں تک کی کل)، لال = آج تک ٹوٹل */ }catch(e){} // FM1511SU532 (#254): کل تک کی کم وصولی بھی
   const shortH = (todayShort > 0 || prevShort > 0) ? Math.round(30 * fscale) + Math.round(58 * fscale) + 14 : 0;
   return { sumRowH, titleH, boxH: boxH, boxOnlyH: boxH, shortH, todayShort, todayD, prevShort, prevD: '', yTitleH, redH, noteH, yH, y, leftH: boxH + shortH };
 }
