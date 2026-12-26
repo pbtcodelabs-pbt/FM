@@ -4266,12 +4266,11 @@ function __appHostKind(h, p){
           <div id="amountReceivedHint" style="display:none; font-size:11.5px; color:var(--muted); margin:-6px 0 10px;"></div>
 
           <div class="bcPayRow" style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin:10px 0;">
-            <label style="font-size:12px; color:var(--muted); font-weight:600;">➕ اضافی / کل کا بقایا</label>
+            <label style="font-size:12px; color:var(--muted); font-weight:600;">➕ اضافی چارجز</label>
             <div style="display:flex; align-items:center; gap:6px;">
               <!-- ---------- 🔴 صدام کی ہدایت (19 ستمبر، شام): "منشیانہ" آپشن مکمل ختم — کلائنٹس اب منشیانہ کو
                    بطور پراڈکٹ ٹوٹل سے پہلے ہی بل میں شامل کرتے ہیں، الگ سے یہاں دکھانے کی ضرورت نہیں ---------- -->
               <select id="extraChargeTypeSelect" onchange="renderCart()" style="padding:7px; border:1px solid #dbe1ea; border-radius:8px; font-size:12.5px;">
-                <option value="کل کے بل کا بقایا">کل کے بل کا بقایا</option>
                 <option value="بائیک">بائیک</option>
                 <option value="کوچ">کوچ</option>
               </select>
@@ -4280,6 +4279,16 @@ function __appHostKind(h, p){
               <input type="number" id="discountInput" min="0" value="" placeholder="0" onfocus="this.select()" oninput="renderCart()"
                      style="width:70px; padding:7px; border:1px solid #dbe1ea; border-radius:8px; text-align:center; font-size:13px;">
             </div>
+          </div>
+
+          <!-- 📌 FM#660: پچھلے بل کی کمی خودکار — صرف پرچی پر، کھاتے میں نہیں جڑتی -->
+          <div id="carryRow" dir="rtl" style="display:none; margin:10px 0; padding:8px 10px; background:#fef2f2; border:1.5px solid #fca5a5; border-radius:10px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <label for="carryInput" style="font-size:14px; color:#991b1b; font-weight:800;">📌 کل کے بل کا بقایا</label>
+              <input type="number" id="carryInput" inputmode="numeric" min="0" placeholder="0" onfocus="this.select()" oninput="fmCarryInput(this)" onblur="renderCart()"
+                     style="width:110px; padding:7px; border:1.5px solid #fca5a5; border-radius:8px; text-align:center; font-size:15px; font-weight:800; background:#fff;">
+            </div>
+            <div id="carryHint" style="font-size:12.5px; color:#7f1d1d; line-height:1.9; margin-top:2px;"></div>
           </div>
 
           <div class="totalsBox" style="position:relative;">
@@ -4297,6 +4306,7 @@ function __appHostKind(h, p){
               <div class="row" id="sumLaborRow" style="display:none; color:#b45309;"><span>💪 مزدوری ٹوٹل</span><span id="sumLabor">Rs. 0</span></div>
               <div class="row" id="sumDiscountRow"><span id="sumDiscountLabel">اضافی چارجز</span><span id="sumDiscount">Rs. 0</span></div>
               <div class="row" id="sumTaxRow" style="display:none;"><span id="sumTaxLabel">ٹیکس</span><span id="sumTax">Rs. 0</span></div>
+              <div class="row" id="sumCarryRow" style="display:none; color:#b91c1c;"><span>📌 کل کے بل کا بقایا</span><span id="sumCarry">Rs. 0</span></div>
               <div class="row" id="sumThisBillRow" style="display:none;"><span>یہ بل</span><span id="sumThisBill">Rs. 0</span></div>
               <div class="row" id="sumPrevBalanceRow" style="display:none; color:#c2410c;"><span>⚠️ پرانا بقایہ</span><span id="sumPrevBalance">Rs. 0</span></div>
             </div>
@@ -10459,8 +10469,9 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#659'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🔴 لال ڈبہ اب صرف کل کے پورے بل میں سے کم آئے پیسے دکھاتا ہے۔ گاہک پورا بل یا اس سے زیادہ دے تو ڈبہ نہیں آتا، زائد رقم سابقہ بقایا میں جاتی ہے۔ بل میں «ریڑھی/رکشہ» کی جگہ اب «کل کے بل کا بقایا» لکھا آئے گا۔';
+const APP_BUILD_VERSION = 'FM#660'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '📌 «کل کے بل کا بقایا» اب خودکار: گاہک نے پچھلے بل میں جتنے کم دیے، ایپ خود نئے بل کی آخری لائن میں لکھ دیتی ہے۔ کھاتے میں وہ رقم دوبارہ نہیں جڑتی، اس لیے برابر کرنے کے لیے وصولی لکھنے کی ضرورت نہیں۔';
+const UPDATE_NOTE_659 = '🔴 لال ڈبہ اب صرف کل کے پورے بل میں سے کم آئے پیسے دکھاتا ہے۔ گاہک پورا بل یا اس سے زیادہ دے تو ڈبہ نہیں آتا، زائد رقم سابقہ بقایا میں جاتی ہے۔ بل میں «ریڑھی/رکشہ» کی جگہ اب «کل کے بل کا بقایا» لکھا آئے گا۔';
 const UPDATE_NOTE_658 = '🔴 لال ڈبہ اب صرف کل کے بل کی کمی دکھاتا ہے۔ گاہک کل کے بل سے زیادہ دے تو زائد رقم پرانے بقایا میں جاتی ہے، اگلے دن کی وصولی سے نہیں کٹتی۔ آج کے بل کا کرایہ بھی کل کی وصولی میں نہیں گنا جاتا۔';
 const UPDATE_NOTE_657 = '💵 بیوپاری کی ادائیگی اب پکی: رقم ایک ہی بار لکھیں، بقایا اسی وقت کم ہوگا۔ بیچ میں دوسرے فون سے کھاتہ تازہ ہو جائے تو ایپ نیا بقایا دکھا کر دوبارہ پوچھے گی۔';
 const UPDATE_NOTE_656 = '📊 «خرید، فروخت، منافع» رپورٹ میں اب ایک ایک نگ کی قیمت خرید اور قیمت فروخت، اور ہندسے بڑے اور موٹے۔ ✏️ بل میں ترمیم: پہلے سے لگی وصولی کی رقم بھی وہیں بدلیں — بقایا اور کیش خود درست۔';
@@ -16008,7 +16019,7 @@ function clearBillingCartDraft(){
 function deleteBillingCartDraft(){
   if(Billing.cart.length === 0){ closeCartSheet(); return; }
   if(!confirm('Delete this entire cart? This cannot be undone.')) return;
-  Billing.cart = [];
+  Billing.cart = []; Billing.carryManual = null;
   Billing.sourceAdvanceOrderId = null; // ---------- 🔒 FM22SEPTU: کارٹ خود ڈیلیٹ کیا تو Pending Order کا ربط بھی ختم — وہ آرڈر خود Pending میں محفوظ رہے گا ----------
   clearBillingCartDraft();
   const custSel = document.getElementById('customerSelect');
@@ -17336,10 +17347,13 @@ function renderCart(){
   const previousBalance = (customerForBalance && customerForBalance.total_receivable > 0) ? customerForBalance.total_receivable : 0;
   const combinedTotal = grandTotal + previousBalance; // ---------- یہی اصل رقم ہے جو کسٹمر پر واجب ہے، Received/Balance Due/Change اسی کے خلاف حساب ہوں گے ----------
 
+  const _carry = Math.min(previousBalance, fmCarryRow(customerForBalance, grandTotal)); // 📌 FM#660: صرف دکھاوا — combinedTotal وہی
+  document.getElementById('sumCarryRow').style.display = _carry > 0 ? 'flex' : 'none';
+  document.getElementById('sumCarry').textContent = `+ Rs. ${_carry.toFixed(0)}`;
   document.getElementById('sumSubtotal').textContent = `Rs. ${subtotal.toFixed(0)}`;
   document.getElementById('sumLaborRow').style.display = laborTotal > 0 ? 'flex' : 'none';
   document.getElementById('sumLabor').textContent = `+ Rs. ${laborTotal.toFixed(0)}`;
-  const extraChargeType = document.getElementById('extraChargeTypeSelect')?.value || 'کل کے بل کا بقایا';
+  const extraChargeType = document.getElementById('extraChargeTypeSelect')?.value || 'بائیک';
   document.getElementById('sumDiscountLabel').textContent = `➕ اضافی چارجز (${extraChargeType})`;
   document.getElementById('sumDiscountRow').style.display = discount > 0 ? 'flex' : 'none';
   document.getElementById('sumDiscount').textContent = `+ Rs. ${discount.toFixed(0)}`;
@@ -17350,9 +17364,9 @@ function renderCart(){
   if(previousBalance > 0){
     // ---------- پرانا بقایہ موجود ہے — تفصیلی حساب میں "یہ بل" اور "پرانا بقایہ" الگ دکھائیں، ٹوٹل دونوں کا مجموعہ ہو ----------
     document.getElementById('sumThisBillRow').style.display = 'flex';
-    document.getElementById('sumThisBill').textContent = `Rs. ${grandTotal.toFixed(0)}`;
+    document.getElementById('sumThisBill').textContent = `Rs. ${(grandTotal + _carry).toFixed(0)}`;
     document.getElementById('sumPrevBalanceRow').style.display = 'flex';
-    document.getElementById('sumPrevBalance').textContent = `Rs. ${previousBalance.toFixed(0)}`;
+    document.getElementById('sumPrevBalance').textContent = `Rs. ${(previousBalance - _carry).toFixed(0)}`;
     document.getElementById('sumGrandLabel').textContent = 'ٹوٹل';
     document.getElementById('sumBalanceLabel').textContent = '📒 بقایہ';
   } else {
@@ -17510,6 +17524,7 @@ function onCustomerChange(){
 
   // ---------- کسٹمر لسٹ سے کوئی کسٹمر منتخب ہوتے ہی Walk-in خودکار بند ہو جائے؛ خالی سلیکشن پر واپس Walk-in ----------
   Billing.counterSale = !custId;
+  if(Billing.carryManual && String(Billing.carryManual.cid) !== String(custId)) Billing.carryManual = null; // 📌 FM#660
 
   if(!custId){
     hint.classList.remove('show');
@@ -17692,6 +17707,7 @@ async function openBillPreviewBeforeComplete(){
     status: 'draft',
     created_at: new Date().toISOString(), biz_date: bizCurrentDate()
   };
+  fmCarryStamp(draftInvoice, customer, fmCarryNow(customer)); // 📌 FM#660
 
   await renderInvoiceToCanvas(draftInvoice);
   const canvas = document.getElementById('invoiceCanvas');
@@ -17796,6 +17812,7 @@ function finalizeInvoice(){
   if(Billing.cart.length === 0) return;
   if(!requireBillCustomer()) return; // 🔒 FM810TH344: سب سے پہلے کسٹمر کا نام لازمی
   if(!fmBillRecoveryGate(document.getElementById('customerSelect')?.value, () => finalizeInvoice())) return; // 🧾 FM910FR350: کل کی وصولی کا حساب پہلے
+  if(!fmCarryCashGate(() => finalizeInvoice())) return; // 📌 FM#660
 
   // ---------- 🧾 صدام کی ہدایت (26 ستمبر): بل فائنل سے پہلے — (1) ہر سبزی کا چالان طے ہو (ایک ہو تو خودکار)
   // (2) ان چالانوں کا خرید ریٹ لگ چکا ہو۔ ریٹ باقی ہو تو اسی بل کے چالانوں کا پاپ اپ کھلے، سب ریٹ لگتے ہی
@@ -17963,6 +17980,7 @@ function finalizeInvoice(){
     status: 'completed',
     created_at: new Date().toISOString(), biz_date: bizCurrentDate()
   };
+  fmCarryStamp(invoice, customer, fmCarryNow(customer)); Billing.carryManual = null; // 📌 FM#660: کھاتہ / نقد بدلنے سے پہلے
   stampCustBillNo(invoice); // 🔢 گاہک کا اپنا بل نمبر
   // TODO: یہاں invoices + invoice_items table میں اصل INSERT ہوگا
   invoicesData.unshift(invoice);
@@ -18109,6 +18127,7 @@ function submitBillForApproval(customer, method, subtotal){
     submitted_at: new Date().toISOString(),
     acknowledged: false
   };
+  { const k = fmCarryNow(customer); if(customer && k.manual && k.amt !== k.auto.amt) pending.carry_set = k.amt; Billing.carryManual = null; } // 📌 FM#660: خودکار رقم منظوری کے وقت تازہ نکلتی ہے
   // TODO: یہاں pending_bills table میں INSERT ہوگا
   pendingBillsData.unshift(pending);
   try{ svTick(true); }catch(e){} // 🗄️ سیف الماری: بل بھیجتے ہی اسی لمحے کاپی
@@ -18407,6 +18426,7 @@ function approvePendingBill(){
     reviewed_by_admin: true, // بل ایڈمن کی نظر سے گزر چکا ہے (بیج کے لیے استعمال ہوگا)
     created_at: new Date().toISOString(), biz_date: bizCurrentDate()
   };
+  if(customer){ const a = fmCarryFor(customer), bal = Math.max(0, Math.round(Number(customer.total_receivable) || 0)); fmCarryStamp(invoice, customer, p.carry_set != null ? { amt: Math.min(bal, Math.max(0, Number(p.carry_set) || 0)), auto: a, manual: true } : { amt: a.amt, auto: a }); } // 📌 FM#660
   stampCustBillNo(invoice); // 🔢 گاہک کا اپنا بل نمبر
   invoicesData.unshift(invoice);
 
@@ -31290,7 +31310,7 @@ function _pledEntries(kind, id){
     _withArch(invoicesData, 'inv').filter(i => i && i.customer_id === id && i.status !== 'voided' && i.status !== 'rejected').forEach(i => {
       const d = _pledDay(bsInvDay(i)), t = ts(i.created_at, d);
       const items = (i.items || []).length;
-      out.push({ day: d, ts: t, desc: '🧾 بل ' + (i.invoice_no || '') + (Number(i.cust_bill_no) > 0 ? ' (' + String(i.cust_bill_no).padStart(3, '0') + ')' : '') + ' — ' + items + ' مال' + (Number(i.rebate) > 0 ? ' — 🏷️ ڈسکاؤنٹ ' + Math.round(i.rebate).toLocaleString('en-US') + (i.rebate_note ? ' (' + i.rebate_note + ')' : '') : ''), red: _pledBillGross(i), green: 0 }); // 🛠️ (28 اکتوبر): واپسی سے پہلے کا پورا بل — واپسی الگ سبز لائن میں (پہلے دو بار کٹتی تھی)
+      out.push({ day: d, ts: t, desc: '🧾 بل ' + (i.invoice_no || '') + (Number(i.cust_bill_no) > 0 ? ' (' + String(i.cust_bill_no).padStart(3, '0') + ')' : '') + ' — ' + items + ' مال' + (Number(i.rebate) > 0 ? ' — 🏷️ ڈسکاؤنٹ ' + Math.round(i.rebate).toLocaleString('en-US') + (i.rebate_note ? ' (' + i.rebate_note + ')' : '') : '') + (fmCarryOf(i) > 0 ? ' — 📌 پرچی پر کل کا بقایا ' + Math.round(fmCarryOf(i)).toLocaleString('en-US') + ' بھی (یہاں پہلے سے شامل)' : ''), red: _pledBillGross(i), green: 0 }); // 🛠️ (28 اکتوبر): واپسی سے پہلے کا پورا بل — واپسی الگ سبز لائن میں (پہلے دو بار کٹتی تھی)
       const cash = (typeof bsBillCash === 'function') ? bsBillCash(i) : 0;
       if(cash > 0) out.push({ day: d, ts: t + 1, desc: '💵 بل کے ساتھ وصولی', red: 0, green: cash });
       (i.items || []).filter(it => it && it.returned && Number(it.returnAmount) > 0).forEach(it => out.push({ day: d, ts: t + 2, desc: '↩️ واپسی — ' + (it.name || '') + (it.returnQty ? ' × ' + it.returnQty : ''), red: 0, green: Number(it.returnAmount) || 0 }));
@@ -37609,6 +37629,7 @@ let rlHistSel = {};
    — وہی حساب جو بل کے لال ڈبے (todayShort) میں چلتا ہے؛ صرف دکھانے کے لیے، کھاتے کا حساب نہیں بدلا */
 function rlRedBoxShort(c, D){
   try{
+    if(D >= CARRY_NEW_DAY) return fmCarryChain(c, D).red; // 📌 FM#660
     const tot = custShortThrough(c, D, D);
     const dt = new Date(D + 'T12:00:00'); dt.setDate(dt.getDate() - 1);
     const prevD = toLocalDateStr(dt);
@@ -37637,7 +37658,9 @@ function rlHistRows(c){
      پہلے: ہر دن کے ڈبے میں صرف اسی تاریخ پر درج وصولی آتی تھی (کل کا ڈبہ 16,500 دکھاتا جو اصل میں پرانے مال کی تھی) اور زائد رقم سب سے پرانی کم وصولی میں جاتی تھی۔
      صرف دکھانے کا حساب — لال ڈبہ (custShortThrough)، کھاتہ، بل، رقم کچھ نہیں بدلا */
   const allD = Object.keys(gDay).concat(Object.keys(rDay), Object.keys(collDay), Object.keys(ownDay)).filter((d, i2, a2) => a2.indexOf(d) === i2 && d <= entryD && !(zr && d < zr)).sort();
-  const carry = {}; allD.forEach(d => { if(d < RED_NEW_DAY) return; const o = _custOwnOn(c, d), k = _custOwnOn(c, d, true); if(o > 0){ ownDay[d] = (ownDay[d] || 0) + o - k; collDay[d] = Math.max(0, (collDay[d] || 0) - o); if(k > 0){ rDay[d] = Math.max(0, (rDay[d] || 0) - k); carry[d] = Math.round(k); } } }); // 🔴 FM#659: چڑھائی گئی کمی کے ساتھ لکھی رقم اصل وصولی نہیں
+  const carry = {}; allD.forEach(d => { if(d < RED_NEW_DAY) return; const o = _custOwnOn(c, d), k = _custOwnOn(c, d, true); if(o > 0){ ownDay[d] = (ownDay[d] || 0) + o - k; collDay[d] = Math.max(0, (collDay[d] || 0) - o); if(k > 0){ rDay[d] = Math.max(0, (rDay[d] || 0) - k); carry[d] = Math.round(k); } } });
+  { const k = fmCarryChain(c, entryD), nu = {}; Object.assign(nu, k.days); if((_inv || []).some(x => x && x.customer_id === c.customer_id && x.status !== 'voided' && x.carry_prev != null && invDay(x) === entryD)) nu[entryD] = k.red; Object.keys(nu).forEach(d => { if(nu[d] > 0 && gDay[d] > 0){ gDay[d] += nu[d]; carry[d] = (carry[d] || 0) + nu[d]; } }); } // 📌 FM#660: خودکار چڑھی کمی — پورا بل دکھے
+  // 🔴 FM#659: چڑھائی گئی کمی کے ساتھ لکھی رقم اصل وصولی نہیں
   const left = {}, got = {}, src = {}; let usedT = 0, extraT = 0;
   allD.forEach(d => { const g = Math.round(gDay[d] || 0), o = Math.round(ownDay[d] || 0); left[d] = g > 0 ? Math.max(0, g - o) : 0; got[d] = g > 0 ? o : 0; });
   allD.forEach(cd => { let A = Math.round(collDay[cd] || 0);
@@ -37696,10 +37719,12 @@ function rlShowGoods(cid, day){
   let tot = 0, due = 0;
   const body = bills.length ? bills.map(inv => {
     const g = Number(inv.grand_total) || 0, d = _drGoodsOrig(inv); tot += g; due += d;
+    const _ca = fmCarryOf(inv);
     const rows = (inv.items || []).map(it => `<tr><td style="text-align:right; padding:3px 4px;">${esc(it.name)}${it.label ? ' <small style="color:#64748b;">' + esc(it.label) + '</small>' : ''}</td><td style="padding:3px 4px; direction:ltr;">${n(it.qty)}</td><td style="padding:3px 4px; direction:ltr;">${n(it.unitPrice)}</td><td style="padding:3px 4px; direction:ltr; font-weight:800;">${n((Number(it.qty) || 0) * (Number(it.unitPrice) || 0))}</td></tr>`).join('');
     return `<div style="border:1px solid #e2e8f0; border-radius:10px; margin-bottom:8px; overflow:hidden;">
       <div style="background:#f1f5f9; padding:4px 8px; font-weight:800; font-size:13px; display:flex; justify-content:space-between;"><span>🧾 ${esc(inv.invoice_no || '')}</span><span style="direction:ltr;">Rs. ${n(g)}</span></div>
       <table style="width:100%; border-collapse:collapse; font-size:13px; text-align:center;"><tr style="color:#64748b; font-size:11.5px;"><th style="text-align:right; padding:2px 4px;">مال</th><th>نگ</th><th>ریٹ</th><th>رقم</th></tr>${rows}</table>
+      ${_ca > 0 ? `<div style="padding:2px 8px; font-size:12.5px; color:#991b1b; font-weight:800;">📌 کل کے بل کا بقایا: Rs. ${n(_ca)} · پرچی کا بل: Rs. ${n(g + _ca)}</div>` : ''}
       ${d > 0 ? `<div style="padding:2px 8px 5px; font-size:12px; color:#b91c1c; font-weight:800;">ادھار: Rs. ${n(d)}</div>` : `<div style="padding:2px 8px 5px; font-size:12px; color:#15803d; font-weight:800;">نقد ادا</div>`}
     </div>`; }).join('') : `<div style="text-align:center; color:#64748b; padding:18px 0;">اس دن ${esc(c.name)} کا کوئی بل نہیں<br><small>(دوسری تاریخ اوپر والی فہرست سے چنیں)</small></div>`;
   document.getElementById('rlGoodsPop')?.remove();
@@ -38224,6 +38249,7 @@ async function editBillShort(){
   c.shortAdj = Array.isArray(c.shortAdj) ? c.shortAdj : [];
   c.shortAdj.push({ date: D, delta: target - cur, before: cur, after: target, at: new Date().toISOString(), by: (AppState.currentUser && AppState.currentUser.name) || 'admin', note: 'بل ' + (inv.invoice_no || '') });
   c.shortAdjAt = new Date().toISOString();
+  if(inv.carry_prev != null){ inv.carry_prev = Math.min(target + Math.round(_carryAfterBill(c, inv, D)), Math.max(0, Math.round(Number(inv.previous_balance) || 0))); try{ pushInvoicesToCloud(); }catch(e){} } // 📌 FM#660: پرچی کی لائن اور ڈبہ ایک
   persistAllData();
   try{ pauseCloudPolling(15000); }catch(e){}
   try{ await pushCustomersToCloud(); }catch(e){}
@@ -38258,6 +38284,89 @@ function _custBillCashOn(c, d){ // بل بناتے وقت ملی نقد جو ا�
 function _redToday(c, prevD, D){ // کل کا پورا بل − آج کی اصل وصولی
   const nw = prevD >= RED_NEW_DAY;
   return Math.round((_custGoodsOn(c, prevD) - (nw ? _custOwnOn(c, prevD) - _custOwnOn(c, prevD, true) : 0)) - (_custRecOn(c, D) - (nw ? _custOwnOn(c, D) : 0)));
+}
+/* 📌 FM#660 (صدام بھائی کی ہاں، مالک کا حکم، 26 دسمبر 2026): «کل کے بل کا بقایا» خودکار۔
+   پچھلے بل کی کمی ایپ خود نکال کر نئے بل کے الگ خانے `carry_prev` میں رکھتی ہے۔ یہ خانہ صرف پرچی / لال ڈبے کا ہے: `grand_total`، کھاتہ، نقد، فروخت، منافع
+   میں کبھی نہیں جڑتا (وہ رقم کھاتے میں پہلے سے ہے)، اس لیے برابر کرنے والی فرضی وصولی کی ضرورت نہیں۔
+   `fmCarryChain(c, D)`: پچھلے بل والے دن کا پورا بل (نیا مال + اس کی اپنی چڑھی کمی) − اس کے بعد کی اصل وصولیاں، 0 سے کم نہیں؛ ناغہ ہو تو آخری بل والا دن۔
+   چڑھی کمی ہر بار تازہ نکلتی ہے (وصولی بعد میں درج ہو، بل مٹے یا بدلے تو خود درست)؛ ہاتھ سے لکھی ہو (`carry_manual`) تو وہی۔ جانچ tests/booking/carry660.js */
+var CARRY_NEW_DAY = '2026-12-27';
+function _carryAfterBill(c, inv, d){ // اس بل کے ساتھ / بعد میں اسی دن آئی اصل وصولی
+  const t = v => new Date(v || 0).getTime() || 0, bt = t(inv.created_at);
+  let r = Math.max(0, (Number(inv.cash_received_now) || 0) - Math.max(0, (Number(inv.paid_now) || 0) - (Number(inv.wallet_applied) || 0)));
+  (paymentsData || []).forEach(pm => { if(pm && pm.direction === 'in' && pm.party_type === 'customer' && pm.party_id === c.customer_id && pm.method !== 'Wallet' && bsPayDay(pm) === d && t(pm.cash_at || pm.created_at) > bt) r += _pmToDue(pm); });
+  (recoveryListData || []).forEach(e => { if(e && e.customer_id === c.customer_id && e.status === 'pending' && recDay(e) === d && t(e.createdAt) > bt) r += Number(e.amount) || 0; });
+  return r;
+}
+function fmCarryChain(c, D){ // { red: D کی کم وصولی (= آج کے بل میں چڑھنے والی رقم)، from: کس دن کے بل کی، full: وہ پورا بل، days: ہر دن کی چڑھی کمی }
+  const out = { red: 0, from: '', full: 0, days: {} }; if(!c || !D) return out;
+  const hist = c.walletHistory || [], z = hist.filter(h => h && h.type === 'zero_reset' && h.date && h.date <= D).map(h => h.date).sort().pop() || '';
+  const bills = {}, given = {}, rec = {}, adj = {}; const ad = (o, d, v) => { if(d) o[d] = (o[d] || 0) + (Number(v) || 0); };
+  (invoicesData || []).forEach(inv => { if(!inv || inv.customer_id !== c.customer_id || inv.status === 'voided' || inv.status === 'rejected') return; const d = invDay(inv); if(!d || d > D || (z && d < z)) return;
+    (bills[d] = bills[d] || []).push(inv); ad(rec, d, Math.max(0, (Number(inv.cash_received_now) || 0) - Math.max(0, (Number(inv.paid_now) || 0) - (Number(inv.wallet_applied) || 0)))); });
+  hist.forEach(h => { if(!h) return; if(h.type === 'cash_given') ad(given, h.date, h.amount); else if((h.type === 'receivable_collected' && !(h.via === 'wallet' && /^Auto-applied/.test(String(h.note || '')))) || _isExtraCollectDeposit(h)) ad(rec, h.date, h.amount); });
+  (recoveryListData || []).forEach(e => { if(e && e.customer_id === c.customer_id && e.status === 'pending') ad(rec, recDay(e), e.amount); });
+  (c.shortAdj || []).filter(a => a && a.date && isFinite(Number(a.after))).sort((x, y) => String(x.at || '').localeCompare(String(y.at || ''))).forEach(a => { adj[a.date] = a; });
+  const all = Array.from(new Set(Object.keys(bills).concat(Object.keys(given), Object.keys(rec), Object.keys(adj)))).filter(d => d && d <= D && (!z || d >= z)).sort();
+  const lastOld = all.filter(d => d < CARRY_NEW_DAY && (bills[d] || given[d])).pop() || ''; // نئے نظام سے پہلے صرف آخری بل والا دن چاہیے
+  let S = 0, prevBill = false, red = 0;
+  all.concat(all[all.length - 1] === D ? [] : [D]).forEach(d => {
+    if(lastOld && d < lastOld) return;
+    const B = bills[d] || [], nu = B.filter(x => x.carry_prev != null), ownD = B.length && d >= RED_NEW_DAY ? _custOwnOn(c, d) : 0;
+    const first = nu.slice().sort((x, y) => String(x.created_at || '').localeCompare(String(y.created_at || '')))[0];
+    const man = nu.filter(x => x.carry_manual).sort((x, y) => String(x.carry_manual).localeCompare(String(y.carry_manual))).pop();
+    red = Math.max(0, S - Math.max(0, (rec[d] || 0) - ownD));
+    if(first && !prevBill) red = Math.max(0, (Number(first.carry_prev) || 0) - _carryAfterBill(c, first, d)); // پچھلا بل اس فون میں نہیں رہا — بل پر لکھی رقم
+    if(first && first.previous_balance != null) red = Math.min(red, Math.max(0, (Number(first.previous_balance) || 0) - _carryAfterBill(c, first, d))); // کھاتے سے زیادہ کبھی نہیں
+    if(man) red = Math.max(0, nu.reduce((a, x) => a + (Number(x.carry_prev) || 0), 0) - _carryAfterBill(c, man, d));
+    if(adj[d] && !(man && String(man.carry_manual) > String(adj[d].at || ''))) red = Math.max(0, Number(adj[d].after)); // ہاتھ سے لکھا لال ڈبہ
+    red = Math.round(red);
+    if(d === D) return;
+    if(B.length){
+      let g = B.reduce((a, x) => a + _drGoodsOrig(x), 0) - (ownD ? ownD - _custOwnOn(c, d, true) : 0);
+      const extra = Math.max(0, (rec[d] || 0) - ownD - S), cash = Math.min(extra, _custBillCashOn(c, d) - ownD);
+      if(g > 0 && (cash >= g || Math.abs(extra - g) < 1)) g = 0; // پچھلی کمی کے بعد یہ پورا بل بھی اسی دن ادا
+      S = g + (given[d] || 0) + (nu.length ? red : 0); out.from = d; prevBill = true; out.days[d] = nu.length ? red : 0;
+    } else if(given[d]){ S = red + given[d]; out.from = out.from || d; prevBill = true; }
+    else S = red;
+    if(B.length || given[d]) out.full = S;
+  });
+  out.red = red; return out;
+}
+function fmCarryFor(c){ // آج بننے والے بل میں چڑھنے والی رقم؛ آج کا بل پہلے بن چکا ہو تو دوبارہ نہیں
+  const no = { amt: 0, from: '', full: 0 }; if(!c) return no;
+  const D = bizCurrentDate();
+  if((invoicesData || []).some(x => x && x.customer_id === c.customer_id && x.status !== 'voided' && x.status !== 'rejected' && invDay(x) === D && (x.carry_prev != null || (_isCarry(x) && Number(x.discount) > 0)))) return Object.assign(no, { done: true });
+  try{ const k = fmCarryChain(c, D); return { amt: Math.max(0, Math.min(k.red, Math.round(Number(c.total_receivable) || 0))), from: k.from, full: k.full }; }catch(e){ return no; }
+}
+function fmCarryNow(c){ // بلنگ میں: ہاتھ سے لکھی ہو تو وہ، ورنہ خودکار
+  const a = fmCarryFor(c), m = Billing.carryManual, bal = Math.max(0, Math.round(Number(c && c.total_receivable) || 0));
+  return (c && m && m.cid === c.customer_id) ? { amt: Math.min(bal, Math.max(0, Math.round(m.v))), auto: a, manual: true } : { amt: a.amt, auto: a, manual: false };
+}
+function fmCarryOf(inv){ return inv && inv.customer_id != null ? Math.max(0, Number(inv.carry_prev) || 0) : 0; } // پرچی پر دکھنے والی چڑھی کمی
+function fmCarryOnDay(c, d){ return (invoicesData || []).reduce((a, x) => (x && x.customer_id === c.customer_id && x.status !== 'voided' && invDay(x) === d) ? a + fmCarryOf(x) : a, 0); }
+function fmCarryStamp(inv, c, k){ if(!c) return; inv.carry_prev = k.amt; if(k.manual && k.amt !== k.auto.amt) inv.carry_manual = inv.created_at; }
+function fmCarryInput(el){ const cid = document.getElementById('customerSelect')?.value, c = cid ? customersData.find(x => x.customer_id == cid) : null; if(!c) return;
+  Billing.carryManual = String(el.value).trim() === '' ? null : { cid: c.customer_id, v: Math.max(0, parseFloat(el.value) || 0) }; renderCart(); }
+function fmCarryRow(c, bill){ // بلنگ کی قطار
+  const row = document.getElementById('carryRow'); if(!row) return 0;
+  const k = c ? fmCarryNow(c) : { amt: 0, auto: {}, manual: false }; row.style.display = c ? 'block' : 'none'; if(!c) return 0;
+  const inp = document.getElementById('carryInput'), f = n => '<b dir="ltr" style="font-family:Arial,sans-serif;">' + Math.round(n).toLocaleString('en-US') + '</b>';
+  if(document.activeElement !== inp) inp.value = k.amt || '';
+  document.getElementById('carryHint').innerHTML = k.auto.done && !k.manual ? 'آج کا ایک بل پہلے بن چکا ہے، کل کا بقایا اسی میں ہے'
+    : k.amt > 0 ? `${k.manual ? 'ہاتھ سے لکھا' : bizFmt(k.auto.from) + ' کا بل ' + f(k.auto.full) + '، اس میں سے ' + f(k.amt) + ' باقی'}<br>آج کا بل ${f(bill)} + ${f(k.amt)} = ${f(bill + k.amt)}<br>کھاتے میں دوبارہ نہیں جڑے گا`
+    : 'پچھلے بل میں سے کچھ باقی نہیں';
+  return k.amt;
+}
+const fmCarryCashOk = new Set();
+function fmCarryCashGate(again){ // پرانی عادت: چڑھائی گئی رقم جتنی «وصولی» لکھ دینا — اب اس سے کھاتہ غلط ہوگا
+  const cid = document.getElementById('customerSelect')?.value, c = cid ? customersData.find(x => x.customer_id == cid) : null; if(!c || AppState.currentRole === 'salesman') return true;
+  const el = document.getElementById('amountReceivedInput'), v = parseFloat(el?.value) || 0, k = fmCarryNow(c), key = c.customer_id + '|' + bizCurrentDate() + '|' + v;
+  if(!(v > 0) || Math.abs(v - k.amt) >= 1 || fmCarryCashOk.has(key)) return true;
+  fmGateDialog('💵 یہ رقم نقد ملی؟', `وصولی میں <b>Rs. ${Math.round(v).toLocaleString('en-US')}</b> لکھی ہے، اور کل کا بقایا بھی اتنا ہی ہے۔<br>کل کا بقایا اب ایپ خود سنبھالتی ہے، اسے برابر کرنے کے لیے وصولی لکھنے کی ضرورت نہیں۔`,
+    [{ txt: '✖ نقد نہیں ملی، وصولی ہٹا دیں', bg: '#0f766e', sh: '#134e4a', fn: () => { el.value = ''; renderCart(); again(); } },
+     { txt: '✅ ہاں، گاہک نے ابھی نقد دی', bg: '#b45309', sh: '#78350f', fn: () => { fmCarryCashOk.add(key); again(); } }]);
+  return false;
 }
 function _custGoodsOn(c, d){ // اس دن کا ادھار مال (بل + نقد دیا) — لال ڈبے کی پکی رقم کے بعد اسی دن کا مال
   let g = 0;
@@ -47149,7 +47258,7 @@ function billSearchMatch(inv, q){
   if(!toks.length) return true;
   const name = String(inv.customer_name || '').toLowerCase();
   const nos = [inv.invoice_no, inv.daily_bill_no, inv.monthly_bill_no, inv.cust_bill_no].filter(v => v != null && v !== '').map(v => String(v).toLowerCase());
-  const amts = [inv.grand_total, inv.amount_due, inv.paid_now].map(v => Math.round(Number(v) || 0)).filter(v => v > 0);
+  const amts = [inv.grand_total, inv.amount_due, inv.paid_now, inv.grand_total + fmCarryOf(inv)].map(v => Math.round(Number(v) || 0)).filter(v => v > 0);
   return toks.every(t => {
     if(name.includes(t)) return true;
     if(nos.some(n => n.includes(t))) return true;
@@ -47223,7 +47332,7 @@ function renderBillHistory(){
   if(amountRaw !== ''){
     // ---------- رقم (Amount) فلٹر: باقی سارے فلٹرز (Status/Date/Day/Party) کو بائی پاس کرتا ہے — بل چاہے Pending ہو یا Clear، مل جائے گا ----------
     const amt = parseFloat(amountRaw);
-    filtered = isNaN(amt) ? [] : base.filter(inv => inv.grand_total === amt);
+    filtered = isNaN(amt) ? [] : base.filter(inv => inv.grand_total === amt || inv.grand_total + fmCarryOf(inv) === amt);
   } else if(billNumberQuery !== ''){
     // ---------- بل نمبر فلٹر: اپنے طور پر الگ کام کرتا ہے — باقی فلٹرز کو بائی پاس کرتا ہے ----------
     filtered = base.filter(inv =>
@@ -47322,7 +47431,7 @@ function renderBillHistory(){
           <div class="bNo">${inv.invoice_no} <span class="billStatusTag ${inv.status}">${
             inv.status==='completed' ? 'مکمل' : inv.status==='edited' ? 'ترمیم شدہ' : 'ڈیلیٹ شدہ'
           }</span> ${payTag}${inv.reviewed_by_admin ? ' <span class="pendingStatusTag approved">✔ ADMIN REVIEWED</span>' : ''}</div>
-          <div class="bMeta">${creatorBadge} ${inv.customer_name}${Number(inv.cust_bill_no) > 0 ? ' <b style="color:#7c3aed;">· بل ' + String(inv.cust_bill_no).padStart(3, '0') + '</b>' : ''} | Rs. ${inv.grand_total.toLocaleString()}</div>
+          <div class="bMeta">${creatorBadge} ${inv.customer_name}${Number(inv.cust_bill_no) > 0 ? ' <b style="color:#7c3aed;">· بل ' + String(inv.cust_bill_no).padStart(3, '0') + '</b>' : ''} | Rs. ${inv.grand_total.toLocaleString()}${fmCarryOf(inv) > 0 ? ' <span style="color:#b91c1c;">+ کل کا بقایا ' + fmCarryOf(inv).toLocaleString() + ' = پرچی ' + (inv.grand_total + fmCarryOf(inv)).toLocaleString() + '</span>' : ''}</div>
           ${inv.status === 'voided' && (inv.void_info || inv.void_v2) ? (() => { const vi = inv.void_info || {}; let t = ''; try{ t = new Date(vi.at || (inv.void_v2 && inv.void_v2.at)).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', hour: 'numeric', minute: '2-digit', hour12: true }); }catch(e){} return `<div style="font-size:12px;color:#b91c1c;font-weight:800;margin-top:2px">🗑️ مٹایا: <span dir="ltr">${t}</span>${vi.by ? ' · 👤 ' + vi.by : ''}${vi.dev ? ' · 📱 ' + vi.dev : ''}${vi.pin ? ' · 🔐 PIN' : ''}${vi.stockBack === true ? ' · 📦 مال واپس آیا' : vi.stockBack === false ? ' · 📦 مال واپس نہیں آیا (سٹاک نہیں بدلا)' : ''}</div>`; })() : ''}
         </div>
       </div>
@@ -47540,7 +47649,7 @@ function openBillEdit(invoiceId){
   if(AppState.currentRole !== 'admin'){ alert('🔒 بل میں ترمیم صرف ایڈمن کر سکتا ہے'); return; }
   const inv = (invoicesData || []).find(i => i.invoice_id === invoiceId); if(!inv) return;
   if(inv.status === 'voided'){ alert('یہ بل مٹایا جا چکا ہے'); return; }
-  window.__be = { id: invoiceId, recv: 0, recvNote: '', reb: Number(inv.rebate) || 0, rebNote: inv.rebate_note || '', disc: Number(inv.discount) || 0, dtype: inv.discount_type || '', rows: (inv.items || []).map((it, idx) => ({ idx, vid: it.variant_id, name: it.name || '', qty: Number(it.qty) || 0, price: Number(it.unitPrice) || 0, labor: Number(it.laborPerUnit) || 0, locked: !!it.returned, removed: false, isNew: false })) };
+  window.__be = { id: invoiceId, recv: 0, recvNote: '', reb: Number(inv.rebate) || 0, rebNote: inv.rebate_note || '', car: (inv.customer_id != null && inv.carry_prev != null) ? fmCarryOf(inv) : null, disc: Number(inv.discount) || 0, dtype: inv.discount_type || '', rows: (inv.items || []).map((it, idx) => ({ idx, vid: it.variant_id, name: it.name || '', qty: Number(it.qty) || 0, price: Number(it.unitPrice) || 0, labor: Number(it.laborPerUnit) || 0, locked: !!it.returned, removed: false, isNew: false })) };
   let ov = document.getElementById('beOverlay');
   if(!ov){ ov = document.createElement('div'); ov.id = 'beOverlay'; ov.style.cssText = 'position:fixed; inset:0; z-index:10075; background:rgba(15,23,42,.6); display:flex; align-items:center; justify-content:center; padding:8px;'; document.body.appendChild(ov); }
   ov.style.display = 'flex';
@@ -47641,7 +47750,7 @@ function _bePaidAtBill(inv){
 function _beExOpts(cur){
   let list = [];
   try{ list = Array.from(document.querySelectorAll('#extraChargeTypeSelect option')).map(o => String(o.value || '').trim()).filter(Boolean); }catch(e){}
-  if(!list.length) list = ['کل کے بل کا بقایا', 'بائیک', 'کوچ'];
+  if(!list.length) list = ['بائیک', 'کوچ'];
   cur = String(cur || ''); if(cur && list.indexOf(cur) < 0) list.unshift(cur);
   return '<option value="">— قسم —</option>' + list.map(x => `<option value="${x.replace(/"/g, '&quot;')}"${x === cur ? ' selected' : ''}>${x.replace(/</g, '&lt;')}</option>`).join('');
 }
@@ -47685,6 +47794,9 @@ function beRender(){
         <div style="display:flex; gap:6px; margin-top:4px; align-items:center;">
           <input type="text" id="beRebNote" value="${esc(st.rebNote).replace(/"/g, '&quot;')}" maxlength="60" placeholder="کس چیز کا؟ (کرایہ، سبزی خراب…)" oninput="window.__be.rebNote=this.value" style="${noteInp}">
           <input type="number" id="beReb" inputmode="decimal" value="${st.reb || ''}" placeholder="رقم" oninput="window.__be.reb=Math.max(0,parseFloat(this.value)||0); beUpdTotal()" style="${inp} flex:1;"></div></div>
+      ${st.car == null ? '' : `<div style="margin-top:8px; padding:8px; border:1.5px solid #fca5a5; border-radius:12px; background:#fef2f2; display:flex; align-items:center; gap:8px;">
+        <div style="flex:1; font-size:15px; font-weight:800; color:#991b1b; line-height:1.7;">📌 کل کے بل کا بقایا<br><small style="font-weight:600;">صرف پرچی پر، کھاتہ نہیں بدلتا</small></div>
+        <input type="number" id="beCar" inputmode="decimal" value="${st.car || ''}" placeholder="0" oninput="window.__be.car=Math.max(0,parseFloat(this.value)||0)" style="${inp} flex:0 0 110px; width:110px;"></div>`}
       <div style="margin-top:10px; padding:8px; border:2px dashed #16a34a; border-radius:12px; background:#f0fdf4;">
         <div style="font-size:15px; font-weight:800; line-height:1.8;">➕ نئی چیز ڈالیں</div>
         <input type="text" id="beSearch" placeholder="🔍 نام یا سیریل" oninput="beFilter()" style="width:100%; box-sizing:border-box; height:38px; margin:3px 0; border:1.5px solid #86efac; border-radius:9px; padding:0 8px; font-size:15px;">
@@ -47755,6 +47867,9 @@ async function beSave(){
     if(_od !== _nd || (_nd > 0 && _ot !== _nt)) changes.push(`➕ اضافی چارجز${_nt ? ' (' + _nt + ')' : ''}: ${_od} → ${_nd}`); }
   { const _or = Number(inv.rebate) || 0, _nr = Number(st.reb) || 0, _on = String(inv.rebate_note || ''), _nn = _nr > 0 ? String(st.rebNote || '').trim() : ''; // 🏷️ FM#650 (#850)
     if(_or !== _nr || _on !== _nn) changes.push(`🏷️ ڈسکاؤنٹ${_nn ? ' (' + _nn + ')' : ''}: ${_or} → ${_nr}`); }
+  const carCh = st.car != null && Math.round(st.car) !== Math.round(fmCarryOf(inv)); // 📌 FM#660
+  if(carCh && st.car > (Number(inv.previous_balance) || 0)){ alert('کل کے بل کا بقایا اس وقت کے پورے بقایا سے زیادہ نہیں ہو سکتا'); return; }
+  if(carCh) changes.push(`📌 کل کے بل کا بقایا (صرف پرچی): ${fmCarryOf(inv)} → ${Math.round(st.car)}`);
   { const _rv0 = (inv.customer_id != null) ? (Number(st.recv) || 0) : 0; if(_rv0 > 0) changes.push(`💵 وصولی${String(st.recvNote || '').trim() ? ' (' + String(st.recvNote).trim() + ')' : ''}: Rs. ${Math.round(_rv0).toLocaleString('en-US')}`); } // FM0512SA574 (#556)
   const recvCh = inv.customer_id != null ? _beRecvChanges(inv, st.recvEd) : []; // ✏️ FM#656
   if(recvCh.length && !(customersData || []).some(x => x && x.customer_id === inv.customer_id)){ alert('یہ گاہک کھاتے میں نہیں ملا — وصولی نہیں بدلی جا سکتی'); return; }
@@ -47766,7 +47881,7 @@ async function beSave(){
   const esc = x => String(x == null ? '' : x).replace(/</g, '&lt;');
   const ok = await uDialog({ title: '⚠️ بل میں ترمیم کریں؟', tone: 'red', okText: 'ہاں، آگے', cancelText: '✖ واپس',
     message: `<div style="text-align:right; font-size:14px; line-height:1.9;">${changes.map(esc).join('<br>')}</div><div style="margin-top:6px; font-weight:800;">سٹاک اور ${inv.customer_id != null ? 'گاہک کا بقایا' : 'کیش'} بھی اسی حساب سے بدلیں گے۔</div>`,
-    rows: [{ label: 'پہلے بل', value: 'Rs. ' + f(oldGrand) }, { label: 'اب بل', value: 'Rs. ' + f(T.grand), big: true }, { label: 'فرق', value: (delta > 0 ? '+' : '') + f(delta), bg: delta > 0 ? '#fee2e2' : '#dcfce7', fg: delta > 0 ? '#7f1d1d' : '#14532d' }].concat((inv.customer_id != null && Number(st.recv) > 0) ? [{ label: recvCh.length ? '💵 نئی وصولی' : '💵 وصولی', value: 'Rs. ' + f(st.recv) }] : [], recvCh.map(x => ({ label: '✏️ وصولی — ' + esc(x.t), value: 'Rs. ' + f(x.from) + ' ← Rs. ' + f(x.to), bg: '#fef9c3', fg: '#854d0e' }))) });
+    rows: [{ label: 'پہلے بل', value: 'Rs. ' + f(oldGrand) }].concat(st.car > 0 && Math.abs(Number(st.recv) - st.car) < 1 ? [{ label: '⚠️ کل کا بقایا ایپ خود سنبھالتی ہے۔ وصولی تبھی لکھیں جب نقد ملی ہو', value: 'Rs. ' + f(st.recv), bg: '#fef3c7', fg: '#78350f' }] : [], [{ label: 'اب بل', value: 'Rs. ' + f(T.grand), big: true }, { label: 'فرق', value: (delta > 0 ? '+' : '') + f(delta), bg: delta > 0 ? '#fee2e2' : '#dcfce7', fg: delta > 0 ? '#7f1d1d' : '#14532d' }]).concat((inv.customer_id != null && Number(st.recv) > 0) ? [{ label: recvCh.length ? '💵 نئی وصولی' : '💵 وصولی', value: 'Rs. ' + f(st.recv) }] : [], recvCh.map(x => ({ label: '✏️ وصولی — ' + esc(x.t), value: 'Rs. ' + f(x.from) + ' ← Rs. ' + f(x.to), bg: '#fef9c3', fg: '#854d0e' }))) });
   if(!ok) return;
   if(!(await _askAdminPinForSerialMaster('بل ' + (inv.invoice_no || '') + ' میں ترمیم'))) return;
   try{ pauseCloudPolling(15000); }catch(e){}
@@ -47793,6 +47908,7 @@ async function beSave(){
   });
   inv.items = newItems; inv.tax_amount = T.tax; inv.grand_total = T.grand;
   inv.discount = Number(st.disc) || 0; inv.discount_type = inv.discount > 0 ? String(st.dtype || '') : ''; // FM2911SU565 (#479): اضافی چارجز
+  if(carCh){ inv.carry_prev = Math.round(st.car); inv.carry_manual = new Date().toISOString(); }
   const _paid0 = _bePaidAtBill(inv);
   if(Number(st.reb) > 0){ inv.rebate = _beRound(st.reb); inv.rebate_note = String(st.rebNote || '').trim(); } else if(inv.rebate != null){ inv.rebate = 0; inv.rebate_note = ''; } // 🏷️ FM#650
   const c = inv.customer_id != null ? (customersData || []).find(x => x && x.customer_id === inv.customer_id) : null;
@@ -48214,9 +48330,10 @@ function getBillSummaryRows(invoice){
 
   // ---------- 🧾 صدام کی ترتیب (اوپر سے نیچے): آج کا بل → سابقہ رقم → ٹوٹل رقم → وصولی رقم → قابلِ ادا رقم ----------
   const _reb = Number(invoice.rebate) || 0, _rebN = _reb > 0 ? String(invoice.rebate_note || '').trim() : ''; // 🏷️ FM#650 (#850)
-  rows.push(['آج کا بل', thisBill + _reb]);
+  const _car = Math.min(fmCarryOf(invoice), prevGross); // 📌 FM#660: سابقہ میں سے نکل کر آج کے بل میں — ٹوٹل وہی
+  rows.push(['آج کا بل', thisBill + _reb + _car]);
   if(_reb > 0) rows.push(['ڈسکاؤنٹ / رعایت', -_reb, false, _rebN ? '(' + _rebN + ')' : '', _rebN]);
-  rows.push(['سابقہ رقم', prevGross]);
+  rows.push(['سابقہ رقم', prevGross - _car]);
   rows.push(['ٹوٹل رقم', totalAmount]);
   // 💳 FM2211SU546: آج کی وصولی کے حصے — بل کے ساتھ نقد (بل کا طریقہ) + والٹ + بل سے پہلے / بعد کی ہر وصولی
   if(cashNow > 0){ let k = 'cash'; try{ k = bsMethodKey(invoice.payment_method); if(k === 'wallet') k = 'cash'; }catch(e){} _todayRecs.unshift({ amt: cashNow, at: invoice.created_at || '', split: { [k]: cashNow }, bill: true }); }
@@ -48307,7 +48424,8 @@ function getYesterdayPayInfo(invoice){
     (paymentsData || []).forEach(pm => { if(pm && pm.direction === 'in' && pm.party_type === 'customer' && pm.party_id === c.customer_id && bsPayDay(pm) === D){ const n = _payUserNote(pm.note); if(n) _notes.push(n); } });
     (recoveryListData || []).forEach(e => { if(e && e.customer_id === c.customer_id && e.status === 'pending' && recDay(e) === D && e.note){ _notes.push(String(e.note).trim()); } });
     const notes = Array.from(new Set(_notes)).join('  ·  ');
-    return { D, isYesterday, label: p[2] + '-' + p[1] + '-' + p[0], opening: r.openingBalance, goods: r.todayGoods, total: r.totalBalance, paid: r.todayRecovery, final: r.finalBalance, dayShort: r.dayShort, split, lifeShort, notes, recs: recs.filter(x => x.amt > 0) };
+    const _car = Math.max(0, Math.min(fmCarryOnDay(c, D), r.openingBalance)); // 📌 FM#660: جو پورا بل اس دن گاہک کو دیا
+    return { D, isYesterday, label: p[2] + '-' + p[1] + '-' + p[0], opening: r.openingBalance - _car, goods: r.todayGoods + _car, total: r.totalBalance, paid: r.todayRecovery, final: r.finalBalance, dayShort: r.dayShort, split, lifeShort, notes, recs: recs.filter(x => x.amt > 0) };
   }catch(e){ return null; }
 }
 function _drawPayRows(ctx, FP, L, R, top, rowH, rows, rc, bw, fscale){
@@ -48477,15 +48595,21 @@ function _drawWishBox(ctx, F, L, R, top, W, rc){
   return top + W.h;
 }
 
+function fmPrintExtras(invoice){ // اضافی چارجز + 📌 کل کے بل کا بقایا (FM#660، سب سے آخر میں) — صرف تصویر کی نقل
+  try{
+    if(!invoice || !invoice.customer_id || !Array.isArray(invoice.items) || invoice.items.some(it => it && it._fmExtra)) return invoice;
+    const row = (name, label, v) => ({ name, label, qty: 1, unitPrice: v, laborPerUnit: 0, variant_id: null, _fmExtra: true }), add = [];
+    const ex = Number(invoice.discount) || 0, ca = fmCarryOf(invoice);
+    if(ex > 0) add.push(row(invoice.discount_type || 'اضافی چارجز', 'اضافی', ex));
+    if(ca > 0) add.push(row('کل کے بل کا بقایا', '—', ca));
+    return add.length ? Object.assign({}, invoice, { items: invoice.items.concat(add) }) : invoice;
+  }catch(e){ return invoice; }
+}
 async function renderInvoiceToCanvas(invoice, paperWidthMM = 80, highlightMatchKey = null){
   const canvas0 = document.getElementById('invoiceCanvas');
   /* FM2511WE548 (صدام بھائی، ہیلپ ڈیسک #420): گاہک کے بل پر «➕ اضافی چارجز» (ریڑھی / رکشہ / بائیک / کوچ) کی رقم ٹوٹل میں تو شامل تھی مگر کہیں لکھی نظر نہیں آتی تھی —
      اب سبزیوں والی فہرست کے آخر میں الگ قطار (نام = قسم، پیکنگ «اضافی»، 1 × رقم)۔ صرف تصویر کی نقل — اصل بل / ٹوٹل / حساب ویسے (آج کا بل = grand_total) */
-  try{
-    const _ex = Number(invoice && invoice.discount) || 0;
-    if(invoice && invoice.customer_id && _ex > 0 && Array.isArray(invoice.items) && !invoice.items.some(it => it && it._fmExtra))
-      invoice = Object.assign({}, invoice, { items: invoice.items.concat([{ name: invoice.discount_type || 'اضافی چارجز', label: 'اضافی', qty: 1, unitPrice: _ex, laborPerUnit: 0, variant_id: null, _fmExtra: true }]) });
-  }catch(e){}
+  invoice = fmPrintExtras(invoice);
   try{
     return await _renderInvoiceToCanvasInner(invoice, paperWidthMM, highlightMatchKey);
   }catch(err){
@@ -49172,6 +49296,7 @@ function hexToRgba(hex, alpha){
 
 // ---------- A4 رنگین بزنس انوائس — ایپ کے موجودہ تھیم رنگ اور فونٹ میں، دستخط کی لائن کے ساتھ (WhatsApp شیئرنگ/باضابطہ بلوں کے لیے) ----------
 async function renderInvoiceToA4Canvas(invoice, highlightMatchKey = null){
+  invoice = fmPrintExtras(invoice);
   const pxWidth = 850;
   const canvas = document.getElementById('invoiceCanvas');
   const theme = THEME_PRESETS.find(t => t.id === AppState.settings.themeId) || THEME_PRESETS[0];
@@ -49459,7 +49584,7 @@ async function renderInvoiceToA4Canvas(invoice, highlightMatchKey = null){
   ctx.font = F('bold 20px');
   const gtBaseline = y + Math.round(grandTotalBoxH*0.65);
   ctx.textAlign = 'left'; ctx.fillText('Grand Total', tableLeft + 16, gtBaseline);
-  ctx.textAlign = 'right'; ctx.fillText('Rs. ' + invoice.grand_total.toFixed(0), tableRight - 16, gtBaseline);
+  ctx.textAlign = 'right'; ctx.fillText('Rs. ' + (invoice.grand_total + fmCarryOf(invoice)).toFixed(0), tableRight - 16, gtBaseline);
   y += grandTotalBoxH + 30;
 
   // ---------- بل کی مکمل ادائیگی تفصیل — تھرمل بل جیسا ہی تنگ، بارڈر والا، الائنمنٹ کے مطابق ----------
@@ -50200,7 +50325,8 @@ function buildInvoicePlainText(invoice){
   });
   lines.push('-'.repeat(cols));
   if(Number(invoice.rebate) > 0) lines.push(padRightMono('Discount', cols - totalW) + padLeftMono('-Rs.' + Number(invoice.rebate).toFixed(decimals), totalW));
-  lines.push(padRightMono('Grand Total', cols - totalW) + padLeftMono('Rs.' + invoice.grand_total.toFixed(decimals), totalW));
+  if(fmCarryOf(invoice) > 0) lines.push(padRightMono('Kal ka baqaya', cols - totalW) + padLeftMono('Rs.' + fmCarryOf(invoice).toFixed(decimals), totalW)); // 📌 FM#660
+  lines.push(padRightMono('Grand Total', cols - totalW) + padLeftMono('Rs.' + (invoice.grand_total + fmCarryOf(invoice)).toFixed(decimals), totalW));
   lines.push('', centerMono('Thank you for your purchase!', cols), '', '', '');
   return lines.join('\n');
 }
@@ -50308,7 +50434,7 @@ function shareInvoiceUniversal(){
         await navigator.share({
           files:[file],
           title: inv.invoice_no,
-          text: `${inv.invoice_no} — Grand Total: Rs. ${inv.grand_total.toLocaleString()}`
+          text: `${inv.invoice_no} — Grand Total: Rs. ${(inv.grand_total + fmCarryOf(inv)).toLocaleString()}`
         });
       } catch(err){
         // یوزر نے شیئر Cancel کر دیا — کوئی ایکشن درکار نہیں
