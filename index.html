@@ -10486,8 +10486,9 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#662'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🔴 «کل کے بل کا بقایا» اب ایپ خود لکھتی ہے۔ یہ صرف بل پر نظر آتا ہے، کھاتے میں دوبارہ نہیں جڑتا۔ اب اس کی فرضی وصولی نہ لکھیں، وصولی میں صرف وہ پیسے لکھیں جو گاہک نے واقعی دیے۔ رقم بدلنی ہو تو وہیں بدل لیں۔';
+const APP_BUILD_VERSION = 'FM#663'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '💰 گاہکوں اور بیوپاریوں کا بقایا اب سرور پر ہے۔ دونوں فون ایک ساتھ بل یا وصولی لکھیں تب بھی ہر فون پر ایک ہی رقم رہے گی۔ آپ کو کچھ نہیں دبانا، یہ خود چالو ہو جائے گا۔ نیٹ نہ ہو تو بھی کام کریں، نیٹ آتے ہی خود محفوظ ہوگا۔';
+const UPDATE_NOTE_662 = '🔴 «کل کے بل کا بقایا» اب ایپ خود لکھتی ہے۔ یہ صرف بل پر نظر آتا ہے، کھاتے میں دوبارہ نہیں جڑتا۔ اب اس کی فرضی وصولی نہ لکھیں، وصولی میں صرف وہ پیسے لکھیں جو گاہک نے واقعی دیے۔ رقم بدلنی ہو تو وہیں بدل لیں۔';
 const UPDATE_NOTE_661 = '📶 اوپر موبائل کے سگنل جیسا نشان: سبز ✓ ہو تو سب محفوظ، سرخ ؟ ہو تو کچھ باقی، ساتھ «آج کے اتنے بل محفوظ» اور 🔄 ریفریش۔ نیٹ کمزور ہو تو بھی اگلا بل بنائیں، نیٹ آتے ہی خود محفوظ ہوگا۔ وہی ادائیگی یا وہی بل دوبارہ ہو تو ایپ پہلے بتائے گی۔';
 const UPDATE_NOTE_660 = '🔲 بل کے سب ڈبوں کی لکیریں (کالم اور قطار دونوں) اب پوری سیاہ، موٹی اور ایک جیسی ہیں۔ واٹس ایپ اور پرنٹ میں مٹی ہوئی نظر نہیں آئیں گی۔ بکنگ پرچی، A4 بل اور بیوپاری کے آرڈر میں بھی یہی۔';
 const UPDATE_NOTE_659 = '🔴 لال ڈبہ اب صرف کل کے پورے بل میں سے کم آئے پیسے دکھاتا ہے۔ گاہک پورا بل یا اس سے زیادہ دے تو ڈبہ نہیں آتا، زائد رقم سابقہ بقایا میں جاتی ہے۔ بل میں «ریڑھی/رکشہ» کی جگہ اب «کل کے بل کا بقایا» لکھا آئے گا۔';
@@ -45403,7 +45404,7 @@ async function _fetchMergedRaw(cfg){
   const _locNow = (cfg.get() || []).filter(x => !(typeof isLegacyDemoCustomer === 'function' && cfg.id === 'customer_id' && isLegacyDemoCustomer(x)));
   let merged = (!_locNow.length && remote.length) ? _syncClone(remote) : _mergeRecordsThreeWay(_baseWithSent(cfg, remote), cfg.get(), remote, cfg.id, cfg.counters, cfg.hists, cfg.seed);
   if(cfg.dg) merged = _dgFilter(cfg.dg, merged);
-  const hadLocal = !_syncEq(merged, remote);
+  const hadLocal = !(window.fmBalSame || ((c, a, b) => _syncEq(a, b)))(cfg, merged, remote); // 💰 سرور کا بقایا: صرف بقایا کا فرق دوبارہ نہیں جاتا
   cfg.set(merged);
   cfg.setBase(remote);
   if(cfg.onDoc) cfg.onDoc(doc);
@@ -61706,6 +61707,344 @@ html body .pbtPw686:active{transform:scale(.92)}
   W.fmStk638 = { report: report, panel: panel, pull: _stkSyncPull, flush: flush, seed: seed, off: turnOff, state: function(){ return { S: S, Q: Q, depth: depth, exp: exp }; }, _check: check };
 })();
 </script>
+<script type="text/fm-boot" id="fmBal981js">
+/* 💰 FM#663: سرور کا بقایا (مالک کا حکم، 27 دسمبر 2026 — PBT-PLAN 5ز1 (الف)): گاہک اور بیوپاری کا بقایا / ایڈوانس ایک ہی جگہ، سرور پر۔ نمونہ fmStk638۔
+   • سچ: shopData/balLive — s = { c<id>t: گاہک کا بقایا، c<id>w: ایڈوانس، s<id>t / s<id>w: بیوپاری }۔ ہر فون صرف اپنا فرق (+ / −) بھیجتا ہے، سرور خود جمع کرتا ہے
+   • ہر فرق کا اپنا نام (pk) + updateTime شرط — جواب گم ہو یا دوبارہ جائے تب بھی ایک ہی بار لگتا ہے
+   • فون پر رقم = سرور + اسی فون کے نہ گئے فرق؛ کلاؤڈ ملاپ / بیک اپ کی بحالی بقایا نہیں بدل سکتی
+   • گاہک / بیوپاری کا پرانا ڈبہ آئینہ رہتا ہے: ہر ریکارڈ میں _bm / _bw = لکھنے والے نئے فون کی رقم − پرانے فونوں کا کل فرق۔ پرانے ورژن والا فون
+     رقم بدلے تو (رقم − _bm) بدل جاتا ہے؛ سرور کے x میں لکھا ہے کتنا جڑ چکا — باقی ایک ہی بار جڑتا ہے (absorb)
+   • ہر فرق کی لائن shopData/balLog_<دن> میں (30 دن)، بعد کی رقم (b) کے ساتھ۔ بند (balLive.on = false) ہو تو سب پرانے طریقے پر۔ */
+(function(){
+  'use strict';
+  var W = window, D = document, LIVE = 'balLive', LOGP = 'balLog_';
+  var Q_K = 'fmBal981_q', SV_K = 'fmBal981_sv', FL_K = 'fmBal981_fl', LG_K = 'fmBal981_lg', GC_K = 'fmBal981_gc', AU_K = 'fmBal981_auto';
+  function jget(k, d){ try{ var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
+  function jset(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } }
+  function r2(n){ return Math.round((Number(n) || 0) * 100) / 100; }
+  function pad(n){ return (n < 10 ? '0' : '') + n; }
+  function dayKey(t){ var d = new Date(t || Date.now()); return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()); }
+  function dev(){ return localStorage.getItem('fmRec621_dev') || localStorage.getItem('fmStk638_dev') || 'X'; }
+  function isAdm(){ try{ return AppState.currentRole === 'admin'; }catch(e){ return false; } }
+  function lg(o){ try{ var L = jget(LG_K, []); o.t = Date.now(); L.push(o); if(L.length > 200) L = L.slice(-200); jset(LG_K, L); }catch(e){} }
+
+  var KIND = {
+    c: { id: 'customer_id', t: 'total_receivable', key: 'customers', cfg: function(){ return _custCfg(); }, list: function(){ return customersData || []; }, push: function(){ return pushCustomersToCloud(); } },
+    s: { id: 'supplier_id', t: 'total_payable', key: 'suppliers', cfg: function(){ return _supCfg(); }, list: function(){ return suppliersData || []; }, push: function(){ return pushSuppliersToCloud(); } }
+  };
+  var ALL = ['c', 's'];
+  function rk(kd, r){ return kd + String(r[KIND[kd].id]).replace(/[^A-Za-z0-9]/g, ''); }
+  function good(kd, r){ return r && r[KIND[kd].id] != null; }
+  function flds(kd){ return [['t', KIND[kd].t, '_bm'], ['w', 'wallet_balance', '_bw']]; }
+  function own(o, k){ return Object.prototype.hasOwnProperty.call(o, k); }
+
+  /* ---------- حالت ---------- */
+  var S = Object.assign({ on: false, ep: 0, s: {}, x: {}, z: {}, ut: null }, jget(SV_K, null) || {}); S.pk = [];
+  var FL = Number(jget(FL_K, 0)) || 0;          // اس فون نے کس دور (ep) میں نیا طریقہ اپنایا
+  var Q = [], memQ = false;                     // ہر بار فون کی یادداشت سے (دو کھڑکیاں کھلی ہوں تب بھی کوئی فرق نہ گم ہو)
+  var EX = {}, REF = {}, DD = {};               // متوقع رقم، ریکارڈ کی پہچان، پرانے فونوں کا کل فرق (کلاؤڈ ڈبے سے)
+  function on(){ return S.on === true && Number(S.ep) > 0; }
+  function act(){ return on() && FL === S.ep; }  // نہ اپنایا ہو تو یہ فون بالکل «پرانا فون» ہے — اس کا کام absorb سے پہنچتا ہے
+  function saveS(){ jset(SV_K, { on: S.on, ep: S.ep, s: S.s, x: S.x, z: S.z, ut: S.ut }); }
+  function qRead(){ if(!memQ){ Q = jget(Q_K, []); if(!Array.isArray(Q)) Q = []; } return Q; }
+  function qSave(){ memQ = !jset(Q_K, Q); if(memQ) lg({ e: 'q-mem' }); }
+  function qDrop(ids){ qRead(); Q = Q.filter(function(m){ return ids.indexOf(m.i) < 0; }); qSave(); }
+  qRead();
+  function addInc(p, m){
+    if(m.z){ Object.keys(S.s).concat(Object.keys(p)).forEach(function(k){ if(k.charAt(0) === m.kd) p[k] = r2(-(Number(S.s[k]) || 0)); }); return; }
+    Object.keys(m.x || {}).forEach(function(k){ p[k] = r2((p[k] || 0) + m.x[k]); });
+  }
+  function pend(){ var p = {}; Q.forEach(function(m){ if(m.ep === S.ep) addInc(p, m); }); return p; }
+  function want(k, P){ return r2((Number(S.s[k]) || 0) + (P[k] || 0)); }
+
+  /* ---------- کس کام نے بدلا ---------- */
+  var SKIP = /^(names|check|checkAll|enqueue|persistAllData|saveToStorage|Array\.|Object\.|Promise|new |eval|setTimeout|setInterval|UtilityScript|n|set|push\w*ToCloud)$|^(HTML|Array\.|Object\.|Promise\.)/;
+  function names(){
+    try{ var st = String(new Error().stack || ''), out = [], re = /at (?:async )?([\w$.]+) \(/g, m;
+      while((m = re.exec(st))){ var n = m[1].replace(/^(W|window)\./, ''); if(SKIP.test(n) || out.indexOf(n) >= 0) continue; out.push(n); if(out.length >= 4) break; } return out; }catch(e){ return []; }
+  }
+  var ZERO_RE = /^(fmZeroAllBalances|fmMasterResetAll|performSoftReset)$/, seq = 0;
+  function enqueue(kd, k, x, nm, z){
+    var w = {}; try{ w = { u: (AppState.currentUser && AppState.currentUser.name) || '', r: AppState.currentRole || '' }; }catch(e){}
+    var m = { i: 'b' + Date.now().toString(36) + dev() + (++seq).toString(36) + Math.random().toString(36).slice(2, 7), t: Date.now(), ep: S.ep, kd: kd, k: k, f: (nm || []).slice(0, 3).join(' ← ').slice(0, 90), x: x, u: w.u, r: w.r };
+    if(z) m.z = 1;
+    qRead(); Q.push(m); qSave(); soon(400);
+  }
+
+  /* ---------- اس فون پر جو بدلا وہ درج (ہر محفوظ / بھیجنے / ملاپ سے پہلے، اور ہر 2 سیکنڈ) ---------- */
+  function check(kd){
+    if(!act()) return;
+    var L = KIND[kd].list(), P = null, x = null, op = null, zero = true;
+    L.forEach(function(r){
+      if(!good(kd, r)) return; var id = rk(kd, r), known = own(REF, id), foreign = known && REF[id] !== r;
+      flds(kd).forEach(function(f){
+        var k = id + f[0], v = r2(r[f[1]]); if(v) zero = false;
+        if(foreign){ if(v !== r2(EX[k])){ lg({ e: 'foreign', k: k, v: v, b: r2(EX[k]) }); r[f[1]] = r2(EX[k]); } }   // بیک اپ / پرانی کاپی نے پوری فہرست بدل دی — رقم سرور والی
+        else if(!known){
+          if(own(S.s, k)){ if(!P) P = pend(); r[f[1]] = EX[k] = want(k, P); }                                          // مٹا ہوا واپس آیا
+          else { EX[k] = v; if(v){ op = op || {}; op[k] = v; } }                                                       // اسی فون پر نیا گاہک / بیوپاری
+        }
+        else if(Math.abs(v - r2(EX[k])) >= 0.01){ x = x || {}; x[k] = r2(v - r2(EX[k])); EX[k] = v; }
+        r[f[2]] = r2(r2(r[f[1]]) - (DD[k] || 0));
+      });
+      REF[id] = r;
+    });
+    if(!x && !op) return;
+    var nm = names();
+    if(op) enqueue(kd, 'open', op, nm);
+    if(x) enqueue(kd, 'act', x, nm, zero && nm.some(function(n){ return ZERO_RE.test(n); }));
+  }
+  function checkAll(){ ALL.forEach(function(kd){ try{ check(kd); }catch(e){ lg({ e: 'chk', m: String(e && e.message || e) }); } }); }
+
+  /* ---------- سرور کی رقم فہرست پر ---------- */
+  function apply(kd, L){
+    var P = pend(), n = 0;
+    (L || []).forEach(function(r){
+      if(!good(kd, r)) return; var id = rk(kd, r);
+      flds(kd).forEach(function(f){ var k = id + f[0], v = (own(S.s, k) || own(P, k)) ? want(k, P) : r2(r[f[1]]);
+        if(r2(r[f[1]]) !== v){ r[f[1]] = v; n++; } EX[k] = v; r[f[2]] = r2(v - (DD[k] || 0)); });
+      REF[id] = r;
+    });
+    return n;
+  }
+  function dlgUp(){ var o = D.getElementById('uDialogOverlay'); return !!(o && o.style.display === 'flex'); }
+  function applyAll(){
+    if(!act() || dlgUp()) return 0;  // تصدیق کا ڈبہ کھلا ہو تو رقم بیچ میں نہ بدلے — اگلی باری پر
+    checkAll(); var n = 0;
+    ALL.forEach(function(kd){ var a = apply(kd, KIND[kd].list()); if(a){ n += a; try{ saveToStorage(KIND[kd].key, KIND[kd].list()); }catch(e){} } });
+    if(n) refreshUi();
+    return n;
+  }
+  function refreshUi(){
+    try{ var a = D.activeElement; if(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+      if(typeof renderPartyList === 'function' && D.getElementById('partyListWrap')) renderPartyList((D.getElementById('partySearchInput') || {}).value || '');
+      if(typeof renderHomeMoneySummary === 'function' && currentScreenName === 'home') renderHomeMoneySummary(); }catch(e){}
+  }
+
+  /* ---------- کلاؤڈ ---------- */
+  function docName(id){ return 'projects/' + FIREBASE_PROJECT_ID + '/databases/(default)/documents/shopData/' + id; }
+  function canCloud(){ try{ return typeof ensureFirebaseAuth === 'function' && _isOwnerAuth(AppState.settings.fbAuth) && navigator.onLine !== false; }catch(e){ return false; } }
+  function num(v){ if(!v) return 0; return Number(v.doubleValue != null ? v.doubleValue : v.integerValue) || 0; }
+  function mapOf(f){ var o = {}, m = (f && f.mapValue && f.mapValue.fields) || {}; Object.keys(m).forEach(function(k){ o[k] = r2(num(m[k])); }); return o; }
+  var lastPull = 0, lastOk = 0, pullBusy = null, busy = false, flipBusy = null;
+  function url(id, q){ return 'shopData/' + id + '?key=' + FIREBASE_API_KEY + (q || ''); }
+  function pullRaw(){
+    if(pullBusy) return pullBusy;
+    var me = pullBusy = (async function(){
+      try{
+        if(!canCloud()) return false;
+        var res = await authFirestoreFetch(url(LIVE), { cache: 'no-store' }); lastPull = Date.now();
+        if(res && res.status === 404){ take({ on: false, ep: 0, s: {}, x: {}, z: {}, ut: null, pk: [] }); lastOk = Date.now(); return true; }
+        if(!res || !res.ok) return false;
+        var d = await res.json(), f = d.fields || {};
+        take({ on: !!(f.on && f.on.booleanValue), ep: num(f.ep), s: mapOf(f.s), x: mapOf(f.x), z: mapOf(f.z), ut: d.updateTime || null, pk: ((f.pk && f.pk.arrayValue && f.pk.arrayValue.values) || []).map(function(v){ return v.stringValue; }) });
+        lastOk = Date.now(); return true;
+      }catch(e){ return false; }
+    })();
+    var clr = function(){ if(pullBusy === me) pullBusy = null; }; me.then(clr, clr); return me;
+  }
+  function take(n){
+    var was = act(); if(was && !(n.on && n.ep === S.ep)) checkAll();
+    if(was && !(n.on && n.ep === S.ep)) flipOff();
+    S = n; saveS(); qRead();
+    /* سب کا بقایا صفر ہونے سے پہلے کے، دیر سے پہنچے فرق ختم؛ جو پہنچ چکے وہ بھی */
+    var gone = Q.filter(function(m){ return S.pk.indexOf(m.i) >= 0 || (m.ep === S.ep && !m.z && m.t < (Number(S.z[m.kd]) || 0)); });
+    if(gone.length){ qDrop(gone.map(function(m){ return m.i; })); lg({ e: 'gone', n: gone.length }); }
+  }
+  async function pull(){ var ok = await pullRaw(); if(ok){ if(on() && !act()) await flipOn(); applyAll(); if(act()){ if(Q.length) soon(50); else net(); } } return ok; }
+
+  /* یہ فون نیا طریقہ اپنائے: پرانے ملاپ کے تالے کے اندر، کلاؤڈ کے تازہ ڈبے سے صرف اپنا نہ گیا فرق نکال کر */
+  async function readBox(kd){
+    var cfg = KIND[kd].cfg(), res = await authFirestoreFetch(cfg.path + '?key=' + FIREBASE_API_KEY, { cache: 'no-store' });
+    if(res && res.status === 404) return []; if(!res || !res.ok) throw new Error('box ' + kd);
+    var d = await res.json(), str = d.fields && d.fields.json && d.fields.json.stringValue, a = str ? JSON.parse(str) : [];
+    return Array.isArray(a) ? a : [];
+  }
+  function noteD(kd, remote){ var o = {}; (remote || []).forEach(function(r){ if(!good(kd, r)) return; var id = rk(kd, r); flds(kd).forEach(function(f){ o[id + f[0]] = r2(r2(r[f[1]]) - r2(r[f[2]])); }); });
+    Object.keys(DD).forEach(function(k){ if(k.charAt(0) === kd) delete DD[k]; }); Object.assign(DD, o); return o; }
+  function locked(fn){ return _syncLocked(KIND.c.cfg().path, function(){ return _syncLocked(KIND.s.cfg().path, fn); }); }
+  function flipOn(){
+    if(flipBusy) return flipBusy;
+    var me = flipBusy = locked(async function(){
+      if(!on() || act()) return; var ep = S.ep, mv = {}, boxes = {};
+      for(var i = 0; i < ALL.length; i++){ var kd0 = ALL[i], cf = KIND[kd0].cfg(), rem = await readBox(kd0); boxes[kd0] = cf.inRemote ? await cf.inRemote(rem) : rem; }
+      if(!on() || S.ep !== ep) return;
+      ALL.forEach(function(kd){ // یہاں سے آخر تک کوئی انتظار نہیں
+        var cfg = KIND[kd].cfg(), remote = boxes[kd], x = {}, by = {}; noteD(kd, remote); remote.forEach(function(r){ if(good(kd, r)) by[rk(kd, r)] = r; });
+        var L = KIND[kd].list(); if(!L.length && remote.length) return;
+        var m = _mergeRecordsThreeWay(_baseWithSent(cfg, remote), L, remote, cfg.id, cfg.counters, cfg.hists, cfg.seed);
+        m.forEach(function(r){ if(!good(kd, r)) return; var id = rk(kd, r), o = by[id]; flds(kd).forEach(function(f){ var d = r2(r2(r[f[1]]) - (o ? r2(o[f[1]]) : 0)); if(d) x[id + f[0]] = d; }); });
+        mv[kd] = x;
+      });
+      qRead(); Q = Q.filter(function(q){ return q.ep === ep; }); qSave();
+      ALL.forEach(function(kd){ if(mv[kd] && Object.keys(mv[kd]).length) enqueue(kd, 'flip', mv[kd], ['اپنانا']); });
+      FL = ep; jset(FL_K, FL); EX = {}; REF = {};
+      ALL.forEach(function(kd){ apply(kd, KIND[kd].list()); saveToStorage(KIND[kd].key, KIND[kd].list()); });
+      lg({ e: 'flip-on', x: mv }); if(owed()) absorbSoon();
+    });
+    var clr = function(){ if(flipBusy === me) flipBusy = null; }; me.then(clr, function(e){ clr(); lg({ e: 'flip-fail', m: String(e && e.message || e) }); });
+    return me.catch(function(){});
+  }
+  /* بند ہوا: پرانے ملاپ کی بنیاد = سرور کی رقم، تاکہ صرف نہ گیا فرق جائے */
+  function flipOff(){
+    var P = pend();
+    ALL.forEach(function(kd){ var cfg = KIND[kd].cfg(), now = {}, b = cfg.getBase(); KIND[kd].list().forEach(function(r){ if(good(kd, r)) now[rk(kd, r)] = r; }); if(!Array.isArray(b)) return;
+      cfg.setBase(b.map(function(r){ var o = Object.assign({}, r), l = good(kd, r) && now[rk(kd, r)]; if(l) flds(kd).forEach(function(f){ o[f[1]] = r2(r2(l[f[1]]) - (P[rk(kd, r) + f[0]] || 0)); }); return o; })); });
+    qRead(); Q = []; qSave(); FL = 0; jset(FL_K, 0); EX = {}; REF = {}; lg({ e: 'flip-off', x: P });
+  }
+
+  /* ---------- بھیجنا ---------- */
+  var flushT = null, nextTry = 0, psT = null, abT = null, abBusy = false;
+  function soon(ms){ clearTimeout(flushT); flushT = setTimeout(flush, ms || 400); }
+  function pullSoon(ms){ if(psT) return; psT = setTimeout(function(){ psT = null; if(Date.now() - lastPull > 2000) pull(); }, ms || 1200); }
+  function absorbSoon(){ if(!abT) abT = setTimeout(function(){ abT = null; absorb(); }, 800); }
+  async function send(ids, inc, xin, lines, z){
+    var tr = [], sum = function(p, o){ Object.keys(o || {}).forEach(function(k){ if(Math.abs(o[k]) >= 0.005) tr.push({ fieldPath: p + '.' + k, increment: { doubleValue: o[k] } }); }); }; sum('s', inc); sum('x', xin);
+    var pk = S.pk.slice(-1200).concat(ids), F = { pk: { arrayValue: { values: pk.map(function(v){ return { stringValue: v }; }) } }, at: { integerValue: String(Date.now()) }, by: { stringValue: dev() } }, mask = ['pk', 'at', 'by'];
+    if(z){ F.z = { mapValue: { fields: {} } }; Object.keys(z).forEach(function(k){ F.z.mapValue.fields[k] = { integerValue: String(z[k]) }; mask.push('z.' + k); }); }
+    var w = { update: { name: docName(LIVE), fields: F }, updateMask: { fieldPaths: mask }, currentDocument: { updateTime: S.ut } }; if(tr.length) w.updateTransforms = tr;
+    var after = {}; Object.keys(inc || {}).forEach(function(k){ after[k] = r2((Number(S.s[k]) || 0) + inc[k]); });
+    var writes = [w, { transform: { document: docName(LOGP + dayKey()), fieldTransforms: [{ fieldPath: 'L', appendMissingElements: { values: lines.map(function(l, i){ if(i === lines.length - 1) l.b = after; l.d = dev(); return { stringValue: JSON.stringify(l) }; }) } }] } }];
+    var tok = await ensureFirebaseAuth(); if(!tok) return false;
+    var res = await fetch('https://firestore.googleapis.com/v1/projects/' + FIREBASE_PROJECT_ID + '/databases/(default)/documents:commit?key=' + FIREBASE_API_KEY, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok }, body: JSON.stringify({ writes: writes }) });
+    if(res && res.ok) return true;
+    return (res && res.status >= 400 && res.status < 500 && res.status !== 401 && res.status !== 403) ? 'retry' : false;
+  }
+  async function flush(force){
+    if(busy || !act() || !canCloud() || (force !== true && Date.now() < nextTry)) return; checkAll(); if(!qRead().length) return;
+    busy = true;
+    try{
+      for(var a = 0; a < 8; a++){
+        if(!(await pullRaw()) || !act()) break;                 // take() پہنچ چکے فرق خود ہٹاتا ہے
+        var pkt = Q.filter(function(m){ return m.ep === S.ep; }).slice(0, 60); if(!pkt.length) break;
+        var inc = {}, z = null; pkt.forEach(function(m){ addInc(inc, m); if(m.z){ z = z || {}; z[m.kd] = m.t; } });
+        var r = await send(pkt.map(function(m){ return m.i; }), inc, null, pkt.map(function(m){ return Object.assign({}, m); }), z);
+        if(r === false) break;                                  // کامیاب ہو تو بھی اگلے چکر میں سرور سے تازہ پڑھ کر ہی ہٹتا ہے
+      }
+    }catch(e){} finally{ busy = false; }
+    applyAll(); qRead();
+    if(Q.length && act()){ nextTry = Date.now() + 8000; soon(8100); } else { nextTry = 0; net(); }
+  }
+
+  /* ---------- پرانے ورژن والے فون کا کام: ڈبے میں (رقم − _bm) اور سرور کے x کا فرق ---------- */
+  function owed(){ return Object.keys(DD).some(function(k){ return Math.abs(DD[k] - r2(S.x[k])) >= 0.01; }); }
+  async function absorb(){
+    if(abBusy || !act() || !canCloud()) return; abBusy = true; var did = false;
+    try{
+      for(var a = 0; a < 5; a++){
+        if(!(await pullRaw()) || !act()) break;                 // پہلے سرور، پھر ڈبہ — یہی ترتیب ایک ہی بار جڑنے کی ضمانت ہے
+        var ut = S.ut, X0 = S.x, inc = {}, n = 0;
+        for(var i = 0; i < ALL.length; i++){ var o = noteD(ALL[i], await readBox(ALL[i])); Object.keys(o).forEach(function(k){ var d = r2(o[k] - r2(X0[k])); if(Math.abs(d) >= 0.01){ inc[k] = d; n++; } }); }
+        if(!n || S.ut !== ut){ if(!n) break; continue; }
+        var r = await send(['o' + String(ut).replace(/[^0-9]/g, '')], inc, inc, [{ i: 'old' + Date.now(), t: Date.now(), k: 'old', f: 'پرانے ورژن والا فون', x: inc }]);
+        if(r === true){ did = true; lg({ e: 'absorb', x: inc }); } else if(r === false) break;
+      }
+    }catch(e){ lg({ e: 'absorb-fail', m: String(e && e.message || e) }); } finally{ abBusy = false; }
+    if(did){ applyAll(); ALL.forEach(function(kd){ try{ KIND[kd].push(); }catch(e){} }); }
+  }
+
+  /* دو فونوں نے ایک ہی گاہک کی وصولی ساتھ ساتھ لکھی: بقایا منفی = ایڈوانس (رقم کہیں نہیں جاتی)۔ صرف ایڈمن کا فون، صرف گاہک */
+  var netBusy = false;
+  async function net(){
+    if(netBusy || busy || !act() || !isAdm() || Q.length || !canCloud()) return; var inc = {}, n = 0;
+    Object.keys(S.s).forEach(function(k){ var m = /^(c.+)t$/.exec(k); if(!m) return; var t = r2(S.s[k]), w = r2(S.s[m[1] + 'w']), v = t < 0 ? -t : (w < 0 ? -w : 0); if(t < 0 || w < 0){ if(t < 0 && w < 0) return; inc[k] = v; inc[m[1] + 'w'] = v; n++; } });
+    if(!n) return; netBusy = true;
+    try{ if((await send(['n' + String(S.ut).replace(/[^0-9]/g, '')], inc, null, [{ i: 'net' + Date.now(), t: Date.now(), k: 'net', f: 'منفی بقایا → ایڈوانس', x: inc }])) === true){ lg({ e: 'net', x: inc }); await pullRaw(); applyAll(); } }catch(e){} finally{ netBusy = false; }
+  }
+
+  /* ---------- پرانے نظام سے جوڑ ---------- */
+  var oMerge = W._mergeRecordsThreeWay;
+  W._mergeRecordsThreeWay = function(base, local, remote, idField){
+    var kd = idField === 'customer_id' ? 'c' : idField === 'supplier_id' ? 's' : '';
+    if(kd && act()){ try{ noteD(kd, remote); if(owed()) absorbSoon(); pullSoon(); }catch(e){} }
+    return oMerge.apply(this, arguments);
+  };
+  [['_custCfg', 'c'], ['_supCfg', 's']].forEach(function(a){
+    var o = W[a[0]]; W[a[0]] = function(){ var cfg = o.apply(this, arguments), set0 = cfg.set, kd = a[1]; cfg.set = function(v){ if(act()) check(kd); set0(v); if(act()) apply(kd, KIND[kd].list()); }; return cfg; };
+  });
+  /* صرف بقایا کا فرق ہو تو ڈبہ دوبارہ نہ بھیجیں (دو فون ایک دوسرے کے پیچھے نہ لگیں) */
+  W.fmBalSame = function(cfg, merged, remote){
+    if(!act() || (cfg.id !== 'customer_id' && cfg.id !== 'supplier_id')) return _syncEq(merged, remote);
+    var f = function(a){ return (a || []).map(function(r){ var o = Object.assign({}, r); ['total_receivable', 'total_payable', 'wallet_balance', '_bm', '_bw'].forEach(function(k){ delete o[k]; }); return o; }); };
+    return _syncEq(f(merged), f(remote));
+  };
+  ['persistAllData', 'pushCustomersToCloud', 'pushSuppliersToCloud'].forEach(function(nm){ var o = W[nm]; W[nm] = function(){ checkAll(); return o.apply(this, arguments); }; });
+
+  /* ---------- چالو / بند ---------- */
+  async function seed(tag){
+    if(!isAdm()) throw new Error('صرف ایڈمن کا فون'); if(!canCloud()) throw new Error('نیٹ / لاگ اِن نہیں');
+    if(act()) throw new Error('پہلے سے چالو ہے');
+    if((await pushCustomersToCloud()) === false || (await pushSuppliersToCloud()) === false) throw new Error('کھاتے کلاؤڈ پر نہیں پہنچے');
+    var cur = await authFirestoreFetch(url(LIVE), { cache: 'no-store' }), ut = null;
+    if(cur && cur.ok){ var cd = await cur.json(); ut = cd.updateTime; if(cd.fields && cd.fields.on && cd.fields.on.booleanValue){ await pull(); return 0; } } else if(!(cur && cur.status === 404)) throw new Error('سرور نہیں پڑھا گیا');
+    var s = {}, x = {}, n = 0;
+    for(var i = 0; i < ALL.length; i++){ var kd = ALL[i], box = await readBox(kd); if(!box.length && KIND[kd].list().length) throw new Error('کلاؤڈ کا ڈبہ خالی'); 
+      box.forEach(function(r){ if(!good(kd, r)) return; var id = rk(kd, r); flds(kd).forEach(function(f){ var v = r2(r[f[1]]), d = r2(v - r2(r[f[2]])); s[id + f[0]] = { doubleValue: v }; if(d) x[id + f[0]] = { doubleValue: d }; n++; }); }); }
+    var ep = Date.now(), res = await authFirestoreFetch(url(LIVE, ut ? '&currentDocument.updateTime=' + encodeURIComponent(ut) : '&currentDocument.exists=false'), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: {
+      on: { booleanValue: true }, ep: { integerValue: String(ep) }, s: { mapValue: { fields: s } }, x: { mapValue: { fields: x } }, z: { mapValue: { fields: {} } }, pk: { arrayValue: { values: [] } }, at: { integerValue: String(ep) }, by: { stringValue: dev() },
+      ver: { stringValue: typeof APP_BUILD_VERSION !== 'undefined' ? APP_BUILD_VERSION : '' }, auto: { stringValue: tag || '' } } }) });
+    if(!res || !res.ok) throw new Error('سرور پر نہیں لکھا گیا (' + (res && res.status) + ')');
+    await pull(); lg({ e: 'seed', n: n }); return n;
+  }
+  async function turnOff(){
+    if(!isAdm()) throw new Error('صرف ایڈمن کا فون');
+    await flush(true); if(Q.length) throw new Error('ابھی ' + Q.length + ' تبدیلیاں سرور پر نہیں گئیں');
+    if((await pushCustomersToCloud()) === false || (await pushSuppliersToCloud()) === false) throw new Error('کھاتے کلاؤڈ پر نہیں پہنچے');
+    var res = await authFirestoreFetch(url(LIVE, '&updateMask.fieldPaths=on'), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { on: { booleanValue: false } } }) });
+    if(!res || !res.ok) throw new Error('بند نہیں ہوا'); await pull();
+  }
+  async function gc(){
+    try{ if(!act() || !isAdm() || !canCloud() || localStorage.getItem(GC_K) === dayKey()) return; localStorage.setItem(GC_K, dayKey());
+      for(var d = 31; d <= 33; d++) await authFirestoreFetch(url(LOGP + dayKey(Date.now() - d * 864e5)), { method: 'DELETE' }); }catch(e){}
+  }
+  function report(){
+    var P = pend(), bad = []; if(act()) ALL.forEach(function(kd){ KIND[kd].list().forEach(function(r){ if(good(kd, r)) flds(kd).forEach(function(f){ var k = rk(kd, r) + f[0]; if(own(S.s, k) && Math.abs(r2(r[f[1]]) - want(k, P)) >= 0.01) bad.push(r.name + ': فون ' + r2(r[f[1]]) + ' / سرور ' + want(k, P)); }); }); });
+    return { on: on(), act: act(), keys: Object.keys(S.s).length, q: Q.length, lastOk: lastOk, bad: bad, log: jget(LG_K, []).slice(-12) };
+  }
+  /* ڈویلپر پینل: حالت + بند / چالو */
+  (function(){
+    var o = W.openDevSecretPanel; if(typeof o !== 'function') return;
+    W.openDevSecretPanel = function(){
+      var r = o.apply(this, arguments), host = D.getElementById('devSecretUnlocked');
+      if(host && !D.getElementById('fmBal981btn')){
+        var b = D.createElement('button'); b.type = 'button'; b.id = 'fmBal981btn'; b.textContent = '💰 سرور کا بقایا';
+        b.style.cssText = 'width:100%;margin:0 0 8px;padding:10px;border:2px solid #16a34a;border-radius:12px;background:#f0fdf4;color:#166534;font:800 15px UrduAll,Arial,sans-serif;cursor:pointer';
+        b.addEventListener('click', async function(){
+          await pull(); var p = report(), go = p.on ? 'بند کریں' : 'چالو کریں';
+          if(!confirm((p.on ? '🟢 چالو' : '⏸️ بند') + '\nسرور کے خانے: ' + p.keys + '\nجانے کو باقی: ' + p.q + '\n' + (p.bad.length ? '🔴 فون ≠ سرور:\n' + p.bad.slice(0, 8).join('\n') : '✅ ہر کھاتہ سرور کے برابر') + '\n\n' + go + '؟')) return;
+          if(!(await _askAdminPinForSerialMaster('سرور کا بقایا ' + go))) return;
+          try{ if(p.on) await turnOff(); else await seed(); alert('✅ ہو گیا'); }catch(e){ alert('❌ ' + (e && e.message || e)); }
+        });
+        host.insertBefore(b, host.firstChild);
+      }
+      return r;
+    };
+  })();
+
+  /* ---------- چلانا ---------- */
+  if(act()) ALL.forEach(function(kd){ apply(kd, KIND[kd].list()); });   // ایپ کھلتے ہی: سرور کی آخری رقم + اپنے نہ گئے فرق
+  var T0 = Date.now(), autoAt = 0, autoBusy = false, AUTO_TAG = 'goBal1', lastGc = 0;
+  /* 🤖 لائیو ہوتے ہی ایڈمن کا فون 25 سیکنڈ بعد خود ایک ہی بار چالو کرے (سٹاک جیسا) — بعد میں ہاتھ سے بند کیا تو خود دوبارہ نہیں */
+  async function autoOn(){
+    if(autoBusy || Date.now() - T0 < 25000 || Date.now() - autoAt < 60000 || localStorage.getItem(AU_K) === AUTO_TAG || !isAdm() || !canCloud()) return;
+    autoBusy = true; autoAt = Date.now();
+    try{ var res = await authFirestoreFetch(url(LIVE), { cache: 'no-store' }); if(res && res.status === 404) await seed(AUTO_TAG); else if(res && res.ok) await pull(); else return; localStorage.setItem(AU_K, AUTO_TAG); }catch(e){ lg({ e: 'auto-fail', m: String(e && e.message || e) }); } finally{ autoBusy = false; }
+  }
+  setInterval(function(){
+    try{
+      if(D.hidden) return; checkAll();
+      var idle = 0; try{ idle = Date.now() - fbLastAct; }catch(e){} var scr = ''; try{ scr = currentScreenName; }catch(e){}
+      if(Date.now() - lastPull >= (!on() ? 60000 : idle > 180000 ? 60000 : /^(billing|part|cust|supp|collect|recover)/i.test(scr) ? 10000 : 20000)) pull();
+      if(act() && Q.length && !busy) flush();
+      if(Date.now() - lastGc > 60000){ lastGc = Date.now(); gc(); }
+      autoOn();
+    }catch(e){}
+  }, 2000);
+  W.addEventListener('online', function(){ nextTry = 0; soon(500); });
+  setTimeout(pull, 2800);
+  W.fmBal981 = { report: report, pull: pull, flush: flush, seed: seed, off: turnOff, absorb: absorb, state: function(){ return { S: S, Q: qRead(), EX: EX, DD: DD, FL: FL }; }, _check: checkAll };
+})();
+</script>
 <script type="text/fm-boot" id="fmAoSrvJs">
 /* 📋 FM#655 (مالک کا حکم، 20 دسمبر 2026 — «بکنگ بھی سرور پر، سٹاک کی طرح»): ہر بکنگ (آرڈر) سرور پر اپنے الگ خانے میں
    پرانا طریقہ: سب آرڈر ایک ہی ڈبے shopData/advanceOrders میں — ہر فون پوری فہرست ملا کر لکھتا (1MB حد، نمبر ٹکراؤ، چیزیں کم پہنچنا)۔
@@ -62273,6 +62612,7 @@ html body .pbtPw686:active{transform:scale(.92)}
     var nb = Object.keys(bad).length; add('book', 'بکنگ', nb || (loadFromStorage('advPushPending', false) ? 1 : 0));
     var today = localDateKey(); (advanceOrdersData || []).forEach(function(o){ if(!o || !o.createdAt || (r !== 'admin' && o.employeeName !== me())) return; if(localDateKey(new Date(o.createdAt)) !== today) return; x.book++; if(!bad[o.id]) x.bookSafe++; });
     try{ var q = W.fmStk638 && W.fmStk638.state().Q.length; add('stock', 'سٹاک کی تبدیلی', q || (s.productsPendingSync && !(W.fmStk638 && W.fmStk638.state().S.on) ? 1 : 0)); }catch(e){}
+    try{ var bq = W.fmBal981 && W.fmBal981.state().Q.length; add('bal', 'بقایا کی تبدیلی', bq || 0); }catch(e){}
     var up = 0; (paymentsData || []).forEach(function(p){ if(p && recent(p.created_at) && !paySafe(p)) up++; }); add('pay', 'ادائیگی', up);
     add('rec', 'وصولی', localStorage.getItem(RL_K) ? 1 : 0);
     add('acc', 'کھاتہ', (s.customersPendingSync || late('pushCustomersToCloud') ? 1 : 0) + (s.suppliersPendingSync || late('pushSuppliersToCloud') ? 1 : 0) + (s.financePendingSync || late('pushFinanceToCloud') ? 1 : 0));
@@ -62321,6 +62661,7 @@ html body .pbtPw686:active{transform:scale(.92)}
     if(h.pbill) P.push(run('pbill', function(){ return pushPendingBillsToCloud(); }));
     if(h.book) P.push(run('book', function(){ return pushAdvanceOrdersToCloud(); }));
     if(h.stock) P.push(run('stock', function(){ if(s.productsPendingSync) pushProductsToCloud(); return W.fmStk638 && W.fmStk638.flush(true); }));
+    if(h.bal) P.push(run('bal', function(){ return W.fmBal981 && W.fmBal981.flush(true); }));
     if(h.rec) P.push(run('rec', function(){ return W.pushRecoveryListToCloud(); }));
     if(s.customersPendingSync) P.push(run('cus', function(){ return W.pushCustomersToCloud(); }));
     if(s.suppliersPendingSync) P.push(run('sup', function(){ return W.pushSuppliersToCloud(); }));
