@@ -10459,8 +10459,9 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#659'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🔴 لال ڈبہ اب صرف کل کے پورے بل میں سے کم آئے پیسے دکھاتا ہے۔ گاہک پورا بل یا اس سے زیادہ دے تو ڈبہ نہیں آتا، زائد رقم سابقہ بقایا میں جاتی ہے۔ بل میں «ریڑھی/رکشہ» کی جگہ اب «کل کے بل کا بقایا» لکھا آئے گا۔';
+const APP_BUILD_VERSION = 'FM#660'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🔲 بل کے سب ڈبوں کی لکیریں (کالم اور قطار دونوں) اب پوری سیاہ، موٹی اور ایک جیسی ہیں۔ واٹس ایپ اور پرنٹ میں مٹی ہوئی نظر نہیں آئیں گی۔ بکنگ پرچی، A4 بل اور بیوپاری کے آرڈر میں بھی یہی۔';
+const UPDATE_NOTE_659 = '🔴 لال ڈبہ اب صرف کل کے پورے بل میں سے کم آئے پیسے دکھاتا ہے۔ گاہک پورا بل یا اس سے زیادہ دے تو ڈبہ نہیں آتا، زائد رقم سابقہ بقایا میں جاتی ہے۔ بل میں «ریڑھی/رکشہ» کی جگہ اب «کل کے بل کا بقایا» لکھا آئے گا۔';
 const UPDATE_NOTE_658 = '🔴 لال ڈبہ اب صرف کل کے بل کی کمی دکھاتا ہے۔ گاہک کل کے بل سے زیادہ دے تو زائد رقم پرانے بقایا میں جاتی ہے، اگلے دن کی وصولی سے نہیں کٹتی۔ آج کے بل کا کرایہ بھی کل کی وصولی میں نہیں گنا جاتا۔';
 const UPDATE_NOTE_657 = '💵 بیوپاری کی ادائیگی اب پکی: رقم ایک ہی بار لکھیں، بقایا اسی وقت کم ہوگا۔ بیچ میں دوسرے فون سے کھاتہ تازہ ہو جائے تو ایپ نیا بقایا دکھا کر دوبارہ پوچھے گی۔';
 const UPDATE_NOTE_656 = '📊 «خرید، فروخت، منافع» رپورٹ میں اب ایک ایک نگ کی قیمت خرید اور قیمت فروخت، اور ہندسے بڑے اور موٹے۔ ✏️ بل میں ترمیم: پہلے سے لگی وصولی کی رقم بھی وہیں بدلیں — بقایا اور کیش خود درست۔';
@@ -40389,11 +40390,8 @@ async function _renderAdvOrderToCanvasInner(order, canvasEl){
 
   // ---------- آئٹمز ٹیبل ----------
   const tableTop = y;
-  ctx.strokeStyle = '#000';
-  ctx.lineWidth = 1;
-  colX.forEach(x => { ctx.beginPath(); ctx.moveTo(Math.floor(x)+0.5, tableTop); ctx.lineTo(Math.floor(x)+0.5, tableTop + tableH); ctx.stroke(); });
   let hLineY = tableTop;
-  const drawTableHLine = (ly) => { ctx.beginPath(); ctx.moveTo(tableLeft, Math.floor(ly)+0.5); ctx.lineTo(tableRight, Math.floor(ly)+0.5); ctx.stroke(); };
+  const _gridH = [], drawTableHLine = (ly) => { _gridH.push(ly); }; // 🔲 FM#660
   drawTableHLine(hLineY);
 
   ctx.font = F('bold 16px');
@@ -40454,6 +40452,8 @@ async function _renderAdvOrderToCanvasInner(order, canvasEl){
     hLineY += thisRowH;
     drawTableHLine(hLineY);
   });
+  _gridH.forEach(ly => billHL(ctx, tableLeft, tableRight, ly));
+  colX.forEach(x => billVL(ctx, x, tableTop, hLineY));
 
   y = tableTop + tableH + 20 * scale;
 
@@ -40688,8 +40688,8 @@ async function renderPoToCanvas(){
   y += 4;
   // جدول
   ctx.fillStyle = '#e5e7eb'; ctx.fillRect(left, y, W, headH);
-  ctx.strokeStyle = '#000'; ctx.lineWidth = 1.2; ctx.strokeRect(left + .5, y + .5, W, headH);
-  cols.forEach(c => { ctx.beginPath(); ctx.moveTo(c.x + .5, y); ctx.lineTo(c.x + .5, y + headH); ctx.stroke(); ctx.fillStyle = '#000'; ctx.textAlign = 'center'; fit(c.l, c.w - 4, fsHead, 'bold'); ctx.fillText(c.l, c.x + c.w/2, y + headH/2 + fsHead * .35); });
+  const _poTop = y, _poLn = [y, y + headH]; // 🔲 FM#660: لکیریں رنگوں کے بعد
+  cols.forEach(c => { ctx.fillStyle = '#000'; ctx.textAlign = 'center'; fit(c.l, c.w - 4, fsHead, 'bold'); ctx.fillText(c.l, c.x + c.w/2, y + headH/2 + fsHead * .35); });
   y += headH;
   let tq = 0, tot = 0;
   items.forEach((it, i) => {
@@ -40698,15 +40698,17 @@ async function renderPoToCanvas(){
     if(pk && nm.endsWith(pk)) nm = nm.slice(0, nm.length - pk.length).trim();
     const cells = {n: i + 1, name: nm, pack: pk || '—', ch: it.chalanNo != null ? '#' + it.chalanNo : '—', qty: q, rate: r ? r.toLocaleString() : '⏳', amt: r ? a.toLocaleString() : '⏳'};
     ctx.fillStyle = i % 2 ? '#f3f4f6' : '#fff'; ctx.fillRect(left, y, W, rowH);
-    ctx.strokeStyle = '#6b7280'; ctx.lineWidth = 1; ctx.strokeRect(left + .5, y + .5, W, rowH);
-    cols.forEach(c => { ctx.beginPath(); ctx.moveTo(c.x + .5, y); ctx.lineTo(c.x + .5, y + rowH); ctx.stroke();
+    cols.forEach(c => {
       const t = String(cells[c.k]); ctx.fillStyle = '#000';
       if(c.k === 'name'){ ctx.textAlign = 'right'; fit(t, c.w - 8, fsItem, 'bold'); ctx.fillText(t, c.x + c.w - 4, y + rowH/2 + fsItem * .32); }
       else { ctx.textAlign = 'center'; fit(t, c.w - 4, fsItem, c.k === 'amt' ? 'bold' : '', isNum(t) ? num : ur); ctx.fillText(t, c.x + c.w/2, y + rowH/2 + fsItem * .32); }
     });
-    y += rowH;
+    y += rowH; _poLn.push(y);
   });
+  _poLn.forEach(ly => billHL(ctx, left, left + W, ly));
+  cols.forEach(c => billVL(ctx, c.x, _poTop, y)); billVL(ctx, left, _poTop, y); billVL(ctx, left + W, _poTop, y);
   y += 6;
+  const _smTop = y;
   // 🧾 FM210FR280: مکمل خلاصہ — سابقہ بقایا، آج کی خریداری، کل، آج کی ادائیگی، تازہ بقایا
   const isToday = String(po.date || '') === new Date().toISOString().split('T')[0];
   const dw = isToday ? 'آج' : 'اس دن';
@@ -40725,13 +40727,14 @@ async function renderPoToCanvas(){
   sums.forEach(([lbl, val], i) => {
     const last = i === sums.length - 1;
     ctx.fillStyle = last ? '#fef3c7' : '#fff'; ctx.fillRect(left, y, W, sumH);
-    ctx.strokeStyle = last ? '#b45309' : '#9ca3af'; ctx.lineWidth = last ? 1.6 : 1; ctx.strokeRect(left + .5, y + .5, W, sumH);
     ctx.fillStyle = '#000';
     if(val === null){ ctx.textAlign = 'center'; fit(lbl, W - 10, Math.round(fsTxt * .95)); ctx.fillText(lbl, pxWidth/2, y + sumH/2 + fsTxt * .32); }
     else { ctx.textAlign = 'right'; fit(lbl, W * .6, fsTxt, 'bold'); ctx.fillText(lbl, right - 8, y + sumH/2 + fsTxt * .32);
       ctx.textAlign = 'left'; const vv = Math.round(val || 0); const v = vv < 0 ? 'Rs. ' + Math.abs(vv).toLocaleString() + ' (ایڈوانس)' : 'Rs. ' + vv.toLocaleString(); fit(v, W * .38, Math.round(fsTxt * (last ? 1.3 : 1.1)), 'bold', vv < 0 ? ur : num); ctx.fillText(v, left + 8, y + sumH/2 + fsTxt * .35); }
     y += sumH;
   });
+  for(let i = 1; i < sums.length; i++) billHL(ctx, left, left + W, _smTop + sumH * i);
+  billBox(ctx, left, _smTop, left + W, _smTop + sumH * sums.length);
   if(stm && stm.dayNotes){
     // 📝 FM1710SA398: اس دن کی ادائیگی کا نوٹ — بیوپاری کی چٹ پر بھی
     y += Math.round(fsTxt * 0.6);
@@ -48310,6 +48313,13 @@ function getYesterdayPayInfo(invoice){
     return { D, isYesterday, label: p[2] + '-' + p[1] + '-' + p[0], opening: r.openingBalance, goods: r.todayGoods, total: r.totalBalance, paid: r.todayRecovery, final: r.finalBalance, dayShort: r.dayShort, split, lifeShort, notes, recs: recs.filter(x => x.amt > 0) };
   }catch(e){ return null; }
 }
+// 🔲 FM#660 (صدام بھائی: «ڈبوں کی لکیریں مٹی ہوئی»): بل / بکنگ / آرڈر کے ڈبوں کی ہر لکیر — پوری سیاہ، ایک جیسی موٹی، پورے پکسل پر (دھندلی نہیں)۔
+// لکیریں ہمیشہ قطاروں کے رنگ (fillRect) کے بعد بنائیں، ورنہ اگلی قطار کا رنگ لکیر کو ڈھانپ دیتا ہے۔
+function billLW(ctx){ return ctx.canvas.width >= 500 ? 3 : 2; }
+function _billInk(ctx, x, y, w, h){ ctx.save(); ctx.globalAlpha = 1; ctx.fillStyle = '#000'; ctx.fillRect(x, y, w, h); ctx.restore(); }
+function billHL(ctx, x0, x1, y){ const t = billLW(ctx), o = t >> 1; _billInk(ctx, Math.floor(x0) - o, Math.floor(y) - o, Math.floor(x1) - Math.floor(x0) + t, t); }
+function billVL(ctx, x, y0, y1){ const t = billLW(ctx), o = t >> 1; _billInk(ctx, Math.floor(x) - o, Math.floor(y0) - o, t, Math.floor(y1) - Math.floor(y0) + t); }
+function billBox(ctx, x0, y0, x1, y1){ billHL(ctx, x0, x1, y0); billHL(ctx, x0, x1, y1); billVL(ctx, x0, y0, y1); billVL(ctx, x1, y0, y1); }
 function _drawPayRows(ctx, FP, L, R, top, rowH, rows, rc, bw, fscale){
   // 🧾 FM910FR353: اردو کا خانہ سب سے لمبے اردو لفظ جتنا (ہمیشہ دائیں)، باقی جگہ رقم کو — اوپر 🔠 کنٹرول سے لکھائی بڑی ہو تو خانے بھی ساتھ
   const W = R - L;
@@ -48317,6 +48327,7 @@ function _drawPayRows(ctx, FP, L, R, top, rowH, rows, rc, bw, fscale){
   rows.forEach(([lb, , fin]) => { ctx.font = FP(`${bw}${fin ? 18 : 15}px`); _maxL = Math.max(_maxL, ctx.measureText(String(lb)).width); });
   const labelW = Math.round(Math.min(W * 0.68, Math.max(W * 0.40, _maxL + 16 * fscale))), valueX = R - labelW;
   let rowTop = top;
+  const _ln = []; // 🔲 FM#660: لکیریں آخر میں، رنگ کے اوپر
   rows.forEach(([label, val, isFinal, sub], idx) => {
     const subH = _subH(sub, rowH); // 🧾 ضمنی تحریر کی جگہ — اسی لائن کے نیچے
     if(idx % 2 === 1){ ctx.fillStyle = '#f4f6f9'; ctx.fillRect(L + 0.5, rowTop + 0.5, W - 1, rowH + subH); }
@@ -48332,8 +48343,7 @@ function _drawPayRows(ctx, FP, L, R, top, rowH, rows, rc, bw, fscale){
     while(ctx.measureText(vs).width > (W - labelW) - 10 && vpx > 9){ vpx -= 1; ctx.font = FP(`bold ${vpx}px`); }
     ctx.textAlign = 'left';
     ctx.fillText(vs, L + 6, rowTop + rowH / 2 + Math.round(5 * fscale));
-    ctx.strokeStyle = '#475569'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(valueX, rowTop); ctx.lineTo(valueX, rowTop + rowH); ctx.stroke();
+    { const _t = rowTop; _ln.push(() => billVL(ctx, valueX, _t, _t + rowH)); }
     if(sub){
       ctx.fillStyle = '#000'; ctx.textAlign = 'center';
       let lines = [sub];
@@ -48345,9 +48355,9 @@ function _drawPayRows(ctx, FP, L, R, top, rowH, rows, rc, bw, fscale){
       ctx.fillStyle = '#000';
     }
     rowTop += rowH + subH;
-    ctx.strokeStyle = rc.border; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(L, rowTop); ctx.lineTo(R, rowTop); ctx.stroke();
+    if(idx < rows.length - 1){ const _t = rowTop; _ln.push(() => billHL(ctx, L, R, _t)); } // آخری لکیر خود ڈبے کا کنارہ ہے
   });
+  _ln.forEach(f => f());
   return rowTop;
 }
 // 🧾 FM1610FR391: "کل ادا کیا" کے نیچے اس کی تقسیم (صرف وہ طریقے جن میں رقم آئی)
@@ -48407,8 +48417,6 @@ function _drawYesterdayBox(ctx, FP, L, R, top, lay, rc, bw, fscale){
   const y = lay.y; if(!y) return top;
   const _rows = _yBoxRows(y);
   const boxH = lay.yTitleH + _payRowsH(_rows, lay.sumRowH) + (lay.noteH || 0) + 2;
-  ctx.strokeStyle = rc.border; ctx.lineWidth = 1;
-  ctx.strokeRect(L + 0.5, top + 0.5, R - L, boxH);
   ctx.textAlign = 'center'; ctx.fillStyle = '#000';
   let fpx = 15; ctx.font = FP(`bold ${fpx}px`);
   const t1 = (y.isYesterday === false) ? 'پچھلی ادائیگی کی تفصیل' : 'کل کی ادائیگی کی تفصیل';
@@ -48417,8 +48425,9 @@ function _drawYesterdayBox(ctx, FP, L, R, top, lay, rc, bw, fscale){
   ctx.font = `bold ${Math.round(14 * fscale)}px Arial, sans-serif`;
   ctx.fillText(y.label, (L + R) / 2, top + Math.round(44 * fscale));
   const rTop = top + lay.yTitleH;
-  ctx.strokeStyle = rc.border; ctx.beginPath(); ctx.moveTo(L, rTop); ctx.lineTo(R, rTop); ctx.stroke();
   const _rowsBottom = _drawPayRows(ctx, FP, L, R, rTop, lay.sumRowH, _rows, rc, bw, fscale);
+  billHL(ctx, L, R, rTop); if(y.notes && lay.noteH) billHL(ctx, L, R, _rowsBottom);
+  billBox(ctx, L, top, R, top + boxH);
   if(y.notes && lay.noteH){
     // 📝 FM1710SA398: اس دن کی وصولی کا نوٹ — ڈبے کے اندر، زیادہ سے زیادہ دو سطریں (لمبا ہو تو لکھائی چھوٹی)
     const txt = '📝 نوٹ: ' + y.notes, maxW = (R - L) - 10;
@@ -48457,10 +48466,8 @@ function _wishLayout(ctx, F, boxW, invoice){
 function _drawWishBox(ctx, F, L, R, top, W, rc){
   if(!W) return top;
   const cx = (L + R) / 2;
-  ctx.strokeStyle = rc.border; ctx.lineWidth = 2;
-  ctx.strokeRect(L + 0.5, top + 0.5, R - L, W.h);
-  ctx.strokeStyle = '#000'; ctx.lineWidth = 1;
-  ctx.strokeRect(L + 4.5, top + 4.5, R - L - 8, W.h - 8);
+  billBox(ctx, L, top, R, top + W.h); // 🔲 FM#660
+  { const _g = billLW(ctx) * 2 + 1; billBox(ctx, L + _g, top + _g, R - _g, top + W.h - _g); }
   ctx.fillStyle = '#000'; ctx.textAlign = 'center';
   let y = top + 6 + Math.round(parseFloat(F('15px')) * 1.5);
   ctx.font = F('bold 15px');
@@ -48470,7 +48477,7 @@ function _drawWishBox(ctx, F, L, R, top, W, rc){
   while(ctx.measureText(W.nm).width > (R - L) - 30 && sz > 11){ sz -= 1; ctx.font = F('bold ' + sz + 'px'); }
   ctx.fillText(W.nm, cx, y);
   y += 10;
-  ctx.beginPath(); ctx.moveTo(L + 24, y); ctx.lineTo(R - 24, y); ctx.stroke();
+  billHL(ctx, L + 24, R - 24, y);
   y += 4;
   ctx.font = F('bold 15px');
   W.lines.forEach(t => { y += W.lh; ctx.fillText(t, cx, y - Math.round(W.lh * 0.25)); });
@@ -48765,8 +48772,7 @@ async function _renderInvoiceToCanvasInner(invoice, paperWidthMM = 80, highlight
     const _bn = 'بل نمبر:  ' + fmBillSeqStr(invoice);
     ctx.font = F('bold 15px');
     const _bw2 = ctx.measureText(_bn).width + Math.round(26 * fscale), _bh = Math.round(28 * fscale);
-    ctx.strokeStyle = '#000'; ctx.lineWidth = 1;
-    ctx.strokeRect(Math.round(pxWidth/2 - _bw2/2) + 0.5, y + 0.5, Math.round(_bw2), _bh);
+    billBox(ctx, Math.round(pxWidth/2 - _bw2/2), y, Math.round(pxWidth/2 + _bw2/2), y + _bh);
     ctx.fillText(_bn, pxWidth/2, y + _bh/2 + Math.round(5 * fscale));
     y += _bh + Math.round(22 * fscale);
   }
@@ -48804,12 +48810,8 @@ async function _renderInvoiceToCanvasInner(invoice, paperWidthMM = 80, highlight
   const tableTop = y;
   ctx.fillStyle = rc.bg; // ---------- منتخب شدہ ہلکا رنگ — صارف اپنی مرضی سے 6 میں سے چن سکتا ہے ----------
   ctx.fillRect(tableLeft, tableTop, tableRight - tableLeft, headerH);
-  ctx.strokeStyle = rc.border;
-  ctx.lineWidth = 1;
-  colX.forEach(x => { ctx.beginPath(); ctx.moveTo(Math.floor(x) + 0.5, tableTop); ctx.lineTo(Math.floor(x) + 0.5, tableTop + tableH); ctx.stroke(); });
-
   let hLineY = tableTop;
-  const drawTableHLine = (ly) => { ctx.beginPath(); ctx.moveTo(tableLeft, Math.floor(ly) + 0.5); ctx.lineTo(tableRight, Math.floor(ly) + 0.5); ctx.stroke(); };
+  const _gridH = [], drawTableHLine = (ly) => { _gridH.push(ly); }; // 🔲 FM#660: سب لکیریں قطاروں کے بعد ایک ساتھ بنتی ہیں
   drawTableHLine(hLineY); // اوپر کی باؤنڈری
 
   // ---------- ہیڈر لائن — Item کا نام اب اردو کے لیے Right رہتا ہے (صدام کی ہدایت FM3SEPTH23)،
@@ -48992,6 +48994,8 @@ async function _renderInvoiceToCanvasInner(invoice, paperWidthMM = 80, highlight
     }
     drawTableHLine(hLineY); // ---------- ہر آئٹم کے بعد افقی لائن — ہر ڈبہ مکمل بند ----------
   });
+  _gridH.forEach(ly => billHL(ctx, tableLeft, tableRight, ly));
+  colX.forEach(x => billVL(ctx, x, tableTop, hLineY));
 
   y = tableTop + tableH + 26;
 
@@ -49055,16 +49059,13 @@ async function _renderInvoiceToCanvasInner(invoice, paperWidthMM = 80, highlight
     const boxTop = paymentBoxTop;
     const titleH = _payLay.titleH;
     const boxH = _payLay.boxH;
-    ctx.strokeStyle = rc.border; ctx.lineWidth = 1;
-    ctx.strokeRect(sumLeft + 0.5, boxTop + 0.5, sumBoxW, boxH);
     ctx.font = FP('bold 16px');
     ctx.textAlign = 'center';
     ctx.fillStyle = '#000';
     ctx.fillText('ادائیگی کی تفصیل', sumLeft + sumBoxW/2, boxTop + titleH/2 + Math.round(6 * fscale));
     const rowTop0 = boxTop + titleH;
-    ctx.strokeStyle = rc.border; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(sumLeft, rowTop0); ctx.lineTo(sumRight, rowTop0); ctx.stroke();
     _drawPayRows(ctx, FP, sumLeft, sumRight, rowTop0, _payLay.sumRowH, [...summary.rows, [summary.finalLabel, summary.finalValue, true]], rc, _bw, fscale);
+    billHL(ctx, sumLeft, sumRight, rowTop0); billBox(ctx, sumLeft, boxTop, sumRight, boxTop + boxH);
     summaryBottom = boxTop + boxH;
     if(_payLay.todayShort > 0) summaryBottom = _drawShortCapsule(ctx, FP, sumLeft, sumRight, summaryBottom + 6, _payLay, fscale);
     summaryBlockHForCentering = summaryBottom - boxTop;
@@ -49153,14 +49154,7 @@ async function _renderInvoiceToCanvasInner(invoice, paperWidthMM = 80, highlight
 }
 
 function drawSolidLine(ctx, y, width){
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(8, Math.floor(y) + 0.5);
-  ctx.lineTo(width - 8, Math.floor(y) + 0.5);
-  ctx.strokeStyle = getReceiptColor().border;
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  ctx.restore();
+  billHL(ctx, 8, width - 8, y);
 }
 
 // ---------- ہیکس رنگ کو ہلکے شیڈ (رو shading/ٹنٹڈ باکس) کے لیے rgba میں بدلیں ----------
@@ -49327,11 +49321,8 @@ async function renderInvoiceToA4Canvas(invoice, highlightMatchKey = null){
   ctx.fillText('Price', a4PriceX, headerBaseline);
   ctx.fillText('Total', a4TotalX, headerBaseline);
 
-  ctx.strokeStyle = rc.border;
-  ctx.lineWidth = 1;
-  colX.forEach(x => { ctx.beginPath(); ctx.moveTo(Math.floor(x)+0.5, tableTop); ctx.lineTo(Math.floor(x)+0.5, tableTop+tableH); ctx.stroke(); });
   let hLineY = tableTop;
-  const drawTHLine = (ly) => { ctx.beginPath(); ctx.moveTo(tableLeft, Math.floor(ly)+0.5); ctx.lineTo(tableRight, Math.floor(ly)+0.5); ctx.stroke(); };
+  const _gridH = [], drawTHLine = (ly) => { _gridH.push(ly); }; // 🔲 FM#660
   drawTHLine(hLineY);
   hLineY += headerRowH;
   drawTHLine(hLineY);
@@ -49415,6 +49406,8 @@ async function renderInvoiceToA4Canvas(invoice, highlightMatchKey = null){
     }
     drawTHLine(hLineY);
   });
+  _gridH.forEach(ly => billHL(ctx, tableLeft, tableRight, ly));
+  colX.forEach(x => billVL(ctx, x, tableTop, hLineY));
 
   y = tableTop + tableH + 30;
 
@@ -49475,8 +49468,6 @@ async function renderInvoiceToA4Canvas(invoice, highlightMatchKey = null){
     const titleH = Math.round(34 * rowScale);
     const allSummaryRowsA4 = [...summary.rows, [summary.finalLabel, summary.finalValue, true]];
     const boxH = titleH + (allSummaryRowsA4.length * sumRowH) + 8;
-    ctx.strokeStyle = rc.border; ctx.lineWidth = 1;
-    ctx.strokeRect(sumLeft + 0.5, boxTop + 0.5, sumBoxW, boxH);
     y += 24;
     ctx.font = FP('bold 15px');
     ctx.textAlign = 'center';
@@ -49484,8 +49475,7 @@ async function renderInvoiceToA4Canvas(invoice, highlightMatchKey = null){
     ctx.fillText('ادائیگی کی تفصیل', pxWidth/2, y); y += 10;
 
     let rowTop = boxTop + titleH;
-    ctx.strokeStyle = rc.border; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(sumLeft, rowTop); ctx.lineTo(sumRight, rowTop); ctx.stroke();
+    const _sumLn = [() => billHL(ctx, sumLeft, sumRight, boxTop + titleH)]; // 🔲 FM#660
 
     allSummaryRowsA4.forEach(([label0, val, isFinal, , rebNote], idx) => {
       const label = rebNote ? label0 + ' (' + String(rebNote).slice(0, 28) + ')' : label0;
@@ -49503,13 +49493,12 @@ async function renderInvoiceToA4Canvas(invoice, highlightMatchKey = null){
         ctx.fillText(label, sumLeft + 12, rowTop + sumRowH/2 + 6);
         ctx.textAlign = 'right';
         ctx.fillText('Rs. ' + Math.round(val).toLocaleString(), sumRight - 12, rowTop + sumRowH/2 + 6);
-        ctx.strokeStyle = '#475569'; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(sumValueX, rowTop); ctx.lineTo(sumValueX, rowTop+sumRowH); ctx.stroke();
+        { const _t = rowTop, _e = isFinal ? boxTop + boxH : _t + sumRowH; _sumLn.push(() => billVL(ctx, sumValueX, _t, _e)); }
       }
       rowTop += sumRowH;
-      ctx.strokeStyle = rc.border; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(sumLeft, rowTop); ctx.lineTo(sumRight, rowTop); ctx.stroke();
+      if(idx < allSummaryRowsA4.length - 1){ const _t = rowTop; _sumLn.push(() => billHL(ctx, sumLeft, sumRight, _t)); }
     });
+    _sumLn.forEach(f => f()); billBox(ctx, sumLeft, boxTop, sumRight, boxTop + boxH);
     y = boxTop + boxH + 40;
   }
 
