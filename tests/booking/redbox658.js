@@ -38,7 +38,7 @@ const ok = (c, m) => { console.log((c ? '✅ ' : '❌ ') + m); if(!c) process.ex
   await T('پرانا بل (24 دسمبر) پہلے والے حساب پر', [['2026-12-22', 10000], ['2026-12-23', 8000, 0, 0, 15000], [d24, 9000, 0, 0, 2000]], d24, { red: 1000 }, 50000);
   const hist = await p.evaluate(([a, b2, c2]) => { const c = mk([[a, 10000], [b2, 17000, 2000, 2000, 8000], [c2, 9000, 0, 0, 14000]], 50000); rlEntryDate = () => c2; const H = rlHistRows(c); return H.rows.filter(x => x.g).map(x => [x.d, x.g, x.r, x.s]).concat([[H.today.r]]); }, [d24, d25, d26]);
   ok(JSON.stringify(hist) === JSON.stringify([[d25, 17000, 14000, 3000], [d24, 10000, 10000, 0], [14000]]), 'ریکوری کارڈ: کل کی خریداری 17,000، وصولی 14,000، کم 3,000 ' + JSON.stringify(hist));
-  ok(await p.evaluate(() => { const o = Array.from(document.querySelectorAll('#extraChargeTypeSelect option')).map(x => x.value); return o[0] === 'کل کے بل کا بقایا' && !o.some(x => /ریڑھی|رکشہ/.test(x)); }), 'بلنگ کی فہرست میں نیا نام، ریڑھی/رکشہ نہیں');
+  ok(await p.evaluate(() => { const o = Array.from(document.querySelectorAll('#extraChargeTypeSelect option')).map(x => x.value); return document.getElementById('carryInput') && o.join() === 'بائیک,کوچ'; }), 'بلنگ میں کل کے بل کا بقایا اپنے الگ خانے میں (#980)، فہرست میں صرف بائیک / کوچ');
   // بل کی تصویر
   await p.evaluate(() => { window.ownerGateShow = () => {}; document.body.appendChild(document.getElementById('invoicePreviewModal')); const s = document.createElement('style'); s.textContent = 'body > *:not(#invoicePreviewModal){display:none!important}'; document.head.appendChild(s); });
   const day = r => [[d24, 10000], [d25, 17000, 2000, 2000, 8000], [d26, 9000, 0, 0, r]];
