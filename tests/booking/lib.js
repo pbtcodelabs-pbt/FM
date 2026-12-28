@@ -9,7 +9,7 @@ const box = () => JSON.parse(fs.store.get('advanceOrders').fields.json.stringVal
 function init(list){ fs.store.clear(); fs.store.set('products', { fields: { json: { stringValue: JSON.stringify(P0) }, nextProductId: { integerValue: '2' }, nextVariantId: { integerValue: '12' } }, updateTime: 'u0' }); setBox(list, list.length + 1); }
 const auth = (p, role, name) => p.evaluate(async ([role, name]) => { AppState.settings.fbAuth = { owner: true, refreshToken: 'r', idToken: 't', expiresAt: Date.now() + 1e9 }; AppState.currentRole = role; AppState.currentUser = { name }; productsSyncBase = null; productsData = []; await fetchProductsFromCloud(true); await fetchAdvanceOrdersFromCloud(true); persistAllData(); }, [role, name]);
 async function phone(b, role, name, vp){
-  const ctx = await b.newContext({ viewport: vp || { width: 412, height: 860 } }); await ctx.route('**/*', r => { const u = new URL(r.request().url()); if(u.hostname === '127.0.0.1') return r.continue(); return fs.handle(r); });
+  const ctx = await b.newContext({ viewport: vp || { width: 412, height: 860 }, deviceScaleFactor: Number(process.env.DSF) || 1 }); await ctx.route('**/*', r => { const u = new URL(r.request().url()); if(u.hostname === '127.0.0.1') return r.continue(); return fs.handle(r); });
   await ctx.addInitScript(() => { localStorage.setItem('fmStk638_auto', 'go638'); localStorage.setItem('fmAoSrv_auto', 'goAo1'); });
   const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); p.on('dialog', d => d.accept()); p.ctx = ctx;
   await p.goto('http://127.0.0.1:8765/index.html'); await p.waitForFunction(() => window.fmAoSrv && typeof advanceOrdersData !== 'undefined', null, { timeout: 20000 }); await p.waitForTimeout(3000);
