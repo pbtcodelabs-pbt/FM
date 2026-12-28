@@ -10470,8 +10470,9 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#673'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '✅ «تازہ ترین رپورٹ» کا ریفریش بٹن گول ہو گیا، تازہ ہوتے وقت گھومتا اور چمکتا ہے۔';
+const APP_BUILD_VERSION = 'FM#674'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '📅 «تازہ ترین رپورٹ» میں اوپر تاریخ کو ٹچ کریں، فہرست سے کوئی بھی دن چنیں، اسی دن کی رپورٹ کھلے گی۔ ہر دن کی رپورٹ اب محفوظ رہتی ہے اور بعد میں نہیں بدلتی (30 دن تک)۔';
+const UPDATE_NOTE_673 = '✅ «تازہ ترین رپورٹ» کا ریفریش بٹن گول ہو گیا، تازہ ہوتے وقت گھومتا اور چمکتا ہے۔';
 const UPDATE_NOTE_669 = '🏠 ہوم اب صاف: اوپر پیکج کی پٹی، پھر صرف «تازہ ترین رپورٹ» کا بٹن (آنکھ سے چھپائیں یا دکھائیں)، پھر آئیکن۔ نیلا سمری ڈبہ اور «روزانہ حساب» سیٹنگ میں سب سے اوپر ہیں۔';
 const UPDATE_NOTE_668 = '🧮 ایک فون پر ساگ، توری اور گول کدو کے چالانوں کا جوڑ سٹاک سے زیادہ آ رہا تھا، اب ایپ کھلتے ہی خود برابر ہو جائے گا۔ ہوم کے نیلے ڈبے سے «مکمل سمری» کا بٹن ہٹا دیا، سمری خانہ نمبر 14 میں ہے۔';
 const UPDATE_NOTE_667 = '📅 «آج کی رپورٹ» میں تاریخ کے ساتھ اب دن کا نام بھی اردو میں لکھا ہے: سوموار، منگل، بدھ…';
@@ -62856,16 +62857,62 @@ html body .pbtPw686:active{transform:scale(.92)}
 
   /* ---------- 🔄 سب فونوں کا کام سرور سے ---------- */
   var RF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-3.6M4 13a8 8 0 0 0 14.5 3.6"/><path d="M5 3v4.8h4.8M19 21v-4.8h-4.8"/></svg>';
-  function pull(){
-    if(st.busy) return; st.busy = true; paint(true);
+  function syncAll(){
     var J = [function(){ return fetchInvoicesFromCloud(true); }, function(){ return fetchFinanceFromCloud(true); }, function(){ return fetchCustomersFromCloud(true); }, function(){ return fetchSuppliersFromCloud(true); },
       function(){ return typeof W._bkFreshen590 === 'function' ? W._bkFreshen590() : fetchProductsFromCloud(true); }];
     var K = [function(){ return fetchRecoveryListFromCloud(true); }, function(){ return paySyncAll(); }, function(){ return extraSyncOne(EXTRA_SYNC_DEFS.filter(function(x){ return x.key === 'cashPurchases'; })[0]); }]; // یہ تینوں کامیابی کا جواب نہیں دیتے
     function run(f){ return Promise.resolve().then(f).then(function(r){ return r === true; }, function(){ return false; }); }
     var all = Promise.all(J.map(run).concat(K.map(run))).then(function(r){ return r.slice(0, J.length).every(Boolean); });
-    var min = new Promise(function(r){ setTimeout(r, 1000); });   /* کم از کم 1 سیکنڈ، تاکہ گھومنا نظر آئے */
-    Promise.all([Promise.race([navigator.onLine === false ? Promise.resolve(false) : all, new Promise(function(r){ setTimeout(function(){ r(false); }, 20000); })]), min]).then(function(x){ var ok = x[0]; st.busy = false; st.ok = ok; if(ok) st.at = Date.now(); paint(true); });
+    return Promise.race([navigator.onLine === false ? Promise.resolve(false) : all, new Promise(function(r){ setTimeout(function(){ r(false); }, 20000); })]);
   }
+  function pull(){
+    if(st.busy) return; st.busy = true; paint(true);
+    var min = new Promise(function(r){ setTimeout(r, 1000); });   /* کم از کم 1 سیکنڈ، تاکہ گھومنا نظر آئے */
+    Promise.all([syncAll(), min]).then(function(x){ var ok = x[0]; st.busy = false; st.ok = ok; if(ok) st.at = Date.now(); paint(true); if(ok) keep(true); });
+  }
+
+  /* ---------- 📅 FM#674 (مالک کا حکم، 28 دسمبر 2026): ہر گزرے دن کی رپورٹ ایک بار محفوظ، پھر کبھی دوبارہ جمع تفریق نہیں ----------
+     دن ختم ہونے کے بعد (رات 1 بجے سے) ایڈمن کا فون سرور سے پورا کام لے کر اس دن کا نتیجہ shopData/dayReps میں رکھتا ہے (دن کا ایک خانہ، صرف 30 دن)۔
+     جو دن پہلے سے محفوظ ہو وہ دوبارہ کبھی نہیں لکھا جاتا، چاہے بل بعد میں بدل جائے۔ بل، بقایا، سٹاک کو یہ کبھی نہیں چھوتا۔ */
+  var REP = null, KEEP = 30, KP = 'shopData/dayReps', kst = { busy: false, next: 0, none: {} }, WD = ['اتوار', 'سوموار', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ'];
+  function reps(){ if(!REP) REP = loadFromStorage('dayReps', {}) || {}; return REP; }
+  function fld(d){ return 'd' + d.replace(/-/g, ''); }
+  function repsSave(){ var o = reps(), k = Object.keys(o).sort(); while(k.length > KEEP) delete o[k.shift()]; saveToStorage('dayReps', o); }
+  function repsPull(){   /* سرور پر جو دن محفوظ ہے وہی سچ ہے */
+    return authFirestoreFetch(KP + '?key=' + FIREBASE_API_KEY, { cache: 'no-store' }).then(function(r){ if(r.status === 404) return {}; if(!r.ok) throw new Error('dayReps ' + r.status); return r.json(); }).then(function(j){
+      var f = j.fields || {}, o = reps(), n = 0, had = {};
+      Object.keys(f).forEach(function(k){ var m = k.match(/^d(\d{4})(\d\d)(\d\d)$/); if(!m) return; var d = m[1] + '-' + m[2] + '-' + m[3]; had[d] = 1; try{ var R = JSON.parse(_czUnpack(f[k].stringValue)); if(!o[d] || o[d].at !== R.at){ o[d] = R; n++; } }catch(e){} });
+      if(n) repsSave(); return had;
+    });
+  }
+  function repsPush(d, had){
+    var o = reps(), f = {}, all = Object.keys(had).concat(d).sort(), old = all.slice(0, Math.max(0, all.length - KEEP)); f[fld(d)] = { stringValue: _czPack(JSON.stringify(o[d]), 'dayRep') };
+    return authFirestoreFetch(KP + '?key=' + FIREBASE_API_KEY + [d].concat(old).map(function(x){ return '&updateMask.fieldPaths=' + fld(x); }).join(''), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: f }) }).then(function(r){ if(!r.ok) throw new Error('dayReps ' + r.status); });
+  }
+  function frozen(d){   /* اس دن کا نتیجہ، صرف وہ خانے جو صفحے پر آتے ہیں */
+    var R = compute(d), aft = {}, dk = function(t){ var x = typeof t === 'string' && isNaN(t) ? new Date(t) : new Date(N(t)); return t ? localDateKey(x) : ''; };
+    /* بیوپاری کا بقایا اس دن کے آخر کا: اگلے دن کا مال اور ادائیگی واپس نکال کر */
+    L(productsData).forEach(function(p){ if(String(p.name || '').trim() !== 'منشی') L(p.variants).forEach(function(v){ L(_chAll(v)).forEach(function(c){ if(c.supplierId != null && !c.ratePending && dk(c.rateTs || c.ts) > d) aft[c.supplierId] = (aft[c.supplierId] || 0) + (c.bookedAmount != null ? N(c.bookedAmount) : Math.round(N(c.origQty != null ? c.origQty : c.qty) * N(c.rate))); }); }); });
+    L(paymentsData).forEach(function(p){ if(!p.deleted && p.party_type === 'supplier' && bsPayDay(p) > d) aft[p.party_id] = (aft[p.party_id] || 0) - (p.direction === 'in' ? -1 : 1) * N(p.amount); });
+    R.sups.forEach(function(z){ if(z.bal != null && aft[z.id]){ var x = z.bal - N(z.wal) - aft[z.id]; z.bal = Math.max(0, x); z.wal = Math.max(0, -x); } });
+    R.bills = R.bills.map(function(i){ return { invoice_id: i.invoice_id, customer_name: nameOf(i), created_at: i.created_at, grand_total: i.grand_total, discount: i.discount, discount_type: i.discount_type }; });
+    R.at = Date.now(); return R;
+  }
+  function due(biz){   /* کل کا دن؛ فون ایک دو دن بند رہا ہو تو بیچ والا دن بھی (آخری محفوظ دن کے بعد سے، زیادہ سے زیادہ 3) */
+    var o = reps(), top = Object.keys(o).sort().pop() || '', d = prevDay(biz), out = '';
+    for(var n = 0; n < 3; n++, d = prevDay(d)) if(!o[d] && !kst.none[d] && (n === 0 || (top && d > top))) out = d;
+    return out;
+  }
+  function keep(fresh){
+    var now = new Date(), biz = bizCurrentDate(), y = due(biz), o = reps();
+    if(kst.busy || !y || !admin() || navigator.onLine === false || biz !== localDateKey(now) || now.getHours() < 1 || (!fresh && Date.now() < kst.next)) return Promise.resolve(false);
+    kst.busy = true; kst.next = Date.now() + 6e5; var had;
+    return repsPull().then(function(h){ had = h; if(had[y]) return false; return fresh || syncAll(); }).then(function(ok){
+      if(!ok) return false; var R = frozen(y); if(!R.bills.length && !R.gotN && !R.sups.length && !R.expN){ kst.none[y] = 1; return false; }
+      o[y] = R; return repsPush(y, had).then(function(){ repsSave(); return true; }, function(e){ delete o[y]; throw e; });
+    }).catch(function(e){ console.warn('dayReps', e); return false; }).then(function(r){ kst.busy = false; if(S0) paint(); return r; });
+  }
+  setInterval(function(){ if(!D.hidden) try{ keep(); }catch(e){} }, 60000);
 
   /* ---------- صفحہ: مالک کا سبز ڈیزائن 1055×1491، Shadow DOM میں تاکہ ایپ کا CSS اسے نہ چھیڑے ---------- */
   var CSS = '*{box-sizing:border-box}.pg{margin:0;width:1055px;min-height:1491px;background:#fff;color:#111;font:25px/1.75 JameelNooriNastaleeq,serif;position:relative;padding:0 16px 84px;overflow-x:hidden;display:flex;flex-direction:column;justify-content:space-between;word-spacing:3px;--r:43px}' +
@@ -62891,8 +62938,9 @@ html body .pbtPw686:active{transform:scale(.92)}
     '.z .st,.z .ct{font-size:23px;line-height:1.45}.z .k{width:32px;height:32px}.z .l{font-size:20px;line-height:1.4;padding:1px 12px}.z .i{width:27px;height:27px}.z .q p{font-size:26px;line-height:1.55}.z .m .q p{font-size:19px;line-height:1.45}.z .m .q u{font-size:20px}' +
     '.z .bar{height:36px;margin:8px 4px 6px}.z .bar div{font-size:25px;line-height:40px}.z th{height:32px;line-height:28px;font-size:18px}.z td{font-size:18px}.z td.n{font-size:18px}.z .sp td.n{font-size:15px}.z .cr{font-size:19px;line-height:1.42}.z .cr strong{font-size:21px;line-height:1.3}.z .nt{font-size:19px;line-height:1.45;padding:4px 14px}.z .nt>div:first-child{font-size:22px}' +
     '.nt>div:first-child{background:#0f701b;color:#fff;border-radius:12px;padding:0 16px;display:flex;gap:10px;align-items:center;font-size:27px}';
-  var BAR = '.top0{position:absolute;inset:0 0 auto;height:50px;display:flex;gap:6px;align-items:center;padding:0 6px;background:#0b5a17;direction:rtl}.top0 button{font:18px/1.5 JameelNooriNastaleeq,serif;color:#fff;background:rgba(255,255,255,.16);border:0;border-radius:10px;height:40px;min-width:44px;padding:0 10px;white-space:nowrap;cursor:pointer;user-select:none;-webkit-user-select:none}.top0 button.on{background:#fff;color:#0b5a17}.top0 button[disabled]{opacity:.6}.top0 i{flex:1}'
+  var BAR = '.top0{position:absolute;inset:0 0 auto;height:50px;display:flex;gap:6px;align-items:center;padding:0 6px;background:#0b5a17;direction:rtl}.top0 button{font:18px/1.5 JameelNooriNastaleeq,serif;color:#fff;background:rgba(255,255,255,.16);border:0;border-radius:10px;height:40px;min-width:44px;padding:0 10px;white-space:nowrap;cursor:pointer;user-select:none;-webkit-user-select:none}.top0 button[disabled]{opacity:.6}.top0 i{flex:1}'
     + '.top0 button.rf{flex:none;width:40px;height:40px;min-width:40px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center}.top0 button.rf[disabled]{opacity:1}.rf svg{width:24px;height:24px;stroke-width:2.2;pointer-events:none}.top0 button.rf.go{animation:fmRfGlow 1s ease-in-out infinite}.rf.go svg{animation:fmRfSpin .9s linear infinite}@keyframes fmRfSpin{to{transform:rotate(360deg)}}@keyframes fmRfGlow{0%,100%{box-shadow:0 0 3px 1px rgba(134,239,172,.5)}50%{box-shadow:0 0 9px 4px rgba(134,239,172,.95)}}'
+    + '.top0 button.dp{background:#fff;color:#0b5a17}.dp,.dl button{display:flex;direction:ltr;align-items:center;gap:8px}.dp b,.dl b,.dp s,.dl s{font:700 16px/1 Arial;text-decoration:none;margin:0}.dp em{font:14px/1 Arial}.dl{position:absolute;top:50px;right:6px;z-index:5;width:210px;max-height:min(420px,70%);overflow:auto;background:#fff;border:2px solid #0b5a17;border-radius:0 0 12px 12px;box-shadow:0 8px 20px rgba(0,0,0,.35)}.dl[hidden]{display:none}.dl button{width:100%;height:46px;padding:0 16px;border:0;border-bottom:1px solid #cfe3d1;background:#fff;color:#0a4d14;font:20px/1.6 JameelNooriNastaleeq,serif;cursor:pointer}.dl button.on{background:#dff3dc}.dl span{flex:1;text-align:right}'
     + '.up{position:absolute;inset:50px 0 auto;height:30px;overflow:hidden;background:#dff3dc;color:#0a4d14;font:15px/28px JameelNooriNastaleeq,serif;text-align:center;direction:rtl;white-space:nowrap}.up.no{background:#a90610;color:#fff}.up b{font-size:13px}'
     + '.box{position:absolute;inset:80px 0 68px;overflow:auto;background:#dbe5dc;direction:ltr;touch-action:pan-x pan-y;-webkit-text-size-adjust:none;text-size-adjust:none}.fit{position:relative;margin:0 auto;overflow:hidden}.fit .pg{position:absolute;left:0;top:0;transform-origin:0 0;direction:rtl;z-index:0}.pg [data-a]{cursor:pointer}.pg.few{min-height:0}'
     + '.shr{position:absolute;inset:auto 0 0;height:68px;padding:8px 10px;background:linear-gradient(90deg,#7ccb2a,#0b6416 50%,#7ccb2a);direction:rtl}.shr button{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;max-width:460px;height:52px;margin:0 auto;border:2px solid #fff;border-radius:26px;background:linear-gradient(#1d9a2b,#0b5a17);color:#fff;font:22px/1.6 JameelNooriNastaleeq,serif;cursor:pointer}.shr button.w{opacity:.85}.shr svg{width:32px;height:32px;fill:#fff;stroke:none}';
@@ -62906,7 +62954,7 @@ html body .pbtPw686:active{transform:scale(.92)}
   function rich(s){ return E(s).replace(/[A-Za-z][A-Za-z .]*[A-Za-z]|-?[\d,.:]*\d/g, '<b dir="ltr">$&</b>'); }
   function nm(s){ return '<bdi dir="auto">' + E(clean(s).n) + '</bdi>'; }
   function page(R){
-    var today = day === bizCurrentDate(), w = today ? 'آج' : 'کل', P = R.P, bad = {}, ask = {}, whoB = {}, whoA = {}, C = R.cash;
+    var today = day === bizCurrentDate(), w = today ? 'آج' : day === prevDay(bizCurrentDate()) ? 'کل' : 'اس دن', P = R.P, bad = {}, ask = {}, whoB = {}, whoA = {}, C = R.cash;
     P.forEach(function(p){ if(p.inv != null) (p.lv === 'bad' ? bad : ask)[p.inv] = 1; (p.lv === 'bad' ? whoB : whoA)[p.who] = 1; });
     var nb = Object.keys(whoB).length, na = Object.keys(whoA).filter(function(x){ return !whoB[x]; }).length, has = function(k){ return P.some(function(p){ return p.kind === k; }); };
     var H = nb ? ['bad', nb + ' جگہ گڑبڑ ملی'] : na ? ['ask', na + (na > 1 ? ' باتیں دیکھنے والی ہیں' : ' بات دیکھنے والی ہے')] : R.bills.length ? ['ok', 'سب ٹھیک ہے، کوئی گڑبڑ نہیں'] : ['part', w + (today ? ' کے بل ابھی نہیں بنے' : ' کوئی بل نہیں بنا')], kind = H[0];
@@ -62940,7 +62988,7 @@ html body .pbtPw686:active{transform:scale(.92)}
     tips.push(kind === 'part' ? 'پوری جانچ بل بننے کے بعد ہوگی۔' : P.length ? 'سرخ یا نارنجی نشان والے بل دیکھ لیں، باقی سب درست ہیں۔' : 'سب بل، بکنگ، سٹاک اور بقایا درست ہیں۔');
     var dt = day.split('-').reverse().join('-');
     return ART + '<header><img src="./icons/fm-basket.png" alt=""><h1>صدام حسین، تازہ ترین چیکنگ رپورٹ</h1><svg class="ck" viewBox="0 0 108 108" style="stroke:#12761d"><rect x="6" y="4" width="66" height="84" rx="8"/><path d="M20 26h38M20 42h38M20 58h24"/><circle cx="76" cy="76" r="27" fill="#12861f" stroke="#fff"/><path d="M63 77l9 9 17-19" stroke="#fff" stroke-width="7"/></svg>'
-      + '<div class="dt">' + '<i>' + ['اتوار', 'سوموار', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ'][new Date(day + 'T12:00:00').getDay()] + '</i><span dir="ltr">' + dt + '</span></div></header>'
+      + '<div class="dt">' + '<i>' + WD[new Date(day + 'T12:00:00').getDay()] + '</i><span dir="ltr">' + dt + '</span></div></header>'
       + '<div class="t ' + kind + '">' + (nb || na ? svg('w', '<path d="M20 4L38 36H2z"/><path d="M20 15v11M20 31v.1"/>') : '') + '<span>' + rich(H[1]) + '</span></div>'
       + '<div class="top"><div class="sum"><div class="st">' + svg('k', CLIP) + 'چیکنگ کا خلاصہ</div>' + lines + '</div><div class="pb ' + kind + (P.length > 1 ? ' m' : '') + '">' + probs + '</div></div>'
       + '<div>' + tabs + '</div><div class="cards">' + cards + '</div>' + cash
@@ -62960,10 +63008,18 @@ html body .pbtPw686:active{transform:scale(.92)}
   function rows(){ /* گاہک بڑھیں تو قطاریں خود چھوٹی، پھر بھی نہ آئیں تو صفحہ لمبا */
     var p = el('.pg'), go = function(m){ for(var r = 43; r >= m; r--){ p.style.setProperty('--r', r + 'px'); if(p.scrollHeight <= 1491) return true; } return false; }; p.classList.remove('z'); if(!go(30)){ p.classList.add('z'); go(23); }
   }
+  /* 📅 فہرست: تاریخ بائیں، دن دائیں (مالک کا دیا ہوا انداز: 25/12/26..جمعہ) */
+  function dlab(d){ return '<b>' + d.slice(8) + '/' + d.slice(5, 7) + '/' + d.slice(2, 4) + '</b><s>..</s><span>' + WD[new Date(d + 'T12:00:00').getDay()] + '</span>'; }
+  function dates(open){
+    var x = el('.dl'); if(!open){ x.hidden = true; return; }
+    var t = bizCurrentDate(), o = {}; Object.keys(reps()).concat(prevDay(t), t).forEach(function(d){ if(d <= t) o[d] = 1; });
+    x.innerHTML = Object.keys(o).sort().map(function(d){ return '<button type="button" class="' + (d === day ? 'on' : '') + '" data-a="day:' + d + '">' + dlab(d) + '</button>'; }).join(''); x.hidden = false;
+    var c = x.querySelector('.on') || x.lastChild; x.scrollTop = c.offsetTop - x.clientHeight / 2;
+  }
   function paint(force){
-    if(!D.getElementById('fmDr664') || !S0) return; var h, t = day === bizCurrentDate();
-    try{ h = page(compute(day)); }catch(e){ h = '<div class="t bad" style="margin-top:60px">رپورٹ نہیں بن سکی، ہیلپ ڈیسک کو بتائیں</div>'; try{ console.error(e); if(!paint.told && W.PBTHelp && PBTHelp.crash){ paint.told = 1; PBTHelp.crash(e, { file: 'fmDayRep664', shot: false }); } }catch(x){} }
-    var tb = el('.top0'), bar = '<button type="button" class="' + (t ? 'on' : '') + '" data-a="day:0">آج</button><button type="button" class="' + (t ? '' : 'on') + '" data-a="day:1">گزشتہ کل</button><i></i><button type="button" data-a="zoom" aria-label="بڑا کریں">🔍</button><button type="button" class="rf' + (st.busy ? ' go" disabled' : '"') + ' data-a="pull" aria-label="ریفریش">' + RF + '</button><button type="button" data-a="close" aria-label="بند کریں" style="font-family:Arial">✕</button>';
+    if(!D.getElementById('fmDr664') || !S0) return; var h;
+    try{ h = page((day < bizCurrentDate() && reps()[day]) || compute(day)); }catch(e){ h = '<div class="t bad" style="margin-top:60px">رپورٹ نہیں بن سکی، ہیلپ ڈیسک کو بتائیں</div>'; try{ console.error(e); if(!paint.told && W.PBTHelp && PBTHelp.crash){ paint.told = 1; PBTHelp.crash(e, { file: 'fmDayRep664', shot: false }); } }catch(x){} }
+    var tb = el('.top0'), bar = '<button type="button" class="dp" data-a="dates">' + dlab(day) + '<em>▾</em></button><i></i><button type="button" data-a="zoom" aria-label="بڑا کریں">🔍</button><button type="button" class="rf' + (st.busy ? ' go" disabled' : '"') + ' data-a="pull" aria-label="ریفریش">' + RF + '</button><button type="button" data-a="close" aria-label="بند کریں" style="font-family:Arial">✕</button>';
     if(tb._bar !== bar){ tb._bar = bar; tb.innerHTML = bar; }   /* ہر 3 سیکنڈ دوبارہ نہ لکھیں، ورنہ گھومنا جھٹکا کھاتا ہے */
     var u = el('.up'); u.className = 'up' + (st.ok === false && !st.busy ? ' no' : ''); u.innerHTML = rich(st.busy ? 'سرور سے تازہ ہو رہی ہے…' : st.ok ? 'سرور سے ' + tm(st.at) + ' پر تازہ ہوئی' : st.ok === false ? 'پوری تازہ نہیں ہوئی، نیٹ دیکھ کر ریفریش دبائیں' : '');
     if(h === last && !force) return shSoon(); if(h !== last){ last = h; el('.pg').innerHTML = h; el('.pg').classList.toggle('few', !/<table/.test(h)); rows(); } zoom(big() ? Z : fitZ(), null, null); shSoon();
@@ -63003,8 +63059,8 @@ html body .pbtPw686:active{transform:scale(.92)}
   function close(back){ var o = D.getElementById('fmDr664'); if(!o) return; o.remove(); S0 = null; clearInterval(timer); if(!back && history.state && history.state.fmDr) history.back(); }
   function act(a){
     var i = a.indexOf(':'), k = i < 0 ? a : a.slice(0, i), v = a.slice(i + 1), id = isNaN(Number(v)) ? v : Number(v);
-    if(k === 'pull') pull(); else if(k === 'share') shGo(); else if(k === 'close') close(); else if(k === 'zoom') zoom(big() ? fitZ() : fitZ() * 2);
-    else if(k === 'day'){ day = v === '1' ? prevDay(bizCurrentDate()) : bizCurrentDate(); BIG = false; Z = fitZ(); paint(true); el('.box').scrollTop = 0; }
+    if(k === 'pull') pull(); else if(k === 'share') shGo(); else if(k === 'close') close(); else if(k === 'dates') dates(el('.dl').hidden); else if(k === 'zoom') zoom(big() ? fitZ() : fitZ() * 2);
+    else if(k === 'day'){ dates(false); day = v; BIG = false; Z = fitZ(); paint(true); el('.box').scrollTop = 0; }
     else if(k === 'bill') openInvoicePreview(id);          // رپورٹ پیچھے کھلی رہتی ہے، بل درست ہوتے ہی نشان خود بدلتا ہے
     else if(k === 'cust') openCustomerProfile(id); else if(k === 'sup') openSupplierProfile(id);
     else if(k === 'go'){ close(true); goTo(v); }
@@ -63013,20 +63069,20 @@ html body .pbtPw686:active{transform:scale(.92)}
   W.fmDayRepOpen = function(){
     if(!admin()) return; D.getElementById('fmDr664')?.remove(); clearInterval(timer);
     day = bizCurrentDate(); last = ''; st.ok = null; var o = D.createElement('div'); o.id = 'fmDr664'; o.style.cssText = 'position:fixed;inset:0;z-index:840;background:#dbe5dc';
-    S0 = o.attachShadow({ mode: 'open' }); S0.innerHTML = '<style>' + CSS + BAR + '</style><div class="top0"></div><div class="up"></div><div class="box"><div class="fit"><div class="pg"></div></div></div><div class="shr"><button type="button" data-a="share"></button></div>';
-    S0.addEventListener('click', function(e){ var b = e.target.closest('[data-a]'), r = e.target.closest('[data-r]'); if(b){ if(b.dataset.a) act(b.dataset.a); } else if(e.target.closest('.box')){ if(r && (big() || Z > 0.7)) act(r.dataset.r); else if(!big()) zoom(fitZ() * 2, e.clientX, e.clientY); } });
+    S0 = o.attachShadow({ mode: 'open' }); S0.innerHTML = '<style>' + CSS + BAR + '</style><div class="top0"></div><div class="dl" hidden></div><div class="up"></div><div class="box"><div class="fit"><div class="pg"></div></div></div><div class="shr"><button type="button" data-a="share"></button></div>';
+    S0.addEventListener('click', function(e){ var b = e.target.closest('[data-a]'), r = e.target.closest('[data-r]'); if(!el('.dl').hidden && !e.target.closest('.dl,.dp')) return dates(false); if(b){ if(b.dataset.a) act(b.dataset.a); } else if(e.target.closest('.box')){ if(r && (big() || Z > 0.7)) act(r.dataset.r); else if(!big()) zoom(fitZ() * 2, e.clientX, e.clientY); } });
     D.body.appendChild(o); BIG = false; Z = fitZ();
     var pz = null, bx = el('.box'), ds = function(t){ return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1; };
     bx.addEventListener('touchstart', function(e){ pz = e.touches.length === 2 ? { d: ds(e.touches), z: Z } : null; }, { passive: true });
     bx.addEventListener('touchmove', function(e){ if(!pz || e.touches.length !== 2) return; e.preventDefault(); zoom(pz.z * ds(e.touches) / pz.d, (e.touches[0].clientX + e.touches[1].clientX) / 2, (e.touches[0].clientY + e.touches[1].clientY) / 2); }, { passive: false });
     try{ D.fonts.load('20px JameelNooriNastaleeq', 'ا').then(function(){ if(S0){ rows(); zoom(big() ? Z : fitZ()); } }); }catch(e){}
     try{ history.pushState({ fmDr: 1 }, ''); }catch(e){}
-    paint(true); pull(); timer = setInterval(function(){ if(!admin()) return close(true); if(!D.hidden) paint(); }, 3000);
+    repsPull().catch(function(){}); paint(true); pull(); timer = setInterval(function(){ if(!admin()) return close(true); if(!D.hidden) paint(); }, 3000);
   };
   W.addEventListener('popstate', function(){ if(D.getElementById('fmDr664') && !D.querySelector('.modalOverlay.show')) close(true); }, true);
   W.addEventListener('resize', function(){ if(S0) zoom(big() ? Z : fitZ()); });
   (function(){ var s = D.createElement('style'); s.textContent = 'body:has(#fmDr664) #fmCalcBtn{display:none!important}'; D.head.appendChild(s); })();
-  W.fmDayRep664 = { compute: compute };
+  W.fmDayRep664 = { compute: compute, keep: keep, frozen: frozen, reps: reps };
 })();
 </script>
 <script>
