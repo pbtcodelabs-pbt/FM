@@ -10470,8 +10470,9 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#674'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '✅ «تازہ ترین رپورٹ» کا نیا ڈیزائن: واٹس ایپ شیئر اور «محفوظ کریں» اوپر، خرابی والی جگہ خود سرخ اور ٹچ سے وہیں پہنچیں۔ تاریخ کو ٹچ کریں تو فہرست سے کوئی بھی دن چنیں، ہر دن کی اپنی الگ رپورٹ (30 دن تک)۔';
+const APP_BUILD_VERSION = 'FM#675'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🔁 «بیوپاری بدلیں» اور «خریداری میں ترمیم» اب اور محفوظ: تصدیق کے دوران دوسرے فون سے نیا حساب آ جائے تو ایپ تازہ بقایا دکھا کر دوبارہ پوچھتی ہے، رقم غلط کھاتے میں نہیں جاتی۔';
+const UPDATE_NOTE_674 = '✅ «تازہ ترین رپورٹ» کا نیا ڈیزائن: واٹس ایپ شیئر اور «محفوظ کریں» اوپر، خرابی والی جگہ خود سرخ اور ٹچ سے وہیں پہنچیں۔ تاریخ کو ٹچ کریں تو فہرست سے کوئی بھی دن چنیں، ہر دن کی اپنی الگ رپورٹ (30 دن تک)۔';
 const UPDATE_NOTE_673 = '✅ «تازہ ترین رپورٹ» کا ریفریش بٹن گول ہو گیا، تازہ ہوتے وقت گھومتا اور چمکتا ہے۔';
 const UPDATE_NOTE_669 = '🏠 ہوم اب صاف: اوپر پیکج کی پٹی، پھر صرف «تازہ ترین رپورٹ» کا بٹن (آنکھ سے چھپائیں یا دکھائیں)، پھر آئیکن۔ نیلا سمری ڈبہ اور «روزانہ حساب» سیٹنگ میں سب سے اوپر ہیں۔';
 const UPDATE_NOTE_668 = '🧮 ایک فون پر ساگ، توری اور گول کدو کے چالانوں کا جوڑ سٹاک سے زیادہ آ رہا تھا، اب ایپ کھلتے ہی خود برابر ہو جائے گا۔ ہوم کے نیلے ڈبے سے «مکمل سمری» کا بٹن ہٹا دیا، سمری خانہ نمبر 14 میں ہے۔';
@@ -31868,10 +31869,20 @@ function pledPrint(){
 // روزانہ (چالان) خریداری: چنی ہوئی سبزیاں نئے بیوپاری پر — پرانے کا بقایا کم، نئے کا زیادہ، چالان پر نیا نام (بلوں کا حساب وہی)
 // عام پرچیز آرڈر: پورا آرڈر نئے بیوپاری کو۔ ادائیگیاں نہیں ہلتیں (وہ جس کو دی گئیں اسی کی رہیں)
 // =====================================================================
+/* 🔄 FM#675: ڈبہ یا PIN کھلا ہو اور اسی دوران ملاپ suppliersData کی نئی فہرست رکھ دے تو پرانی نقل پر لکھا بقایا ضائع ہوتا تھا۔
+   ہر انتظار کے بعد بیوپاری اور خریداری تازہ فہرست سے؛ خریداری خود بدل گئی ہو تو کچھ نہیں لکھا جاتا */
+function _poSig(po){ return JSON.stringify([po.status || '', !!po.accountedInDaily, Number(po.total) || 0, (po.items || []).map(it => it ? [it.ck || '', it.variant_id, it.chalanNo, Number(it.qty) || 0, Number(it.cost) || 0] : 0)]); }
+function _poNow(supplierId, old, sig){
+  const s = _supNow(supplierId); if(!s) return null;
+  const L = (s.purchaseHistory || []).filter(x => x && x.poId === old.poId && !!x.isDaily === !!old.isDaily && (x.date || '') === (old.date || '') && _poSig(x) === sig);
+  return L.length ? { s, po: L.includes(old) ? old : L[0] } : null;
+}
+async function _poGone(){ await uAlert('🔄 خریداری ابھی بدل گئی', 'اسی دوران دوسرے فون سے یہ خریداری بدل گئی یا ہٹ گئی ہے۔ کچھ محفوظ نہیں کیا گیا — تازہ خریداری دیکھ کر دوبارہ کریں۔'); }
 async function supChangePurchaseSupplier(supplierId, idx){
   if(AppState.currentRole !== 'admin'){ await uAlert('🔒 صرف ایڈمن', 'بیوپاری صرف ایڈمن بدل سکتا ہے۔'); return; }
-  const s = suppliersData.find(x => x.supplier_id === supplierId); if(!s) return;
-  const po = (s.purchaseHistory || [])[idx]; if(!po) return;
+  let s = _supNow(supplierId); if(!s) return;
+  let po = (s.purchaseHistory || [])[idx]; if(!po) return;
+  const sig = _poSig(po), fresh = () => { const q = _poNow(supplierId, po, sig); if(q){ s = q.s; po = q.po; } return !!q; };
   const esc = x => (typeof escRlHtml === 'function' ? escRlHtml(x) : String(x == null ? '' : x));
   const f = n => 'Rs. ' + Math.round(Number(n) || 0).toLocaleString('en-US');
   const items = (po.items || []).map((it, i) => ({ i, it })).filter(x => x.it);
@@ -31889,16 +31900,25 @@ async function supChangePurchaseSupplier(supplierId, idx){
        <input type="text" placeholder="🔍 نام سے تلاش" oninput="const q=this.value.trim().toLowerCase(); document.querySelectorAll('.scSup').forEach(e=>{ e.style.display=!q||e.dataset.nm.includes(q)?'block':'none'; })" style="width:100%; box-sizing:border-box; height:40px; margin-top:4px; border:2px solid #cbd5e1; border-radius:12px; padding:0 10px; font-size:15px; font-family:inherit;">
        <div style="max-height:34vh; overflow-y:auto;">${supRows || '<div style="padding:10px; color:#64748b;">کوئی دوسرا بیوپاری نہیں</div>'}</div>` });
   if(!ok) return;
-  const t = suppliersData.find(x => x.supplier_id === window.__scTo);
-  if(!t){ await uAlert('بیوپاری چنیں', 'فہرست میں سے نئے بیوپاری کے نام پر ٹیپ کریں۔'); return supChangePurchaseSupplier(supplierId, idx); }
-  const chosen = po.isDaily ? items.filter(x => window.__scSel.has(x.i)).map(x => x.it) : [];
+  if(!fresh()) return _poGone();
+  let t = _supNow(window.__scTo);
+  if(!t){ await uAlert('بیوپاری چنیں', 'فہرست میں سے نئے بیوپاری کے نام پر ٹیپ کریں۔'); if(!fresh()) return _poGone(); return supChangePurchaseSupplier(supplierId, s.purchaseHistory.indexOf(po)); }
+  const picked = items.map(x => x.i).filter(i => window.__scSel.has(i)), toId = t.supplier_id;
+  let chosen = po.isDaily ? picked.map(i => po.items[i]) : [];
   if(po.isDaily && !chosen.length){ await uAlert('سبزی چنیں', 'کم از کم ایک سبزی پر ٹک لگائیں۔'); return; }
   const amt = po.isDaily ? chosen.reduce((a, it) => a + (Number(it.qty) || 0) * (Number(it.cost) || 0), 0) : (Number(po.total) || 0);
+  for(let again = false;; again = true){ // بیچ میں کسی کا بقایا بدلا ہو تو نئے حساب سے دوبارہ پوچھیں
+  const s0 = Number(s.total_payable) || 0, t0 = Number(t.total_payable) || 0;
   if(!(await uDialog({ title: '⚠️ تصدیق', tone: 'amber', okText: '✅ بدل دیں', cancelText: '✖ واپس', rows: [
+      ...(again ? [_SUP_AGAIN_ROW] : []),
       { label: 'پرانا بیوپاری', value: s.name }, { label: 'نیا بیوپاری', value: t.name, big: true },
       { label: 'رقم جو منتقل ہو گی', value: f(amt), bg: '#fef9c3', fg: '#854d0e' },
       { label: s.name + ' کا بقایا', value: f(s.total_payable) + ' ← ' + f((Number(s.total_payable) || 0) - amt) },
       { label: t.name + ' کا بقایا', value: f(t.total_payable) + ' ← ' + f((Number(t.total_payable) || 0) + amt) }] }))) return;
+  t = _supNow(toId); if(!t || t.deleted || !fresh()) return _poGone();
+  if((Number(s.total_payable) || 0) === s0 && (Number(t.total_payable) || 0) === t0) break;
+  }
+  if(po.isDaily) chosen = picked.map(i => po.items[i]); // تازہ فہرست کی لائنیں
   try{ pauseCloudPolling(20000); }catch(e){}
   let moved = 0, failed = 0;
   if(po.isDaily){
@@ -31922,7 +31942,7 @@ async function supChangePurchaseSupplier(supplierId, idx){
     });
     s.purchaseHistory = (s.purchaseHistory || []).filter(x => !(x.isDaily && (x.items || []).length === 0));
   } else {
-    s.purchaseHistory.splice(idx, 1);
+    s.purchaseHistory.splice(s.purchaseHistory.indexOf(po), 1);
     if(po.status === 'received'){ s.total_payable = (Number(s.total_payable) || 0) - (Number(po.total) || 0); normalizeSupplierBalance(s); t.total_payable = (Number(t.total_payable) || 0) + (Number(po.total) || 0); normalizeSupplierBalance(t); }
     po.movedFrom = s.name;
     t.purchaseHistory = t.purchaseHistory || []; t.purchaseHistory.unshift(po);
@@ -31947,8 +31967,9 @@ async function supChangePurchaseSupplier(supplierId, idx){
 // =====================================================================
 async function supEditPurchase(supplierId, idx){
   if(AppState.currentRole !== 'admin'){ await uAlert('🔒 صرف ایڈمن', 'خریداری صرف ایڈمن بدل سکتا ہے۔'); return; }
-  const s = suppliersData.find(x => x.supplier_id === supplierId); if(!s) return;
-  const po = (s.purchaseHistory || [])[idx]; if(!po) return;
+  let s = _supNow(supplierId); if(!s) return;
+  let po = (s.purchaseHistory || [])[idx]; if(!po) return;
+  const sig = _poSig(po), fresh = () => { const q = _poNow(supplierId, po, sig); if(q){ s = q.s; po = q.po; } return !!q; };
   const esc = x => (typeof escRlHtml === 'function' ? escRlHtml(x) : String(x == null ? '' : x));
   const f = n => 'Rs. ' + Math.round(Number(n) || 0).toLocaleString('en-US');
   const items = (po.items || []).map((it, i) => ({ i, it })).filter(x => x.it);
@@ -31961,21 +31982,29 @@ async function supEditPurchase(supplierId, idx){
   const ok = await uDialog({ title: '✏️ خریداری میں ترمیم', okText: 'آگے ←', cancelText: '✖ واپس', message:
     `<div style="font-size:15px; line-height:1.8;"><b><bdi dir="auto">${esc(s.name)}</bdi></b> — 📅 ${esc(po.date || '')}</div><div style="font-size:13px; color:#475569;">نیا خرید ریٹ لکھیں، یا غلط لائن پر «ہٹائیں» کا ٹک لگائیں</div>${rows}` });
   if(!ok) return;
+  if(!fresh()) return _poGone();
   const changes = [];
   items.forEach(({ i, it }) => {
     const oldR = Number(it.cost) || 0, q = Number(it.qty) || 0;
-    if(window.__pe2.del.has(i)){ changes.push({ i, it, del: true, diff: -Math.round(q * oldR) }); return; }
+    if(window.__pe2.del.has(i)){ changes.push({ i, it, oldR, del: true, diff: -Math.round(q * oldR) }); return; }
     const raw = window.__pe2.rate[i]; if(raw == null || raw === '') return;
     const nr = Math.round((parseFloat(raw) || 0) * 100) / 100;
     if(!(nr > 0)){ return; }
-    if(Math.abs(nr - oldR) >= 0.01) changes.push({ i, it, nr, diff: Math.round(q * nr) - Math.round(q * oldR) });
+    if(Math.abs(nr - oldR) >= 0.01) changes.push({ i, it, oldR, nr, diff: Math.round(q * nr) - Math.round(q * oldR) });
   });
   if(!changes.length){ await uAlert('کوئی تبدیلی نہیں', 'نہ ریٹ بدلا، نہ کوئی لائن ہٹائی گئی۔'); return; }
   const tot = changes.reduce((a, c) => a + c.diff, 0);
+  for(let again = false;; again = true){ // بیچ میں بقایا بدلا ہو تو نئے حساب سے دوبارہ پوچھیں
+  const s0 = Number(s.total_payable) || 0;
   if(!(await uDialog({ title: '⚠️ تصدیق', tone: 'red', okText: '✅ ہاں، بدل دیں', cancelText: '✖ واپس',
       message: `<div style="text-align:right; font-size:14px; line-height:1.9;">${changes.map(c => esc(c.it.name || '') + ': ' + (c.del ? '🗑️ ہٹائی جائے گی' : (Number(c.it.cost) || 0) + ' → ' + c.nr)).join('<br>')}</div>`,
-      rows: [{ label: s.name + ' کا بقایا', value: f(s.total_payable) + ' ← ' + f((Number(s.total_payable) || 0) + tot), big: true }, { label: 'فرق', value: (tot > 0 ? '+' : '') + f(tot), bg: tot > 0 ? '#fee2e2' : '#dcfce7', fg: tot > 0 ? '#991b1b' : '#166534' }] }))) return;
+      rows: [...(again ? [_SUP_AGAIN_ROW] : []), { label: s.name + ' کا بقایا', value: f(s.total_payable) + ' ← ' + f((Number(s.total_payable) || 0) + tot), big: true }, { label: 'فرق', value: (tot > 0 ? '+' : '') + f(tot), bg: tot > 0 ? '#fee2e2' : '#dcfce7', fg: tot > 0 ? '#991b1b' : '#166534' }] }))) return;
+  if(!fresh()) return _poGone();
+  if((Number(s.total_payable) || 0) === s0) break;
+  }
   if(!(await _askAdminPinForSerialMaster('خریداری میں ترمیم'))) return;
+  if(!fresh()) return _poGone(); // PIN کے دوران بھی ملاپ آ سکتا ہے
+  changes.forEach(ch => { ch.it = po.items[ch.i]; });
   try{ pauseCloudPolling(20000); }catch(e){}
   const by = (AppState.currentUser && AppState.currentUser.name) || 'admin';
   changes.forEach(ch => {
@@ -32000,7 +32029,7 @@ async function supEditPurchase(supplierId, idx){
   });
   s.purchaseHistory = (s.purchaseHistory || []).filter(x => !((x.isDaily || x === po) && (x.items || []).length === 0));
   s.ledgerHistory = s.ledgerHistory || [];
-  s.ledgerHistory.unshift({ type: 'purchase_edit', amount: tot, date: bizDateKey(), at: new Date().toISOString(), by, note: `✏️ ${po.date || ''} کی خریداری میں ترمیم: ` + changes.map(c => (c.it.name || '') + (c.del ? ' ہٹائی' : ' ' + (Number(c.it.cost) || 0) + '→' + c.nr)).join('، ') });
+  s.ledgerHistory.unshift({ type: 'purchase_edit', amount: tot, date: bizDateKey(), at: new Date().toISOString(), by, note: `✏️ ${po.date || ''} کی خریداری میں ترمیم: ` + changes.map(c => (c.it.name || '') + (c.del ? ' ہٹائی' : ' ' + c.oldR + '→' + c.nr)).join('، ') });
   persistAllData();
   try{ saveToStorage('cashPurchases', cashPurchasesData); }catch(e){}
   try{ pushSuppliersToCloud(); }catch(e){}
