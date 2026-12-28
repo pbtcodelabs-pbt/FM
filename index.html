@@ -62889,8 +62889,17 @@ html body .pbtPw686:active{transform:scale(.92)}
     var o = reps(), f = {}, all = Object.keys(had).concat(d).sort(), old = all.slice(0, Math.max(0, all.length - KEEP)); f[fld(d)] = { stringValue: _czPack(JSON.stringify(o[d]), 'dayRep') };
     return authFirestoreFetch(KP + '?key=' + FIREBASE_API_KEY + [d].concat(old).map(function(x){ return '&updateMask.fieldPaths=' + fld(x); }).join(''), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: f }) }).then(function(r){ if(!r.ok) throw new Error('dayReps ' + r.status); });
   }
+  /* بکنگ اور وصولی کی فہرستیں (صرف دکھانے کو؛ چھانٹی وہی جو compute میں ہے، گنتی اور جانچ وہیں کی) */
+  function full(d){
+    var R = compute(d), ids = {}, by = {}; R.bills.forEach(function(i){ ids[i.invoice_id] = i; });
+    function sumQ(a, f){ return L(a).reduce(function(t, x){ return f && !f[x.variant_id] ? t : t + N(x.qty); }, 0); }
+    R.ords = L(advanceOrdersData).filter(function(o){ return ids[o.fulfilledInvoiceId] || (o.status === 'pending' && !o.isDraft && !o.bookingClearedAt && o.createdAt && localDateKey(new Date(o.createdAt)) === d); })
+      .map(function(o){ var i = ids[o.fulfilledInvoiceId], v = {}; L(o.items).forEach(function(t){ v[t.variant_id] = 1; }); return { inv: i ? i.invoice_id : null, n: nameOf(i || o), q: sumQ(o.items), g: i ? sumQ(i.items, v) : 0, at: o.createdAt }; }).sort(function(a, b){ return String(a.at || '').localeCompare(String(b.at || '')); });
+    R.pays = L(paymentsData).filter(function(p){ return !p.deleted && bsPayDay(p) === d && p.party_type === 'customer' && p.direction !== 'out'; }).map(function(p){ return { id: p.party_id, n: nameOf(p), a: N(p.amount), at: p.created_at }; }).sort(function(a, b){ return String(a.at || '').localeCompare(String(b.at || '')); });
+    return R;
+  }
   function frozen(d){   /* اس دن کا نتیجہ، صرف وہ خانے جو صفحے پر آتے ہیں */
-    var R = compute(d), aft = {}, dk = function(t){ var x = typeof t === 'string' && isNaN(t) ? new Date(t) : new Date(N(t)); return t ? localDateKey(x) : ''; };
+    var R = full(d), aft = {}, dk = function(t){ var x = typeof t === 'string' && isNaN(t) ? new Date(t) : new Date(N(t)); return t ? localDateKey(x) : ''; };
     /* بیوپاری کا بقایا اس دن کے آخر کا: اگلے دن کا مال اور ادائیگی واپس نکال کر */
     L(productsData).forEach(function(p){ if(String(p.name || '').trim() !== 'منشی') L(p.variants).forEach(function(v){ L(_chAll(v)).forEach(function(c){ if(c.supplierId != null && !c.ratePending && dk(c.rateTs || c.ts) > d) aft[c.supplierId] = (aft[c.supplierId] || 0) + (c.bookedAmount != null ? N(c.bookedAmount) : Math.round(N(c.origQty != null ? c.origQty : c.qty) * N(c.rate))); }); }); });
     L(paymentsData).forEach(function(p){ if(!p.deleted && p.party_type === 'supplier' && bsPayDay(p) > d) aft[p.party_id] = (aft[p.party_id] || 0) - (p.direction === 'in' ? -1 : 1) * N(p.amount); });
@@ -62929,7 +62938,7 @@ html body .pbtPw686:active{transform:scale(.92)}
     '.two{display:flex;gap:12px;align-items:flex-start}table{flex:1 1 0;width:0;table-layout:fixed;border-collapse:separate;border-spacing:0}th{background:#0a8216;color:#fff;font-weight:400;font-size:22px;line-height:38px;height:44px;padding:0;border-left:1px solid #9ad0a0;white-space:nowrap}' +
     'td{height:var(--r);padding:0 4px;border-top:1.5px solid #b9dfbd;border-left:1px solid #c9e6cc;text-align:center;font-size:20px;line-height:1.05;direction:rtl}td:last-child,th:last-child{border-left:0}td span{font:20px/1 JameelNooriNastaleeq,serif}td.n{font-size:20px;overflow-wrap:anywhere}td.c{white-space:nowrap}.sp td.n{font-size:17px}.sp th{font-size:19px}td .i{width:min(30px,calc(var(--r) - 7px));height:min(30px,calc(var(--r) - 7px));margin:auto}' +
     '.xr td{background:#fbd5d5;color:#b00010}.xa td{background:#ffe8cc;color:#a84a05}' +
-    '.cards{display:flex;gap:14px;margin-top:14px}.card{flex:1}.cr{display:flex;border-top:1.5px solid #b9dfbd;font-size:23px;line-height:1.6;align-items:center}.cr span{flex:1;padding:0 18px;border-left:1.5px solid #b9dfbd}.cr strong{flex:1;text-align:center;font:24px/1.55 JameelNooriNastaleeq,serif}.rr{background:#fbd5d5;color:#b00010}.gg{background:#e4f6e2}' +
+    '.card{margin-top:14px}.g2{display:grid;grid-template-columns:1fr 1fr}.g2 .cr:nth-child(odd){border-left:3px solid #0a8f16}.cw.one .pm:first-child{border-top:0}.cr{display:flex;border-top:1.5px solid #b9dfbd;font-size:23px;line-height:1.6;align-items:center}.cr span{flex:1;padding:0 18px;border-left:1.5px solid #b9dfbd}.cr strong{flex:1;text-align:center;font:24px/1.55 JameelNooriNastaleeq,serif}.rr{background:#fbd5d5;color:#b00010}.gg{background:#e4f6e2}' +
     '.cw{margin-top:14px}.cash{display:flex;text-align:center}.ch{background:var(--g);color:#fff;font-size:26px;padding:0 16px;display:flex;align-items:center;white-space:nowrap}.cc{flex:1;align-self:stretch;align-content:center;border-right:1.5px solid #b9dfbd;padding:2px 4px 7px;white-space:nowrap}.cc span{display:block;font-size:20px;line-height:1.7}.cc strong{font-size:22px;line-height:1.1;direction:ltr;display:block}.cc.no{flex:0 0 350px;white-space:normal;border:3px solid #d0121b;border-radius:12px;background:#fdeaea;color:#b00d17;margin:2px}.cc.no span,.cc.no strong{display:inline;margin:0 5px}.cc.no em{display:block;font-style:normal;font-size:17px;line-height:1.6;text-wrap:balance}.cc.o{background:#f3faf3;border-right:4px solid #0a8f16}' +
     'footer{margin-top:auto;padding:22px 150px 132px;text-align:center;color:#075a12;font-size:26px;line-height:1.6}footer small{display:block;font-size:20px;line-height:1.6}.fl{display:flex;align-items:center;justify-content:center;gap:20px;white-space:nowrap}.fl:before,.fl:after{content:"";flex:1;height:4px;border-radius:2px;background:linear-gradient(90deg,transparent,#0a8f16)}.fl:before{transform:scaleX(-1)}.no1{display:flex;align-items:center;justify-content:center;margin-top:10px}.no1:before,.no1:after{content:"";width:150px;height:3px;background:#0a8f16}.no1 span{width:250px;height:60px;border-radius:30px;background:var(--g);color:#fff;font-size:30px;line-height:54px}';
   var BAR = '.top0{position:absolute;inset:0 0 auto;height:50px;display:flex;gap:5px;align-items:center;padding:0 6px;background:#075a12;direction:rtl}.top0 button{font:15px/1.5 JameelNooriNastaleeq,serif;color:#fff;background:#1c8a2b;border:0;border-radius:10px;height:38px;min-width:38px;padding:0 8px;white-space:nowrap;cursor:pointer;user-select:none;-webkit-user-select:none;display:flex;align-items:center;justify-content:center;gap:5px;flex:none}.top0 button.sv{background:#fff;color:#075a12}.top0 button.dim{opacity:.6}.top0 i{flex:1}.top0 button svg{width:22px;height:22px;pointer-events:none}.wa svg{fill:#fff;stroke:none}.sv svg{fill:#0a8216;stroke:none}'
@@ -62958,7 +62967,13 @@ html body .pbtPw686:active{transform:scale(.92)}
     var today = day === bizCurrentDate(), w = today ? 'آج' : day === prevDay(bizCurrentDate()) ? 'کل' : 'اس دن', P = R.P, C = R.cash;
     /* ہر پیغام کی اپنی جگہ: بل کی قطار، بیوپاری کی قطار، خلاصے کی لائن، یا خرچے کا خانہ؛ کوئی گم نہیں ہوتا */
     var inB = {}, inS = {}, at = {}; R.bills.forEach(function(i){ inB[i.invoice_id] = 1; }); R.sups.forEach(function(z){ inS['sup:' + z.id] = 1; });
-    P.forEach(function(p){ var k = p.inv != null && inB[p.inv] ? 'i' + p.inv : p.inv != null ? 'end' : p.kind === 'sup' ? (inS[p.act] ? p.act : 'sup') : /^(pay|book|buy|exp)$/.test(p.kind) ? p.kind : 'end'; (at[k] = at[k] || []).push(p); });
+    var OR = R.ords || [], PY = R.pays || [], used = {};
+    function spot(p){   /* بکنگ کا پیغام بکنگ کی قطار میں، وصولی کا اسی گاہک کی آخری وصولی میں */
+      var n, i; if(p.kind === 'book'){ for(n = 0; n < OR.length; n++) if(!used[n] && (p.inv != null ? OR[n].inv === p.inv && OR[n].g < OR[n].q : OR[n].inv == null && OR[n].n === p.who)){ used[n] = 1; return 'o' + n; } if(p.inv != null) for(n = 0; n < OR.length; n++) if(OR[n].inv === p.inv) return 'o' + n; }
+      if(p.kind === 'pay') for(i = PY.length - 1; i >= 0; i--) if('cust:' + PY[i].id === p.act) return 'p' + i;
+      return '';
+    }
+    P.forEach(function(p){ var k = spot(p); k = k ? k : p.inv != null && inB[p.inv] ? 'i' + p.inv : p.inv != null ? 'end' : p.kind === 'sup' ? (inS[p.act] ? p.act : 'sup') : /^(pay|book|buy|exp)$/.test(p.kind) ? p.kind : 'end'; (at[k] = at[k] || []).push(p); });
     function lv(a){ return !a || !a.length ? '' : a.some(function(p){ return p.lv === 'bad'; }) ? 'r' : 'a'; }
     function pms(k, who){ return (at[k] || []).map(function(p){ var c = clean(p.who); return '<div class="pm' + (p.lv === 'bad' ? '' : ' a') + '" data-a="' + E(p.act) + '">' + (who ? '<u><bdi dir="auto">' + E(c.n) + (c.no ? ' (' + c.no + ')' : '') + '</bdi></u>' : '') + rich(p.msg) + '</div>'; }).join(''); }
     function under(k, n){ return at[k] ? '<tr class="pr"><td colspan="' + n + '">' + pms(k) + '</td></tr>' : ''; }
@@ -62968,23 +62983,28 @@ html body .pbtPw686:active{transform:scale(.92)}
     /* خلاصہ: دو کالم × تین لائنیں */
     var G = R.sups.reduce(function(a, z){ return a + z.goods; }, 0), PD = R.sups.reduce(function(a, z){ return a + z.paid; }, 0), onB = P.filter(function(p){ return p.inv != null && (p.kind === 'bill' || p.lv === 'bad'); });
     function line(ok, t, a, k){ var v = lv(a); return '<div class="l ' + v + '">' + ic(v || (ok ? 'g' : 'n')) + '<div>' + rich(t) + '</div></div>' + (k ? pms(k, true) : ''); }
-    var sum = '<div class="two2"><div>' + line(R.gotN, R.gotN + ' گاہکوں سے ' + F(R.got) + ' روپے وصول ہوئے', kinds('pay'), 'pay')
+    var sum = '<div class="two2"><div>' + line(R.gotN, R.gotN + ' گاہکوں سے ' + F(R.got) + ' روپے وصول ہوئے', kinds('pay'))
       + line(R.sups.length, R.sups.length ? R.sups.length + ' بیوپاریوں کا مال ' + F(G) + ' روپے' + (PD ? '، ' + F(PD) + ' ادا ہوئے' : '') : w + ' بیوپاریوں کا مال نہیں لکھا گیا', kinds('sup'), 'sup')
       + line(C.buy, C.buy ? R.buyN + ' چیزیں نقد خریدیں، کل ' + F(C.buy) + ' روپے' : w + ' کی نقد خریداری نہیں لکھی گئی')
-      + '</div><div>' + line(R.kinds, R.kinds ? (R.by.length ? R.by.join('، ') + ' نے ' : '') + R.kinds + ' چیزیں ' + (R.by.length ? 'چڑھائیں' : 'چڑھیں') + ': ' + F(R.load) + ' نگ، ' + F(R.sold) + ' تقسیم، ' + F(R.left) + ' باقی' : w + ' کا نیا سٹاک ابھی نہیں لکھا گیا', kinds('buy'), 'buy')
-      + line(R.bk && R.bills.length, R.bk + ' گاہکوں کی بکنگ ہوئی، ' + R.full + ' کو پوری ملی', kinds('book'), 'book')
+      + '</div><div>' + line(R.kinds, R.kinds ? (R.by.length ? R.by.join('، ') + ' نے ' : '') + R.kinds + ' چیزیں ' + (R.by.length ? 'چڑھائیں' : 'چڑھیں') + ': ' + F(R.load) + ' نگ، ' + F(R.sold) + ' تقسیم، ' + F(R.left) + ' باقی' : w + ' کا نیا سٹاک ابھی نہیں لکھا گیا', kinds('buy'))
+      + line(R.bk && R.bills.length, R.bk + ' گاہکوں کی بکنگ ہوئی، ' + R.full + ' کو پوری ملی', kinds('book'))
       + line(R.bills.length, R.bills.length + ' گاہکوں کے بل بنے، کل ' + F(R0(R.sale)) + ' روپے', onB) + '</div></div>' + pms('end', true);
     /* جدول */
     function two(rows, cols, heads){ var half = Math.max(1, Math.ceil(rows.length / 2)), t = function(x){ return '<table><colgroup>' + cols.map(function(c){ return '<col style="width:' + c + '">'; }).join('') + '</colgroup><tr>' + heads.map(function(h){ return '<th>' + h + '</th>'; }).join('') + '</tr>' + x.join('') + '</table>'; }; return '<div class="two' + (cols.length === 6 ? ' sp' : '') + '">' + t(rows.slice(0, half)) + (rows.length > half ? t(rows.slice(half)) : '') + '</div>'; }
+    function wide(i, t, rows, more){ return '<div class="card"><div class="ct">' + svg('k', i) + '<span>' + rich(t) + '</span></div><div class="g2">' + rows.map(function(x){ return '<div class="cr ' + (x[2] || '') + '"><span>' + rich(x[0]) + '</span><strong>' + rich(x[1]) + '</strong></div>'; }).join('') + '</div>' + (more || '') + '</div>'; }
     function bar(i, s){ return '<div class="bar"><div>' + svg('k', i) + rich(s) + '</div></div>'; }
-    var tabs = '';
+    /* دن کے کام کی ترتیب (مالک کا حکم): سٹاک، بکنگ، بل، وصولی */
+    var tabs = '', five = ['58px', '50px', 'auto', '104px', '116px'], when = function(x){ var t = tm(x).split(' '); return '<td class="c"><bdi>' + (t[0] || '') + '</bdi> <span>' + (t[1] || '') + '</span></td>'; };
+    tabs += wide(BOX, 'سٹاک' + (R.by.length ? '، ' + R.by.join('، ') + ' نے چڑھایا' : ''), [['چیک کی گئی چیزیں', R.kinds], ['کل مقدار', F(R.load) + ' نگ'], ['تقسیم شدہ مقدار', F(R.sold) + ' نگ'], ['باقی مقدار', F(R.left) + ' نگ', 'gg']], pms('buy', true));
+    if(OR.length) tabs += bar(CLIP, OR.length + ' گاہکوں کی بکنگ کی فہرست') + two(OR.map(function(o, n){ var k = lv(at['o' + n]) || (o.inv == null ? 'n' : 'g'); return '<tr class="x' + k + '" data-' + (at['o' + n] ? 'a="' + E(at['o' + n][0].act) : 'r="' + (o.inv == null ? 'go:advanceorders' : 'bill:' + o.inv)) + '"><td>' + (n + 1) + '</td><td>' + ic(k) + '</td><td class="n">' + nm(o.n) + '</td><td>' + F(o.q) + '</td><td>' + (o.inv == null ? '—' : F(o.g)) + '</td></tr>' + under('o' + n, 5); }), five, ['نمبر', '', 'گاہک کا نام', 'بکنگ (نگ)', 'بل میں (نگ)']);
+    else if(R.bills.length) tabs += bar(CLIP, w + ' کوئی بکنگ نہیں');
     if(R.bills.length) tabs += bar(MAN, R.bills.length + ' گاہکوں کے بل کی فہرست') + two(R.bills.map(function(i, n){ var q = at['i' + i.invoice_id], k = lv(q) || 'g', t = tm(i.created_at).split(' ');
       return '<tr class="x' + k + '" data-' + (q ? 'a="' + E(q[0].act) : 'r="bill:' + i.invoice_id) + '"><td>' + (n + 1) + '</td><td>' + ic(k) + '</td><td class="n">' + nm(nameOf(i)) + '</td><td>' + F(R0(N(i.grand_total) - (_isCarry(i) ? N(i.discount) : 0))) + '</td><td class="c"><bdi>' + (t[0] || '') + '</bdi> <span>' + (t[1] || '') + '</span></td></tr>' + under('i' + i.invoice_id, 5); }), ['58px', '50px', 'auto', '104px', '116px'], ['نمبر', '', 'گاہک کا نام', 'بل کی رقم', 'بل کا وقت']);
+    if(PY.length || at.pay) tabs += bar(COIN, PY.length + ' وصولیوں کی فہرست') + (PY.length ? two(PY.map(function(y, n){ var k = lv(at['p' + n]) || 'g'; return '<tr class="x' + k + '" data-' + (k === 'g' ? 'r' : 'a') + '="cust:' + E(y.id) + '"><td>' + (n + 1) + '</td><td>' + ic(k) + '</td><td class="n">' + nm(y.n) + '</td><td>' + F(y.a) + '</td>' + when(y.at) + '</tr>' + under('p' + n, 5); }), five, ['نمبر', '', 'گاہک کا نام', 'وصولی', 'وقت']) : '') + (at.pay ? '<div class="cw one">' + pms('pay', true) + '</div>' : '');
+    else if(R.bills.length) tabs += bar(COIN, w + ' کوئی وصولی نہیں');
     if(R.sups.length) tabs += bar(TRUCK, R.sups.length + ' بیوپاریوں کی فہرست') + two(R.sups.map(function(z, n){ var k = lv(at['sup:' + z.id]) || 'g'; return '<tr class="x' + k + '" data-' + (k === 'g' ? 'r' : 'a') + '="sup:' + E(z.id) + '"><td>' + (n + 1) + '</td><td>' + ic(k) + '</td><td class="n">' + nm(z.n) + '</td><td>' + F(z.goods) + '</td><td>' + F(z.paid) + '</td><td>' + (z.bal == null ? '—' : z.wal > 0 && !z.bal ? '<span>جمع</span> ' + F(z.wal) : F(z.bal)) + '</td></tr>' + under('sup:' + z.id, 6); }), ['46px', '38px', 'auto', '88px', '76px', '92px'], ['نمبر', '', 'بیوپاری کا نام', 'مال کی رقم', 'ادا کیے', 'کل بقایا']);
-    function card(i, t, rows){ return '<div class="card"><div class="ct">' + svg('k', i) + t + '</div>' + rows.map(function(x){ return '<div class="cr ' + (x[2] || '') + '"><span>' + rich(x[0]) + '</span><strong>' + rich(x[1]) + '</strong></div>'; }).join('') + '</div>'; }
     var gap = R0(R.sale) - R.got, left = C.open + C.cin - C.buy - C.out - C.exp;
-    var cards = card(BOX, 'سٹاک کا خلاصہ', [['چیک کی گئی چیزیں', R.kinds], ['کل مقدار', F(R.load) + ' نگ'], ['تقسیم شدہ مقدار', F(R.sold) + ' نگ'], ['باقی مقدار', F(R.left) + ' نگ', 'gg']])
-      + card(COIN, 'مالی خلاصہ', [[w + ' کے بل (' + R.bills.length + ' گاہک)', F(R0(R.sale)) + ' روپے'], [w + ' کی وصولی (' + R.gotN + ' گاہک)', F(R.got) + ' روپے'], [gap >= 0 ? 'بل وصولی سے زیادہ' : 'وصولی بل سے زیادہ', F(Math.abs(gap)) + ' روپے'], ['گڑبڑ کی رقم', F(R.off) + ' روپے', R.off ? 'rr' : 'gg']]);
+    var cards = wide(COIN, 'مالی خلاصہ', [[w + ' کے بل (' + R.bills.length + ' گاہک)', F(R0(R.sale)) + ' روپے'], [w + ' کی وصولی (' + R.gotN + ' گاہک)', F(R.got) + ' روپے'], [gap >= 0 ? 'بل وصولی سے زیادہ' : 'وصولی بل سے زیادہ', F(Math.abs(gap)) + ' روپے'], ['گڑبڑ کی رقم', F(R.off) + ' روپے', R.off ? 'rr' : 'gg']]);
     var cells = (C.open ? [['صبح کا کیش', C.open, '']] : []).concat([['نقد آیا', C.cin, ''], ['نقد خریداری', C.buy, 'm'], ['بیوپاری کو نقد', C.out, 'm'], ['خرچے', C.exp, at.exp ? 'm ' + (lv(at.exp) === 'r' ? 'rr' : 'xa') : R.expN || !R.bills.length ? 'm' : 'no'], [left >= 0 ? 'نقد بچا' : 'نقد کم پڑا', Math.abs(left), left >= 0 ? 'gg' : 'rr'], ['جاز کیش، بینک وغیرہ', C.other, 'o']]);
     var cash = '<div class="cw"><div class="cash"><div class="ch">' + w + ' کا کیش</div>' + cells.map(function(x){ return '<div class="cc ' + x[2] + '"><span>' + x[0] + '</span><strong>' + (x[2][0] === 'm' && x[1] ? '− ' : '') + F(R0(x[1])) + '</strong>' + (x[2] === 'no' ? '<em>خرچہ نہیں لکھا جا رہا۔ صدام بھائی، آپ خرچہ مکمل لکھا کریں تاکہ آپ کا گلے کا حساب کتاب ٹھیک رہے</em>' : '') + '</div>'; }).join('') + '</div>' + pms('exp', true) + '</div>';
     var tips = R.info.slice(0, 3); if(R.info.length > 3) tips.push('اور ' + (R.info.length - 3) + ' بل بدلے یا کینسل ہوئے');
@@ -62995,7 +63015,7 @@ html body .pbtPw686:active{transform:scale(.92)}
     return ART + '<header><div class="up' + up[0] + '">' + rich(up[1]) + '</div><img src="./icons/fm-basket.png" alt=""><h1>صدام حسین، تازہ ترین چیکنگ رپورٹ</h1><svg class="ck" viewBox="0 0 108 108" style="stroke:#0a8216"><rect x="6" y="4" width="66" height="84" rx="8" fill="#fff"/><path d="M20 26h38M20 42h38M20 58h24"/><circle cx="76" cy="76" r="27" fill="#0a8f16" stroke="#fff"/><path d="M63 77l9 9 17-19" stroke="#fff" stroke-width="7"/></svg>'
       + '<div class="dt" data-a="dates">' + dlab(day) + '</div></header>'
       + '<div class="t ' + kind + '"' + (P.length ? ' data-a="next"' : '') + '>' + (P.length ? svg('w', '<path d="M20 4L38 36H2z"/><path d="M20 15v11M20 31v.1"/>') : kind === 'ok' ? svg('w', '<circle cx="20" cy="20" r="18" stroke="none" fill="#fff"/><path d="M12 21l6 6 11-13" stroke="#0a8216" stroke-width="4.5"/>') : '') + '<span>' + rich(H[1]) + '</span></div>'
-      + '<div>' + tabs + '</div>' + cash + '<div class="cards">' + cards + '</div>'   /* پہلے کام (بل، بیوپاری، کیش)، سب خلاصے آخر میں (مالک کا حکم) */
+      + '<div>' + tabs + '</div>' + cash + cards   /* پہلے دن کا کام، سب خلاصے آخر میں (مالک کا حکم) */
       + '<div class="sum"><div class="st">' + svg('k', CLIP) + 'چیکنگ کا خلاصہ</div>' + sum + '</div>'
       + '<footer>' + (tips.length ? '<small>' + tips.map(rich).join(' • ') + '</small>' : '') + '<div class="fl">' + rich(end) + '</div><div class="no1"><span>صفحہ ' + rich('1') + ' از ' + rich('1') + '</span></div></footer>';
   }
@@ -63010,7 +63030,7 @@ html body .pbtPw686:active{transform:scale(.92)}
   }
   function big(){ return BIG; }
   function rows(){ /* گاہک بڑھیں تو قطاریں خود چھوٹی، پھر بھی نہ آئیں تو صفحہ لمبا */
-    var p = el('.pg'); for(var r = 44; r >= 32; r--){ p.style.setProperty('--r', r + 'px'); if(p.offsetHeight <= 1870) return; }
+    var p = el('.pg'); for(var r = 44; r >= 36; r--){ p.style.setProperty('--r', r + 'px'); if(p.offsetHeight <= 1870) return; }
   }
   /* 📅 تاریخ کی گولی اور فہرست کی ہر لائن ایک ہی چیز سے بنتی ہے: وہی دن، وہی تاریخ، وہی فاصلہ (مالک کا حکم: بیچ میں خالی جگہ نہیں) */
   function dlab(d){ return '<i>' + WD[new Date(d + 'T12:00:00').getDay()] + '</i><span dir="ltr">' + d.split('-').reverse().join('-') + '</span><em>▾</em>'; }
@@ -63024,7 +63044,7 @@ html body .pbtPw686:active{transform:scale(.92)}
   function old(){ return day < bizCurrentDate() && reps()[day]; }
   function paint(force){
     if(!D.getElementById('fmDr664') || !S0) return; var h;
-    try{ h = page(old() || compute(day)); }catch(e){ h = '<div class="t bad" style="margin-top:60px">رپورٹ نہیں بن سکی، ہیلپ ڈیسک کو بتائیں</div>'; try{ console.error(e); if(!paint.told && W.PBTHelp && PBTHelp.crash){ paint.told = 1; PBTHelp.crash(e, { file: 'fmDayRep664', shot: false }); } }catch(x){} }
+    try{ h = page(old() || full(day)); }catch(e){ h = '<div class="t bad" style="margin-top:60px">رپورٹ نہیں بن سکی، ہیلپ ڈیسک کو بتائیں</div>'; try{ console.error(e); if(!paint.told && W.PBTHelp && PBTHelp.crash){ paint.told = 1; PBTHelp.crash(e, { file: 'fmDayRep664', shot: false }); } }catch(x){} }
     var tb = el('.top0'), bar = '<button type="button" class="wa" data-a="share">' + WA + 'واٹس ایپ شیئر</button><button type="button" class="sv" data-a="save">' + FD + 'محفوظ کریں</button><i></i><button type="button" data-a="zoom" aria-label="بڑا کریں">🔍</button><button type="button" class="rf' + (st.busy ? ' go" disabled' : '"') + ' data-a="pull" aria-label="ریفریش">' + RF + '</button><button type="button" data-a="close" aria-label="بند کریں" style="font-family:Arial">✕</button>';
     if(tb._bar !== bar){ tb._bar = bar; tb.innerHTML = bar; }   /* ہر 3 سیکنڈ دوبارہ نہ لکھیں، ورنہ گھومنا جھٹکا کھاتا ہے */
     if(h === last && !force) return shSoon(); if(h !== last){ last = h; el('.pg').innerHTML = h; el('.pg').classList.toggle('few', !/<table/.test(h)); rows(); } zoom(big() ? Z : fitZ(), null, null); shSoon();
