@@ -10769,8 +10769,9 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#678'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '👆 فنگر پرنٹ اب بار بار نہیں مانگے گی: ایک بار کھول لی تو واٹس ایپ، کال یا اسکرین بند ہونے کے بعد 15 منٹ کے اندر واپس آنے پر سیدھی کھلی ملے گی۔ ایپ پوری بند کر کے کھولیں تو پہلے کی طرح پوچھے گی۔';
+const APP_BUILD_VERSION = 'FM#679'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '📋 کمزور نیٹ میں مٹائی ہوئی بکنگ اب واپس نہیں آتی، اور مال بانٹتے وقت ہر گاہک پر رکنا نہیں پڑتا۔';
+const UPDATE_NOTE_678 = '👆 فنگر پرنٹ اب بار بار نہیں مانگے گی: ایک بار کھول لی تو واٹس ایپ، کال یا اسکرین بند ہونے کے بعد 15 منٹ کے اندر واپس آنے پر سیدھی کھلی ملے گی۔ ایپ پوری بند کر کے کھولیں تو پہلے کی طرح پوچھے گی۔';
 const UPDATE_NOTE_677 = '👤 بل پر گاہک کا نام اب دکان کے نام جتنا بڑا اور موٹا، پورے خانے میں، ہر ڈیزائن پر۔ انگلش اور ہندسوں والے نام (جیسے 8=waseem) بھی صاف۔ رقموں کے آخر میں بے کار «.0» ختم۔';
 const UPDATE_NOTE_676 = '📄 گاہک کا بل اب پورے A4 صفحے پر، 30 خوبصورت ڈیزائنوں میں: روز خود نیا ڈیزائن، «اگلا / پچھلا» سے اپنی مرضی کا؛ موٹی لکھائی، ہر چیز اپنے ڈبے میں، 60 چیزیں ایک صفحے پر، زوم پر صاف۔ واٹس ایپ تصویر، PDF اور پرنٹ کے بٹن بل کے نیچے۔';
 const UPDATE_NOTE_675 = '🔁 «بیوپاری بدلیں» اور «خریداری میں ترمیم» اب اور محفوظ: تصدیق کے دوران دوسرے فون سے نیا حساب آ جائے تو ایپ تازہ بقایا دکھا کر دوبارہ پوچھتی ہے، رقم غلط کھاتے میں نہیں جاتی۔';
@@ -22987,6 +22988,20 @@ function _advRememberDeleted(id){
   if(!advDeletedIds.includes(id)) advDeletedIds.push(id);
   if(advDeletedIds.length > 800) advDeletedIds = advDeletedIds.slice(-800);
   try{ saveToStorage('advDeletedIds', advDeletedIds); }catch(e){}
+  _advRememberDelWho(id);
+}
+/* 🗑️ FM#679: حذف نمبر کے ساتھ اس آرڈر کی پہچان (بننے کا وقت) بھی — نیٹ بند میں مٹایا ہوا، ابھی سرور پر نہ گیا آرڈر دوسرا فون سیف الماری سے اٹھا لائے
+   تو یہ فون پہچان کر سرور سے بھی مٹائے، واپس نہ لے آئے (29 دسمبر: ٹماٹر کی 4 مٹائی ہوئی بکنگ واپس آ گئی تھیں) */
+let advDeletedWho = loadFromStorage('advDeletedWho', null) || {};
+function _advRememberDelWho(id){
+  try{
+    let o = (advanceOrdersData || []).find(x => x && x.id === id);
+    if(!o && typeof svMem !== 'undefined'){ let u = -1; const me = (AppState.currentUser && AppState.currentUser.name) || ''; svMem.forEach(e => { if(e && e.k === 'order' && e.snap && e.snap.id === id && (e.snap.employeeName || '') === me && (e.u || 0) > u){ u = e.u || 0; o = e.snap; } }); }
+    if(!o || !o.createdAt) return;
+    advDeletedWho[id] = String(o.createdAt);
+    const k = Object.keys(advDeletedWho); if(k.length > 300) k.sort((a, b) => a - b).slice(0, k.length - 300).forEach(x => { delete advDeletedWho[x]; });
+    saveToStorage('advDeletedWho', advDeletedWho);
+  }catch(e){}
 }
 function _advMergeDeletedList(list){
   (Array.isArray(list) ? list : []).forEach(id => { if(!advDeletedIds.includes(id)) advDeletedIds.push(id); });
@@ -36747,10 +36762,12 @@ function _advVaultHeal(quiet){
     if(typeof svMem === 'undefined' || !svMem.size) return 0;
     const have = new Set((advanceOrdersData || []).map(o => o && o.id)), del = new Set(advDeletedIds || []);
     const lim = Math.max(ADV_HEAL_FROM, Date.now() - 2 * 86400000), best = new Map();
+    const srv = !!(window.fmAoSrv && window.fmAoSrv.on && window.fmAoSrv.on()), me0 = (AppState.currentUser && AppState.currentUser.name) || '';
     svMem.forEach(e => {
       if(!e || e.del || e.k !== 'order' || !e.snap) return;
       const sn = e.snap; if(sn.id == null || have.has(sn.id) || del.has(sn.id)) return;
       if(sn.status === 'fulfilled' || sn.stockReleased) return;
+      if(srv && sn.employeeName && sn.employeeName !== me0) return; // 🛟 FM#679: بکنگ سرور پر ہو تو صرف اپنا لکھا آرڈر واپس؛ دوسرے کا آرڈر اسی کا فون بھیجتا ہے (اس نے مٹایا ہو تو یہاں سے زندہ نہ ہو)
       const t = Date.parse(sn.createdAt || e.ts || ''); if(!(t >= lim)) return;
       const prev = best.get(sn.id); if(!prev || (e.u || 0) > (prev.u || 0)) best.set(sn.id, e);
     });
@@ -37171,13 +37188,15 @@ function pdOnQtyChange(el){
   });
 }
 // ---------- اصل کام: کسٹمر کے ایک ہی کھلے ڈرافٹ میں اس سبزی کی مقدار لگانا/بدلنا/ہٹانا ----------
+// 📶 FM#679: سٹاک ابھی ابھی تازہ نہ ہو سکا ہو (کمزور نیٹ) تو اگلے 25 سیکنڈ ہر گاہک پر دوبارہ 7 سیکنڈ نہ رکے؛ آرڈر «تصدیق باقی» بنتا ہے، نیٹ آتے ہی خود جانچ
+function _pdNetBad(){ return Date.now() - (window._pdFailAt || 0) < 25000; }
 async function pdApplyQty(cid, q, vid, chNo){
   // 🧾 #623 (مالک کا حکم، 16 دسمبر 2026 — سوراخ 3): منشی کی اسکرین صرف اپنے فون کا پرانا ریکارڈ دیکھتی تھی — دو فون ایک ساتھ لکھیں تو دونوں کو پورا مال خالی دکھتا۔
   //   اب مقدار بڑھانے سے پہلے کلاؤڈ سے تازہ سٹاک + سب فونوں کی بکنگ (ہر 6 سیکنڈ میں ایک بار، زیادہ سے زیادہ 7 سیکنڈ؛ نیٹ نہ ہو تو اسی فون کا ریکارڈ)
   try{
-    if(q > 0 && navigator.onLine !== false && typeof window._bkFreshen590 === 'function' && Date.now() - (window._pdFresh623 || 0) > 6000){
+    if(q > 0 && navigator.onLine !== false && typeof window._bkFreshen590 === 'function' && Date.now() - (window._pdFresh623 || 0) > 6000 && !_pdNetBad()){
       window._pdFresh623 = Date.now();
-      await window._bkFreshen590();
+      window._pdFailAt = (await window._bkFreshen590()) ? 0 : Date.now();
       window._pdFresh623 = Date.now();
     }
   }catch(e){}
@@ -37193,7 +37212,7 @@ async function pdApplyQty(cid, q, vid, chNo){
   //   پھر بھی نہ ملے تو آرڈر «⏳ تصدیق باقی» (مال نہیں روکتا، نیٹ آتے ہی خود جانچ) — بکنگ بغیر تصدیق کبھی پکی نہیں
   let _pend379 = false;
   if(q > cur && Date.now() - (window._bkFreshOk379 || 0) > 15000){
-    let _fr = false; try{ if(typeof window._bkFreshen590 === 'function'){ _fr = await window._bkFreshen590(); window._pdFresh623 = Date.now(); } }catch(e){}
+    let _fr = false; try{ if(typeof window._bkFreshen590 === 'function' && !_pdNetBad()){ _fr = await window._bkFreshen590(); window._pdFresh623 = Date.now(); window._pdFailAt = _fr ? 0 : Date.now(); } }catch(e){}
     if(!_fr) _pend379 = true; else order = pdFindOpenDraft(cid);
   }
   // چالان سے زیادہ مال نہیں لگ سکتا
@@ -37259,8 +37278,8 @@ async function pdApplyQty(cid, q, vid, chNo){
   }
   if((order.items || []).length === 0){
     // ڈرافٹ میں کچھ نہ بچا — خالی آرڈر نہ رہے
-    advanceOrdersData = advanceOrdersData.filter(o => o.id !== order.id);
     _advRememberDeleted(order.id);
+    advanceOrdersData = advanceOrdersData.filter(o => o.id !== order.id);
   } else {
     reserveOrderStock(order.items);
   }
@@ -62500,7 +62519,7 @@ html body .pbtPw686:active{transform:scale(.92)}
       if(l && c !== idn(l)){ clash(l, more); l = null; ch = true; }
       if(!l && gone(x.id)){
         // فون پر یہ نمبر حذف درج ہے: وہی آرڈر ہو تو حذف سرور پر بھی جائے، کوئی اور آرڈر ہو تو وہ آنے دیا جائے
-        var mine = (b && b.c) || TR[x.id] || (OB && OB[x.id] ? idn(pj(OB[x.id])) : '');
+        var mine = (b && b.c) || TR[x.id] || (OB && OB[x.id] ? idn(pj(OB[x.id])) : '') || (advDeletedWho || {})[x.id] || '';
         if(mine && mine === c){ B[x.id] = { s: sv, ut: x.ut, c: c, f: idf(x.o) }; return; }
         ungone(x.id);
       }
@@ -62848,7 +62867,7 @@ html body .pbtPw686:active{transform:scale(.92)}
     };
   })();
 
-  W.fmAoSrv = { report: report, push: _aoPush, seed: seed, off: turnOff, gc: gc, state: function(){ return { S: S, B: B, OB: OB, TR: TR, MB: MB }; }, mirrorNow: function(){ return mirror(true); } };
+  W.fmAoSrv = { on: on, report: report, push: _aoPush, seed: seed, off: turnOff, gc: gc, state: function(){ return { S: S, B: B, OB: OB, TR: TR, MB: MB }; }, mirrorNow: function(){ return mirror(true); } };
 })();
 </script>
 <script type="text/fm-boot" id="fmSig661js">
