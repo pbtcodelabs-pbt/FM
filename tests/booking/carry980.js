@@ -3,7 +3,7 @@ const { chromium, fs, ok, init, phone } = require('./lib.js'); const OUT = proce
 (async () => {
   const b = await chromium.launch(); init([]); const p = await phone(b, 'admin', 'صدام', { width: 360, height: 780 }), errs = p.errs;
   await p.evaluate(() => {
-    window.ownerGateShow = () => {}; { const st = document.createElement('style'); st.textContent = '#ownerGate{display:none!important}'; document.head.appendChild(st); } window.D0 = bizCurrentDate(); window.day = n => { const d = new Date(D0 + 'T12:00:00'); d.setDate(d.getDate() + n); return localDateKey(d); };
+    localStorage.setItem('fmLk682', 'off'); /* یہاں صرف حساب؛ تالے locks682 میں */    window.ownerGateShow = () => {}; { const st = document.createElement('style'); st.textContent = '#ownerGate{display:none!important}'; document.head.appendChild(st); } window.D0 = bizCurrentDate(); window.day = n => { const d = new Date(D0 + 'T12:00:00'); d.setDate(d.getDate() + n); return localDateKey(d); };
     const v = findVariantByVariantId(11); [v.purchase = 1, v.sellLabor = 1, v.retail = 1];
     window.reset = bal => { invoicesData = []; paymentsData = []; recoveryListData = []; fmBillNoRecOk.clear(); financeDummy.cashInHand = 0; customersData = [{ customer_id: 5, name: 'ٹیسٹ گاہک', phone: '', area: '', total_receivable: bal, wallet_balance: 0, walletHistory: [], shortAdj: [] }, { customer_id: 6, name: 'دوسرا گاہک', phone: '', area: '', total_receivable: 9000, wallet_balance: 0, walletHistory: [], shortAdj: [] }]; Billing.cart = []; fmCarryReset(); try{ populateCustomerDropdown(); }catch(e){} return customersData[0]; };
     window.seq = 0;
