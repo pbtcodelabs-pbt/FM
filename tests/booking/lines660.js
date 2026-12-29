@@ -5,7 +5,7 @@ const ok = (c, m) => { console.log((c ? '✅ ' : '❌ ') + m); if(!c) process.ex
   const b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 412, height: 860 }, deviceScaleFactor: 2 });
   await ctx.route('**/*', r => { const u = new URL(r.request().url()); return u.hostname === '127.0.0.1' ? r.continue() : fs.handle(r); });
   const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept());
-  await p.goto('http://127.0.0.1:8765/' + PAGE); await p.waitForTimeout(6000);
+  await p.goto('http://127.0.0.1:8765/' + PAGE); await p.waitForTimeout(6000); await p.evaluate(() => { window.FM_A4_BILL = false; }); /* FM#676: یہ ٹیسٹ چھپے ہوئے تھرمل بل کا ہے */
   await p.evaluate(() => { AppState.currentRole = 'admin'; AppState.currentUser = { name: 'صدام' }; recoveryListData = []; invoicesData = [];
     const at = d => d + 'T12:00:00.000Z', W = [], P = [];
     const pay = (d, a, via, id) => { W.push({ type: 'receivable_collected', amount: a, date: d, via, at: at(d) }); P.push({ payment_id: id, direction: 'in', party_type: 'customer', party_id: 5, amount: a, biz_date: d, date: d, created_at: at(d), method: via, note: 'ریکوری لسٹ' }); };
