@@ -10769,8 +10769,9 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#681'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🧹 سارا سٹاک زیرو کرتے وقت اب «بکنگ زیادہ» والا جھوٹا الارم نہیں آتا۔';
+const APP_BUILD_VERSION = 'FM#682'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🔒 پیسے اور مال کا ایک کام پوری دکان میں ایک ہی بار: دو فون ایک ساتھ وہی وصولی، بل، حذف یا ترمیم کریں تو دوسرا رک جاتا ہے۔ نیٹ بند ہو تب بھی کوئی کام نہیں رکتا، اور کمزور نیٹ پر منشی کی بکنگ فوراً ہوتی ہے۔ چالان کی آمد اس کی بکنگ سے کم نہیں کی جا سکتی۔';
+const UPDATE_NOTE_681 = '🧹 سارا سٹاک زیرو کرتے وقت اب «بکنگ زیادہ» والا جھوٹا الارم نہیں آتا۔';
 const UPDATE_NOTE_680 = '🔒 بکنگ کا پکا تالا: چالان یا سٹاک سے زیادہ بکنگ نہیں ہوتی، دو فون ایک ساتھ لکھیں تب بھی۔ زائد یا ایک ہی گاہک کی دوہری بکنگ ہوم پر فوراً نظر آتی ہے۔ منشی کی سکرین پر چھپی بکنگ اب نظر آتی ہے۔ رپورٹ میں بک ہوا مال بھی لکھا آتا ہے۔ مٹایا ہوا بل یا ادائیگی کسی فون سے واپس نہیں آتی۔';
 const UPDATE_NOTE_679 = '📋 کمزور نیٹ میں مٹائی ہوئی بکنگ اب واپس نہیں آتی، اور مال بانٹتے وقت ہر گاہک پر رکنا نہیں پڑتا۔';
 const UPDATE_NOTE_678 = '👆 فنگر پرنٹ اب بار بار نہیں مانگے گی: ایک بار کھول لی تو واٹس ایپ، کال یا اسکرین بند ہونے کے بعد 15 منٹ کے اندر واپس آنے پر سیدھی کھلی ملے گی۔ ایپ پوری بند کر کے کھولیں تو پہلے کی طرح پوچھے گی۔';
@@ -18340,6 +18341,11 @@ function finalizeInvoice(){
   }
 
   // ---------- کسٹمر کا بقایہ کتنا تھا، اس بل سے پہلے (پرنٹ پر مستقل طور پر یہی نظر آئے گا، بعد میں کچھ بھی بدلے) ----------
+  // 🔒 FM#682: یہی بکنگ دوسرے فون پر بل بن چکی ہو، یا مال اسی لمحے دوسرے فون سے نکلا ہو تو بل نہیں بنتا (نیٹ نہ ہو تو بل نہیں رکتا)
+  {
+    const _bo = Billing.sourceAdvanceOrderId != null ? (advanceOrdersData || []).find(o => o.id === Billing.sourceAdvanceOrderId) : null, _n0 = invoicesData.length, _i0 = invoicesData[0];
+    if(!fmLk(_bo ? fmLkKey.ord(_bo) : 'bill', { what: 'بل: ' + customer.name, items: Billing.cart, noClaim: !_bo, same: () => !!_bo && _bo.status !== 'fulfilled', done: () => invoicesData.length > _n0 || invoicesData[0] !== _i0 }, () => finalizeInvoice())) return;
+  }
   const previousBalance = customer ? customer.total_receivable : 0;
 
   // ---------- Invoice بنائیں (صرف Admin یہاں تک پہنچتا ہے) ----------
@@ -18625,16 +18631,17 @@ function closeScreenshotFullscreen(){
 // ---------- ابھی Approve/Reject کا اصل عمل (بقایا کم کرنا، walletHistory بنانا) اگلے مراحل (4 اور 6) میں بنے گا —
 // فی الحال صرف پیغام دکھا کر بتاتے ہیں کہ یہ حصہ زیرِ تعمیر ہے ----------
 // ---------- 🧪 Phase 4 (Step 4): Approve دباتے ہی کسٹمر کا بقایا (total_receivable) خودکار کم ہو جائے ----------
-function approvePendingPayment(){
-  const p = pendingBillsData.find(x => x.pending_id === activeReviewPendingId);
-  if(!p) return;
+function approvePendingPayment(_go){
+  const p = pendingBillsData.find(x => x.pending_id === (_go || activeReviewPendingId));
+  if(!p || p.status !== 'pending') return;
   const cust = customersData.find(c => c.customer_id === p.customer_id);
   if(!cust){
     alert('⚠️ یہ کسٹمر ریکارڈ میں نہیں ملا — شاید ڈیلیٹ ہو چکا ہے۔');
     return;
   }
-  if(!confirm(`کیا آپ ${cust.name} کی Rs. ${(p.amount||0).toLocaleString()} کی پیمنٹ منظور کرنا چاہتے ہیں؟\nمنظوری کے بعد ان کا بقایا خودکار کم ہو جائے گا۔`)) return;
+  if(!_go && !confirm(`کیا آپ ${cust.name} کی Rs. ${(p.amount||0).toLocaleString()} کی پیمنٹ منظور کرنا چاہتے ہیں؟\nمنظوری کے بعد ان کا بقایا خودکار کم ہو جائے گا۔`)) return;
 
+  if(!fmLk(fmLkKey.pb(p), { what: 'پیمنٹ: ' + cust.name, same: () => p.status === 'pending' }, () => approvePendingPayment(p.pending_id))) return; // 🔒 FM#682
   const balanceBefore = cust.total_receivable || 0;
   cust.total_receivable = Math.max(0, balanceBefore - (p.amount || 0));
 
@@ -18662,6 +18669,11 @@ function approvePendingPayment(){
   alert(`✅ پیمنٹ منظور ہو گئی۔\n${cust.name} کا نیا بقایا: Rs. ${cust.total_receivable.toLocaleString()}`);
 }
 // ---------- 🧪 Phase 4 (Step 14): Reject کا اصل عمل — وجہ لینا اور status رکھنا ----------
+// 🔒 FM#682: ایک فون منظور کرے تو دوسرا مسترد نہیں کر سکتا
+function fmPbReject(p, go){
+  if(p.status !== 'pending') return;
+  if(fmLk(fmLkKey.pb(p), { what: 'مسترد: ' + (p.customer_name || ''), same: () => p.status === 'pending' }, () => { if(p.status === 'pending') go(); })) go();
+}
 function rejectPendingPayment(){
   const p = pendingBillsData.find(x => x.pending_id === activeReviewPendingId);
   if(!p) return;
@@ -18673,6 +18685,7 @@ function rejectPendingPayment(){
     return;
   }
 
+  fmPbReject(p, () => {
   p.status = 'rejected';
   p.admin_note = reason.trim();
   p.acknowledged = false;
@@ -18684,6 +18697,7 @@ function rejectPendingPayment(){
   pushPendingBillsToCloud(); // ---------- ☁️ صدام کی ہدایت (6 ستمبر، قدم 4): پیمنٹ مسترد ہوتے ہی فوراً کلاؤڈ میں ----------
 
   alert(`❌ پیمنٹ مسترد کر دی گئی۔\nکسٹمر کو یہ وجہ نظر آئے گی: ${p.admin_note}`);
+  });
 }
 function renderPendingReview(){
   const p = pendingBillsData.find(x => x.pending_id === activeReviewPendingId);
@@ -18760,6 +18774,7 @@ function addReviewItem(variantId){
 function approvePendingBill(){
   const p = pendingBillsData.find(x => x.pending_id === activeReviewPendingId);
   if(!p) return;
+  if(p.status !== 'pending'){ alert('✅ یہ بل پہلے ہی ' + (p.status === 'approved' ? 'منظور' : 'مسترد') + ' ہو چکا ہے۔'); return; } // 🔒 FM#682
   // 🔒 FM#594: منظوری پر بھی بل اصل سٹاک سے زیادہ نہیں بن سکتا (دو سیلزمین ایک ہی آخری مال پر بل بھیج دیں تو سٹاک منفی نہ جائے)
   try{
     if(stockGuardOn()){
@@ -18784,6 +18799,7 @@ function approvePendingBill(){
     openChalanPicker(item.variant_id, item.qty, item.chalanAlloc || null, (alloc) => { item.chalanAlloc = alloc; });
   }, () => approvePendingBill(), 'اس بل');
   if(!okCh) return;
+  if(!fmLk(fmLkKey.pb(p), { what: 'منشی کا بل: ' + (p.customer_name || ''), items: p.items, same: () => p.status === 'pending', done: () => p.status === 'approved' }, () => { activeReviewPendingId = p.pending_id; approvePendingBill(); })) return; // 🔒 FM#682
 
   const customer = p.customer_id ? customersData.find(c => c.customer_id === p.customer_id) : null;
   const subtotal = p.items.reduce((s,i) => s + i.qty*i.unitPrice, 0);
@@ -18894,6 +18910,7 @@ function rejectPendingBill(){
     return;
   }
 
+  fmPbReject(p, () => {
   p.status = 'rejected';
   p.admin_note = reason.trim();
   p.acknowledged = false;
@@ -18902,6 +18919,7 @@ function rejectPendingBill(){
   renderPendingBillsBanner();
   pushPendingBillsToCloud(); // ---------- ☁️ صدام کی ہدایت (6 ستمبر، قدم 4): بل مسترد ہوتے ہی فوراً کلاؤڈ میں — سیلزمین کسی بھی ڈیوائس سے وجہ فوراً دیکھ سکے ----------
   alert(`❌ بل مسترد کر دیا گیا۔ ${p.salesman_name} اگلی بار Billing کھولنے پر یہ وجہ دیکھ لے گا۔`);
+  });
 }
 
 
@@ -22239,6 +22257,7 @@ function saveChalanAccounting(variantId, chalanNo){
   const newSupplier = src === 'cash' ? null : suppliersData.find(s => String(s.supplier_id) === String(src));
   if(src !== 'cash' && !newSupplier){ alert('بیوپاری نہیں ملا'); return; }
   const newAmount = newSupplier ? Math.round(qtyForBill * rate) : 0;
+  if(!fmLk(fmLkKey.ch(v, c), { what: 'چالان #' + chalanNo + ' کا حساب: ' + (p ? p.name : ''), same: () => true }, () => saveChalanAccounting(variantId, chalanNo))) return; // 🔒 FM#682
 
   // ---------- کھاتہ: پہلے سے درج رقم (اگر کوئی) واپس، نئی رقم جمع ---------- -->
   let suppliersChanged = false;
@@ -22329,16 +22348,25 @@ async function editChalanQty(variantId, chalanNo){
   if(nq === old) return;
   if(nq < sold){ await uAlert('⚠️ کم نہیں ہو سکتی', `اس چالان سے ${sold} پہلے ہی بک چکا ہے — آمد ${sold} سے کم نہیں ہو سکتی۔`, 'red'); return; }
   const delta = _chRound(nq - old);
+  { const _lo = fmChLow682(v, c, delta); if(_lo){ await uAlert('🔒 کم نہیں ہو سکتی', _lo, 'red'); return; } } // 🔒 FM#682
   const rows = [{ label: 'پرانی آمد', value: String(old) }, { label: 'نئی آمد', value: String(nq), big: true }, { label: 'سٹاک میں فرق', value: (delta > 0 ? '+' : '') + delta, bg: delta > 0 ? '#dcfce7' : '#fee2e2', fg: delta > 0 ? '#14532d' : '#7f1d1d' }];
   const booked = c.bookedSupplierId != null && Number(c.rate) > 0;
   if(booked) rows.push({ label: 'بیوپاری کے کھاتے میں فرق', value: 'Rs. ' + Math.round(delta * Number(c.rate)).toLocaleString('en-US') });
   if(!(await uDialog({ title: '✅ تصدیق', message: `<b>${nm}</b> — چالان #${chalanNo} کی آمد بدلیں؟`, rows, okText: '✅ ہاں، درست کریں', cancelText: '✖ نہیں', tone: 'green' }))) return;
+  { const _k = fmLkKey.ch(v, c); if(!(await fmLkA(_k, { what: 'چالان #' + chalanNo + ' کی آمد: ' + nm, same: () => true }))) return; if(fmLkKey.ch(v, c) !== _k || (Number(c.origQty != null ? c.origQty : c.qty) || 0) !== old || !(v.chalans || []).includes(c)){ await uAlert('⚠️ چالان بدل گیا', 'چالان ابھی تازہ ہوا ہے — دوبارہ کھول کر کوشش کریں۔'); return; } } // 🔒 FM#682
   _chApplyQty(v, c, old, nq, delta);
   try{ renderChalanRateModal(); }catch(e){}
   try{ if(document.getElementById('stockAdjustmentListWrap')) renderStockAdjustmentScreen(document.getElementById('stockAdjSearchInput')?.value || ''); }catch(e){}
   uAlert('✅ درست ہو گیا', `${nm} — چالان #${chalanNo} کی آمد ${old} سے ${nq} ہو گئی، سٹاک ${delta > 0 ? '+' : ''}${delta}۔`, 'green');
 }
 /* FM2511WE548 (ہیلپ ڈیسک #421): آمد بدلنے کا اصل حساب الگ فنکشن — «✏️ ایڈٹ» کی ایک ہی شیٹ (آمد + خرید + مزدوری + قیمت فروخت + بیوپاری) بھی یہی استعمال کرتی ہے؛ حساب وہی پرانا */
+/* 🔒 FM#682: چالان کی آمد اتنی کم نہیں ہو سکتی کہ اس کی بکنگ (تصدیق باقی سمیت) سے مال کم رہ جائے */
+function fmChLow682(v, c, delta){
+  if(!(delta < 0)) return '';
+  const B = pdBooked(v.variant_id), bc = Number(B.m[c.chalanNo]) || 0, left = _chRound((Number(c.qty) || 0) + delta), all = _chRound((Number(v.stock) || 0) + delta);
+  const need = left < bc - 0.001 ? _chRound(bc - left) : all < B.all - 0.001 ? _chRound(B.all - all) : 0;
+  return need > 0 ? `چالان #${c.chalanNo} پر ${bc || B.all} بک ہے، اتنی کمی کے بعد ${Math.max(0, bc ? left : all)} بچے گا۔ پہلے بکنگ میں سے ${need} کم کریں۔` : '';
+}
 function _chApplyQty(v, c, old, nq, delta){
   if(c.munshiQty == null) c.munshiQty = old; // منشی کی لکھی اصل مقدار یاد رہے
   c.origQty = nq;
@@ -22597,7 +22625,7 @@ function chSplitUpdateSummaries(){
       + `📊 سابقہ بقایا ${rs(before - wallet)} ← نیا ${after}`;
   });
 }
-function saveChalanSplit(){
+function saveChalanSplit(_go){
   const st = chSplitState; if(!st) return;
   if(!isChalanAdmin()){ alert('صرف ایڈمن'); return; }
   const {p, v} = findProductAndVariant(st.variantId); if(!v) return;
@@ -22623,10 +22651,11 @@ function saveChalanSplit(){
     return `• ${sn}: ${pt.qty} ناگ × ${pt.rate} = Rs. ${Math.round(pt.qty * pt.rate).toLocaleString()}`;
   });
   if(payTotal > 0) lines.push('', `💸 کل ادائیگی: Rs. ${payTotal.toLocaleString()}`);
-  if(!confirm(`✂️ ${p ? p.name : ''} #${st.chalanNo}\n\n${lines.join('\n')}\n\nتقسیم کر کے حساب محفوظ کریں؟`)) return;
+  if(!_go && !confirm(`✂️ ${p ? p.name : ''} #${st.chalanNo}\n\n${lines.join('\n')}\n\nتقسیم کر کے حساب محفوظ کریں؟`)) return;
   const _hc = fmHandCash(); // 💵 FM0111SU489
-  if(payTotal > _hc && !confirm(`ادائیگی (Rs. ${payTotal.toLocaleString()}) آپ کے موجودہ نقد (Rs. ${_hc.toLocaleString()}) سے زیادہ ہے۔ پھر بھی جاری رکھیں؟`)) return;
+  if(!_go && payTotal > _hc && !confirm(`ادائیگی (Rs. ${payTotal.toLocaleString()}) آپ کے موجودہ نقد (Rs. ${_hc.toLocaleString()}) سے زیادہ ہے۔ پھر بھی جاری رکھیں؟`)) return;
 
+  if(!fmLk(fmLkKey.ch(v, c), { what: 'چالان #' + st.chalanNo + ' کی تقسیم: ' + (p ? p.name : ''), same: () => true }, () => saveChalanSplit(true))) return; // 🔒 FM#682
   // ---------- چالان بانٹیں: بک چکا مال پہلے حصوں سے مانا جاتا ہے، کل سٹاک وہی رہتا ہے ----------
   const sold = _chRound(Math.max(0, st.orig - (Number(c.qty) || 0)));
   let soldLeft = sold;
@@ -31840,11 +31869,20 @@ function _pmRows(pm){
   const f = n => 'Rs. ' + Math.round(Number(n) || 0).toLocaleString('en-US');
   return [{ label: 'گاہک', value: pm.party_name || '', big: true }, { label: 'رقم', value: f(pm.amount), bg: '#dcfce7', fg: '#14532d' }, { label: 'تاریخ', value: String(bsPayDay(pm) || '').split('-').reverse().join('/') }, ...(pm.method ? [{ label: 'طریقہ', value: pm.method }] : [])];
 }
+// 🔒 FM#682: ایک ادائیگی / وصولی کو ایک وقت میں ایک ہی فون بدل یا حذف کر سکتا ہے؛ تصدیق کے بیچ ریکارڈ بدل گیا ہو تو بھی نہیں
+async function fmPmLk(pm, what){
+  const k = fmLkKey.pay(pm), same = () => (paymentsData || []).some(x => x && x.payment_id === pm.payment_id && fmLkKey.pay(x) === k);
+  if(!(await fmLkA(k, { hard: 1, what: what + ': ' + (pm.party_name || '') + ' — Rs. ' + Math.round(Number(pm.amount) || 0).toLocaleString('en-US'), same }))) return false;
+  if(same()) return true;
+  await uAlert('⚠️ ریکارڈ بدل گیا', 'کھاتہ ابھی تازہ ہوا ہے — دوبارہ کھول کر کوشش کریں۔'); return false;
+}
 async function pmDeleteCollection(pid){
   if(AppState.currentRole !== 'admin'){ await uAlert('🔒 صرف ایڈمن', 'وصولی صرف ایڈمن حذف کر سکتا ہے۔'); return; }
-  const { pm, c } = _pmFind(pid); if(!pm || !c) return;
+  let { pm, c } = _pmFind(pid); if(!pm || !c) return;
   if(!(await uDialog({ title: '⚠️ وصولی حذف کریں؟', message: 'یہ وصولی کھاتے سے نکل جائے گی اور گاہک کا بقایا اتنا <b>بڑھ جائے گا</b>۔ نقد ہو تو کیش سے بھی کم ہوگی۔', rows: _pmRows(pm), okText: 'ہاں، آگے', cancelText: '✖ واپس', tone: 'red' }))) return;
   if(!(await _askAdminPinForSerialMaster('وصولی حذف کرنا'))) return;
+  if(!(await fmPmLk(pm, 'وصولی حذف'))) return; // 🔒 FM#682
+  { const _f = _pmFind(pid); if(!_f.pm || !_f.c) return; pm = _f.pm; c = _f.c; }
   pauseCloudPolling && pauseCloudPolling(10000);
   const P = _pmUndo(c, pm);
   fmDelMark('pay', [pm.payment_id]); paymentsData = paymentsData.filter(x => x !== pm);
@@ -31855,7 +31893,7 @@ async function pmDeleteCollection(pid){
 }
 async function pmEditCollection(pid){
   if(AppState.currentRole !== 'admin'){ await uAlert('🔒 صرف ایڈمن', 'وصولی صرف ایڈمن بدل سکتا ہے۔'); return; }
-  const { pm, c } = _pmFind(pid); if(!pm || !c) return;
+  let { pm, c } = _pmFind(pid); if(!pm || !c) return;
   if(!(await uDialog({ title: '⚠️ وصولی بدلیں؟', message: 'وصولی بدلنے سے گاہک کا بقایا بھی بدل جائے گا۔ صرف غلطی درست کرنے کے لیے بدلیں۔', rows: _pmRows(pm), okText: 'ہاں، آگے', cancelText: '✖ واپس', tone: 'red' }))) return;
   if(!(await _askAdminPinForSerialMaster('وصولی بدلنا'))) return;
   const esc = x => (typeof escRlHtml === 'function' ? escRlHtml(x) : String(x == null ? '' : x).replace(/[<>"]/g, ''));
@@ -31873,6 +31911,8 @@ async function pmEditCollection(pid){
   let nDay = /^\d{4}-\d{2}-\d{2}$/.test(window.__pe.day || '') ? window.__pe.day : day;
   if(nDay > bizCurrentDate()) nDay = bizCurrentDate();
   if(pm.method === 'Wallet' && nAmt > (Number(c.wallet_balance) || 0) + (Number(pm.amount) || 0)){ await uAlert('⚠️ والٹ میں اتنی رقم نہیں', 'والٹ سے اتنی رقم نہیں کاٹی جا سکتی۔'); return; }
+  if(!(await fmPmLk(pm, 'وصولی بدلنا'))) return; // 🔒 FM#682
+  { const _f = _pmFind(pid); if(!_f.pm || !_f.c) return; pm = _f.pm; c = _f.c; }
   pauseCloudPolling && pauseCloudPolling(10000);
   const P = _pmUndo(c, pm);
   // نئی رقم دوبارہ لگائیں (پرانے بل پہلے)
@@ -31971,6 +32011,7 @@ async function supPmDelete(pid){
     message: isOut ? 'یہ ادائیگی کھاتے سے نکل جائے گی اور بیوپاری کا بقایا اتنا <b>بڑھ جائے گا</b>۔ دی ہوئی نقد کیش میں واپس آ جائے گی۔ چھوٹ بھی ساتھ ختم ہو گی۔' : 'یہ وصولی کھاتے سے نکل جائے گی اور بیوپاری کا بقایا / والٹ پہلے والا ہو جائے گا۔ لی ہوئی نقد کیش سے کم ہو جائے گی۔',
     rows: _supPmRows(pm), okText: 'ہاں، آگے', cancelText: '✖ واپس', tone: 'red' }))) return;
   if(!(await _askAdminPinForSerialMaster(isOut ? 'بیوپاری کی ادائیگی حذف کرنے کے لیے' : 'بیوپاری کی وصولی حذف کرنے کے لیے'))) return;
+  if(!(await fmPmLk(pm, 'ادائیگی حذف'))) return; // 🔒 FM#682
   { const _f = _supPmFind(pid); if(!_f.pm || !_f.s || Number(_f.pm.amount) !== _amt0){ await uAlert('⚠️ ریکارڈ بدل گیا', 'کھاتہ ابھی تازہ ہوا ہے — دوبارہ کھول کر کوشش کریں۔'); return; } pm = _f.pm; s = _f.s; } // 🔄 FM#657: PIN کے بعد تازہ کھاتہ
   try{ pauseCloudPolling && pauseCloudPolling(10000); }catch(e){}
   const before = Math.round(Number(s.total_payable) || 0);
@@ -32003,6 +32044,7 @@ async function supPmEdit(pid){
   if(nAmt <= 0){ await uAlert('⚠️ رقم درست نہیں', 'رقم صفر سے زیادہ ہو۔ پوری ادائیگی ختم کرنی ہو تو 🗑️ حذف دبائیں۔'); return; }
   let nDay = /^\d{4}-\d{2}-\d{2}$/.test(window.__sp.day || '') ? window.__sp.day : day;
   if(nDay > bizCurrentDate()) nDay = bizCurrentDate();
+  if(!(await fmPmLk(pm, 'ادائیگی بدلنا'))) return; // 🔒 FM#682
   { const _f = _supPmFind(pid); if(!_f.pm || !_f.s || Number(_f.pm.amount) !== _amt0){ await uAlert('⚠️ ریکارڈ بدل گیا', 'کھاتہ ابھی تازہ ہوا ہے — دوبارہ کھول کر کوشش کریں۔'); return; } pm = _f.pm; s = _f.s; } // 🔄 FM#657: PIN کے بعد تازہ کھاتہ
   try{ pauseCloudPolling && pauseCloudPolling(10000); }catch(e){}
   const oldDisc = Number(pm.discount) || 0;
@@ -32061,6 +32103,7 @@ async function supLedDelete(sid, i, amt){
     rows: [{ label: 'بیوپاری', value: s.name || '', big: true }, { label: isOut ? 'ادائیگی' : 'وصولی', value: 'Rs. ' + Math.round(a).toLocaleString('en-US'), bg: '#fee2e2', fg: '#7f1d1d' }, { label: 'تاریخ', value: String(h.date || '').slice(0, 10).split('-').reverse().join('/') }],
     okText: 'ہاں، آگے', cancelText: '✖ واپس', tone: 'red' }))) return;
   if(!(await _askAdminPinForSerialMaster(isOut ? 'بیوپاری کی ادائیگی حذف کرنے کے لیے' : 'بیوپاری کی وصولی حذف کرنے کے لیے'))) return;
+  if(!(await fmLkA('sl_' + sid + '_' + h.type + '_' + String(h.date || '').slice(0, 10) + '_' + Math.round(a * 100) + '_' + (Date.parse(h.at || '') || 0), { hard: 1, what: 'ادائیگی حذف: ' + (s.name || ''), same: () => _supLedGet(sid, i, amt).h === h }))) return; // 🔒 FM#682
   const chk = _supLedGet(sid, i, amt); if(chk.h !== h){ await uAlert('⚠️ ریکارڈ بدل گیا', 'دوبارہ کوشش کریں۔'); return; }
   try{ pauseCloudPolling && pauseCloudPolling(10000); }catch(e){}
   const before = Math.round(Number(s.total_payable) || 0);
@@ -32091,6 +32134,7 @@ async function supLedEdit(sid, i, amt){
   if(nAmt <= 0){ await uAlert('⚠️ رقم درست نہیں', 'رقم صفر سے زیادہ ہو۔ پوری ادائیگی ختم کرنی ہو تو 🗑️ حذف دبائیں۔'); return; }
   let nDay = /^\d{4}-\d{2}-\d{2}$/.test(window.__sl.day || '') ? window.__sl.day : day;
   if(nDay > bizCurrentDate()) nDay = bizCurrentDate();
+  if(!(await fmLkA('sl_' + sid + '_' + h.type + '_' + String(h.date || '').slice(0, 10) + '_' + Math.round(a * 100) + '_' + (Date.parse(h.at || '') || 0), { hard: 1, what: 'ادائیگی بدلنا: ' + (s.name || ''), same: () => _supLedGet(sid, i, amt).h === h }))) return; // 🔒 FM#682
   const chk = _supLedGet(sid, i, amt); if(chk.h !== h){ await uAlert('⚠️ ریکارڈ بدل گیا', 'دوبارہ کوشش کریں۔'); return; }
   try{ pauseCloudPolling && pauseCloudPolling(10000); }catch(e){}
   _supLedApply(s, isOut, a, -1);
@@ -37244,14 +37288,16 @@ function pdOnQtyChange(el){
 }
 // ---------- اصل کام: کسٹمر کے ایک ہی کھلے ڈرافٹ میں اس سبزی کی مقدار لگانا/بدلنا/ہٹانا ----------
 // 📶 FM#679: سٹاک ابھی ابھی تازہ نہ ہو سکا ہو (کمزور نیٹ) تو اگلے 25 سیکنڈ ہر گاہک پر دوبارہ 7 سیکنڈ نہ رکے؛ آرڈر «تصدیق باقی» بنتا ہے، نیٹ آتے ہی خود جانچ
-function _pdNetBad(){ return Date.now() - (window._pdFailAt || 0) < 25000; }
+function _pdNetBad(){ return navigator.onLine === false || Date.now() - (window._pdFailAt || 0) < 120000 && (window._bkFreshOk379 || 0) < (window._pdFailAt || 0); }
+// 📴 FM#682: کمزور نیٹ پر منشی زیادہ سے زیادہ 2 سیکنڈ رکے، وہ بھی 2 منٹ میں ایک بار (پہلے 7 سیکنڈ)؛ پیچھے جواب آتے ہی پھر معمول
+function _pdFreshen(){ return Promise.race([window._bkFreshen590(), new Promise(r => setTimeout(() => r(false), 2000))]); }
 async function pdApplyQty(cid, q, vid, chNo){
   // 🧾 #623 (مالک کا حکم، 16 دسمبر 2026 — سوراخ 3): منشی کی اسکرین صرف اپنے فون کا پرانا ریکارڈ دیکھتی تھی — دو فون ایک ساتھ لکھیں تو دونوں کو پورا مال خالی دکھتا۔
   //   اب مقدار بڑھانے سے پہلے کلاؤڈ سے تازہ سٹاک + سب فونوں کی بکنگ (ہر 6 سیکنڈ میں ایک بار، زیادہ سے زیادہ 7 سیکنڈ؛ نیٹ نہ ہو تو اسی فون کا ریکارڈ)
   try{
     if(q > 0 && navigator.onLine !== false && typeof window._bkFreshen590 === 'function' && Date.now() - (window._pdFresh623 || 0) > 6000 && !_pdNetBad()){
       window._pdFresh623 = Date.now();
-      window._pdFailAt = (await window._bkFreshen590()) ? 0 : Date.now();
+      window._pdFailAt = (await _pdFreshen()) ? 0 : Date.now();
       window._pdFresh623 = Date.now();
     }
   }catch(e){}
@@ -37267,7 +37313,7 @@ async function pdApplyQty(cid, q, vid, chNo){
   //   پھر بھی نہ ملے تو آرڈر «⏳ تصدیق باقی» (مال نہیں روکتا، نیٹ آتے ہی خود جانچ) — بکنگ بغیر تصدیق کبھی پکی نہیں
   let _pend379 = false;
   if(q > cur && Date.now() - (window._bkFreshOk379 || 0) > 15000){
-    let _fr = false; try{ if(typeof window._bkFreshen590 === 'function' && !_pdNetBad()){ _fr = await window._bkFreshen590(); window._pdFresh623 = Date.now(); window._pdFailAt = _fr ? 0 : Date.now(); } }catch(e){}
+    let _fr = false; try{ if(typeof window._bkFreshen590 === 'function' && !_pdNetBad()){ _fr = await _pdFreshen(); window._pdFresh623 = Date.now(); window._pdFailAt = _fr ? 0 : Date.now(); } }catch(e){}
     if(!_fr) _pend379 = true; else order = pdFindOpenDraft(cid);
   }
   // چالان سے زیادہ مال نہیں لگ سکتا
@@ -37287,7 +37333,7 @@ async function pdApplyQty(cid, q, vid, chNo){
   if(!order){
     // نیا آرڈر بننے سے پہلے کلاؤڈ سے تازہ آرڈر نمبر (دوسرے فون سے نمبر نہ ٹکرائے) — لگاتار ہر کسٹمر پر نہیں، ہر ۱۵ سیکنڈ بعد
     if(Date.now() - pdLastFetch > 15000 && !_pend379){ // 📶 FM#661: نیٹ نہ ہو تو یہاں نہ رکے، زیادہ سے زیادہ 5 سیکنڈ
-      try{ await Promise.race([fetchAdvanceOrdersFromCloud(true), new Promise(r => setTimeout(r, 5000))]); }catch(e){ /* آف لائن — مقامی نمبر سے آگے */ }
+      try{ await Promise.race([fetchAdvanceOrdersFromCloud(true), new Promise(r => setTimeout(r, 1500))]); }catch(e){ /* آف لائن — مقامی نمبر سے آگے */ }
       pdLastFetch = Date.now();
     }
     order = pdFindOpenDraft(cid); // کلاؤڈ ملاپ کے بعد دوبارہ دیکھیں
@@ -37901,6 +37947,7 @@ async function deleteRecoveryEntry(entryId){
   // ---------- ⚠️ مالک کی ہدایت (25 اکتوبر): حذف سے پہلے واضح وارننگ + ایڈمن PIN لازمی ---------- -->
   if(!confirm(`⚠️ وارننگ!\n\nکسٹمر: ${r.customerName}\nرقم: Rs. ${(Number(r.amount)||0).toLocaleString()}\nبھیجا از: ${r.employeeName || ''}\n\nکیا آپ واقعی یہ وصولی کا اندراج حذف کرنا چاہتے ہیں؟ یہ عمل واپس نہیں ہو سکتا۔`)) return;
   if(!(await confirmAdminPinForDelete('وصولی — ' + r.customerName))) return;
+  if(r.status === 'pending' && !(await fmLkA(fmLkKey.rc(r), { hard: 1, what: 'وصولی کا اندراج حذف: ' + r.customerName, same: () => recoveryListData.some(x => x.id === entryId && x.status === 'pending') }))) return; // 🔒 FM#682
   recoveryListData = recoveryListData.filter(x => x.id !== entryId);
   if(!recoveryDeletedIds.includes(entryId)){ recoveryDeletedIds.push(entryId); saveToStorage('recoveryDeletedIds', recoveryDeletedIds); }
   persistAllData();
@@ -39378,13 +39425,14 @@ async function shareDailyRecoveryImage(){
 
 // ---------- ایڈمن اصل کھاتے میں ہاتھ سے اندراج کر چکا، اب یہاں ٹک لگا کر تصدیق کرے — تبھی
 // customer.total_receivable اصل میں کم ہوتا ہے اور کسٹمر کے لیجر (walletHistory) میں انٹری بنتی ہے ----------
-function confirmRecoveryEntry(entryId){
+function confirmRecoveryEntry(entryId, _go){
   const entry = recoveryListData.find(r => r.id === entryId);
   if(!entry) return;
   if(entry.status === 'confirmed'){ alert('✅ یہ وصولی پہلے ہی کھاتے میں درج ہو چکی ہے — دوبارہ درج نہیں ہو سکتی۔'); return; } // 🔧 FM310SA292: دوہرا اندراج روکنے کے لیے
   const c = customersData.find(x => x.customer_id === entry.customer_id);
   if(!c){ alert('یہ کسٹمر اب موجود نہیں'); return; }
-  if(!confirm(`تصدیق کریں: ${entry.customerName} — Rs. ${entry.amount.toLocaleString()} اصل کھاتے میں درج ہو چکی ہے؟`)) return;
+  if(!_go && !confirm(`تصدیق کریں: ${entry.customerName} — Rs. ${entry.amount.toLocaleString()} اصل کھاتے میں درج ہو چکی ہے؟`)) return;
+  if(!fmLk(fmLkKey.rc(entry), { what: 'وصولی: ' + entry.customerName + ' — Rs. ' + entry.amount.toLocaleString(), same: () => recoveryListData.some(r => r.id === entryId && r.status === 'pending') }, () => confirmRecoveryEntry(entryId, true))) return; // 🔒 FM#682
 
   // ---------- 💰 صدام کی ہدایت (FM3SEPTH10): اگر وصول شدہ رقم بقایہ سے زیادہ ہو تو اضافی رقم ضائع نہیں ہوگی —
   // خودکار کسٹمر کے Wallet (ایڈوانس) میں چلی جائے گی، تاکہ اگلی بار خودکار منہا ہو سکے ---------- -->
@@ -41895,6 +41943,7 @@ function confirmBatchReturn(invoiceId){
     picks.push({idx, item, qty, amount});
   }
 
+  if(!fmLk(fmLkKey.inv(inv), { hard: 1, what: 'بل کی واپسی: ' + (inv.customer_name || '') + ' ' + (inv.invoice_no || ''), same: () => picks.every(x => !x.item.returned) }, () => confirmBatchReturn(invoiceId))) return; // 🔒 FM#682
   // ---------- اب اسٹاک، والٹ/کیش، اور بل کی مجموعی رقم اپڈیٹ کریں ----------
   let _returnOffsetNote = '';
   let totalRefund = 0;
@@ -44692,6 +44741,8 @@ function recalcReturnFinalTotal(){
 async function confirmReturnCredit(){
   if(!currentReturnReq) return;
   const req = currentReturnReq;
+  if(req.status === 'completed') return;
+  if(!(await fmLkA('rq_' + req.id + '_' + (Date.parse(req.createdAt || '') || 0), { hard: 1, what: 'واپسی: ' + (req.customerName || ''), same: () => req.status !== 'completed' })) || currentReturnReq !== req) return; // 🔒 FM#682
   const pricedItems = req.items.map(it => {
     const rateEl = document.getElementById(`returnRate-${it.variant_id}`);
     const rate = rateEl ? (Number(rateEl.value) || 0) : 0;
@@ -48277,6 +48328,8 @@ async function beSave(){
     rows: [{ label: 'پہلے بل', value: 'Rs. ' + f(oldGrand) }, { label: 'اب بل', value: 'Rs. ' + f(T.grand), big: true }, { label: 'فرق', value: (delta > 0 ? '+' : '') + f(delta), bg: delta > 0 ? '#fee2e2' : '#dcfce7', fg: delta > 0 ? '#7f1d1d' : '#14532d' }].concat((inv.customer_id != null && Number(st.recv) > 0) ? [{ label: recvCh.length ? '💵 نئی وصولی' : '💵 وصولی', value: 'Rs. ' + f(st.recv) }] : [], recvCh.map(x => ({ label: '✏️ وصولی — ' + esc(x.t), value: 'Rs. ' + f(x.from) + ' ← Rs. ' + f(x.to), bg: '#fef9c3', fg: '#854d0e' }))) });
   if(!ok) return;
   if(!(await _askAdminPinForSerialMaster('بل ' + (inv.invoice_no || '') + ' میں ترمیم'))) return;
+  { const _k = fmLkKey.inv(inv), _up = st.rows.map(r => ({ variant_id: r.vid, qty: r.removed ? 0 : (Number(r.qty) || 0) - (r.isNew ? 0 : Number((oldItems[r.idx] || {}).qty) || 0) })); // 🔒 FM#682
+    if(!(await fmLkA(_k, { hard: 1, what: 'بل کی ترمیم: ' + (inv.customer_name || '') + ' ' + (inv.invoice_no || ''), items: _up, same: () => { const i = invoicesData.find(x => x.invoice_id === st.id); return !!i && fmLkKey.inv(i) === _k; } }))) return; }
   try{ pauseCloudPolling(15000); }catch(e){}
   // 🛠️ FM2710TU465 (جھنگی Bill#2/247): PIN کے دوران کلاؤڈ تازہ ہو جائے تو پرانی کاپی پر ترمیم لگتی تھی — بقایا بدلتا، بل نہیں
   inv = (invoicesData || []).find(i => i.invoice_id === st.id);
@@ -48408,6 +48461,7 @@ function adminVoidBill(invoiceId){
 function _adminVoidBillDo(invoiceId, stockBack){
   const inv = invoicesData.find(i => i.invoice_id === invoiceId);
   if(!inv || inv.status === 'voided') return;
+  if(!fmLk(fmLkKey.inv(inv), { hard: 1, what: 'بل مٹانا: ' + (inv.customer_name || '') + ' ' + (inv.invoice_no || ''), same: () => inv.status !== 'voided' }, () => _adminVoidBillDo(invoiceId, stockBack))) return; // 🔒 FM#682
   let dev = ''; try{ dev = localStorage.getItem('fmRec621_dev') || ''; }catch(e){}
   inv.void_info = { at: new Date().toISOString(), by: (AppState.currentUser && AppState.currentUser.name) || '', role: AppState.currentRole || '', dev, pin: true, stockBack: !!stockBack, prev: inv.status || 'completed' }; // FM#644: پہلے والی حالت — بحالی میں واپس
 
@@ -48536,6 +48590,7 @@ function _adminUnvoidBillDo(invoiceId, stockOut){
   let dev = ''; try{ dev = localStorage.getItem('fmRec621_dev') || ''; }catch(e){}
   const customer = inv.customer_id ? customersData.find(c => c.customer_id === inv.customer_id) : null;
   if(inv.customer_id && (!customer || !inv.void_v2)) return;
+  if(!fmLk(fmLkKey.inv(inv), { hard: 1, what: 'بل بحال: ' + (inv.customer_name || '') + ' ' + (inv.invoice_no || ''), items: stockOut ? (inv.items || []).map(i => ({ variant_id: i.variant_id, qty: (Number(i.qty) || 0) - (i.returned ? (Number(i.returnQty) || 0) : 0) })) : null, same: () => inv.status === 'voided' }, () => _adminUnvoidBillDo(invoiceId, stockOut))) return; // 🔒 FM#682
 
   // ---------- 📦 مال دوبارہ سٹاک سے — اسی چالان سے جس میں مٹاتے وقت واپس جڑا تھا ----------
   if(stockOut) (inv.items || []).forEach(item => {
@@ -59527,7 +59582,7 @@ function chEditAll(variantId, chalanNo){
     const amt = c.bookedSupplierId != null ? Math.round(Number(c.bookedAmount) || 0) : 0;
     if(!confirm('🗑️ ' + nm + ' — چالان #' + chalanNo + '\n\nآمد: ' + old + ' نگ\nسٹاک سے ' + cur + ' نگ کم ہو گا' + (amt > 0 ? '\nبیوپاری کے کھاتے سے Rs. ' + amt.toLocaleString() + ' ہٹے گا' : '') + '\n\nواقعی حذف کریں؟')) return;
     if(!confirm('⚠️ آخری تصدیق: چالان #' + chalanNo + ' مکمل ہٹ جائے گا۔ پکا حذف کریں؟')) return;
-    fmAdminPin648('🗑️ ' + nm + ' — چالان #' + chalanNo + ' حذف', '❌ غلط PIN — چالان نہیں ہٹا').then(function(by){ if(by) fmChalanDelDo648(by); });
+    fmAdminPin648('🗑️ ' + nm + ' — چالان #' + chalanNo + ' حذف', '❌ غلط PIN — چالان نہیں ہٹا').then(async function(by){ if(by && await fmLkA(fmLkKey.ch(v, c), { hard: 1, what: 'چالان #' + chalanNo + ' حذف: ' + nm, same: () => true }) && (v.chalans || []).includes(c)) fmChalanDelDo648(by); });
     function fmChalanDelDo648(by){
     try{ window.__fmAct648 = { f: 'chdel', by: by, t: Date.now() }; }catch(e){}
     close();
@@ -59565,7 +59620,10 @@ function chEditAll(variantId, chalanNo){
     if(String(g('ceaLab').value).trim() === ''){ alert('⚠️ مزدوری لکھیں (نہ ہو تو 0 لکھیں)'); g('ceaLab').focus(); return; }
     if(!src){ alert('⚠️ بیوپاری یا نقد چنیں'); return; }
     const delta = _chRound(nq - old);
+    { const _lo = fmChLow682(v, c, delta); if(_lo){ alert('🔒 ' + _lo); g('ceaQty').focus(); return; } } // 🔒 FM#682
+    if(!fmLk(fmLkKey.ch(v, c), { what: 'چالان #' + chalanNo + ': ' + nm, same: () => true }, () => { const o = g('ceaOk'); if(o) o.click(); })) return;
     if(delta !== 0) _chApplyQty(v, c, old, nq, delta);
+    fmLkPass(fmLkKey.ch(v, c));
     close();
     saveChalanAccounting(variantId, chalanNo);
     try{ if(typeof uAlert === 'function') uAlert('✅ محفوظ ہو گیا', `${nm} — چالان #${chalanNo}: آمد ${nq}${delta ? ' (' + (delta > 0 ? '+' : '') + delta + ')' : ''}، خرید ${rate}، قیمت فروخت ${isb}`, 'green'); }catch(e){}
@@ -63002,6 +63060,121 @@ html body .pbtPw686:active{transform:scale(.92)}
   })();
 
   W.fmAoSrv = { on: on, fit: fit, report: report, push: _aoPush, seed: seed, off: turnOff, gc: gc, state: function(){ return { S: S, B: B, OB: OB, TR: TR, MB: MB }; }, mirrorNow: function(){ return mirror(true); } };
+})();
+</script>
+<script type="text/fm-boot" id="fmLock682js">
+/* 🔒 FM#682 (مالک کا حکم، 29 دسمبر 2026 — «جو تالے رہتے ہیں وہ بھی لگا دو»): پیسے / مال کا ایک کام پوری دکان میں ایک ہی بار۔
+   ہر کام کا اپنا خانہ shopData/lk_<کام> سرور پر صرف پہلا فون بنا سکتا ہے (exists:false)؛ دوسرے فون کو صاف پیغام، حساب نہیں بدلتا۔ خانے کے نام میں
+   ریکارڈ کی حالت بھی ہے (ترمیم / مٹانے کی گنتی)، اس لیے بعد کی جائز ترمیم نہیں رکتی۔ بل کا مال: سرور کا تازہ سٹاک − دوسرے فونوں کے اسی لمحے کے بل
+   (shopData/lkHold، updateTime کی شرط)۔ 📴 پکا اصول (مالک، 29 دسمبر 2026 — «ایپ آف لائن بھی چلتی ہے»): نیٹ کی وجہ سے کوئی کام کبھی نہیں رکتا — نیٹ بند
+   ہو تو فوراً، جواب 1.2 سیکنڈ (hard = مٹانا / ترمیم: 3 سیکنڈ) میں نہ آئے تو کام ہو جاتا ہے اور اگلے 2 منٹ انتظار ہی نہیں؛ نیٹ آتے ہی پیچھے جانچ، دوہرا ہو تو خبر۔
+   ہنگامی بند: localStorage fmLk682 = 'off' */
+(function(){
+  'use strict';
+  var W = window, D = document, Q_K = 'fmLk682_q', HOLD_MS = 600000, OLD_MS = 600000, BAD_MS = 120000, PASS = {}, BUSY = {}, mine = {}, badAt = 0, DEV = '';
+  try{ DEV = localStorage.getItem('fmLk682_dev') || ''; if(!DEV){ DEV = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); localStorage.setItem('fmLk682_dev', DEV); } }catch(e){}
+  function me(){ try{ return (AppState.currentUser && AppState.currentUser.name) || ''; }catch(e){ return ''; } }
+  function owner(){ try{ return typeof ensureFirebaseAuth === 'function' && _isOwnerAuth(AppState.settings.fbAuth); }catch(e){ return false; } }
+  function on(){ try{ if(localStorage.getItem('fmLk682') === 'off') return false; }catch(e){} return owner(); }
+  function name(id){ return 'projects/' + FIREBASE_PROJECT_ID + '/databases/(default)/documents/shopData/' + id; }
+  function idOf(k){ return 'lk_' + String(k).replace(/[^A-Za-z0-9_-]/g, '-').slice(0, 200); }
+  function r2(n){ return Math.round((Number(n) || 0) * 100) / 100; }
+  function get(id){ return authFirestoreFetch('shopData/' + id + '?key=' + FIREBASE_API_KEY, { cache: 'no-store' }); }
+  async function commit(writes){
+    var tok = await ensureFirebaseAuth(); if(!tok) throw new Error('no-auth');
+    return fetch('https://firestore.googleapis.com/v1/projects/' + FIREBASE_PROJECT_ID + '/databases/(default)/documents:commit?key=' + FIREBASE_API_KEY, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok }, body: JSON.stringify({ writes: writes }) });
+  }
+  function claimW(k){ return { update: { name: name(idOf(k)), fields: { by: { stringValue: DEV }, u: { stringValue: me() }, at: { integerValue: String(Date.now()) } } }, currentDocument: { exists: false } }; }
+  async function who(k){ var r = await get(idOf(k)); if(r.status === 404) return null; if(!r.ok) throw new Error('get'); var f = (await r.json()).fields || {}; return { by: (f.by || {}).stringValue || '', u: (f.u || {}).stringValue || '', at: Number((f.at || {}).integerValue) || 0 }; }
+  async function holds(){ var r = await get('lkHold'), o = { pre: null, h: {} }; if(r.status === 404){ o.pre = { exists: false }; return o; } if(!r.ok) throw new Error('get'); var j = await r.json(); o.pre = { updateTime: j.updateTime }; try{ o.h = JSON.parse(j.fields.json.stringValue) || {}; }catch(e){} return o; }
+  function holdW(H){ return { update: { name: name('lkHold'), fields: { json: { stringValue: JSON.stringify(H.h) }, at: { integerValue: String(Date.now()) } } }, currentDocument: H.pre }; }
+  function clean(h){ Object.keys(h).forEach(function(i){ var x = h[i]; if(!x || Date.now() - x.t > HOLD_MS || (x.d === DEV && !mine[i])) delete h[i]; }); return h; }
+  function needOf(items){ var n = {}; (items || []).forEach(function(i){ if(i && i.variant_id != null && Number(i.qty) > 0) n[i.variant_id] = r2((n[i.variant_id] || 0) + Number(i.qty)); }); return n; }
+  function stockOn(){ try{ return !!(W.fmStk638 && fmStk638.report().on && stockGuardOn()); }catch(e){ return false; } }
+  /* → {ok:true, hold} | {ok:false, x:{u, at}} | {ok:false, short:[…]}؛ نیٹ کی خرابی = throw */
+  async function take(k, o){
+    var need = o.items && stockOn() ? needOf(o.items) : {}, vids = Object.keys(need), own = false, hid = null, late = 0;
+    for(var a = 0; a < 7; a++){
+      var w = own || o.noClaim ? [] : [claimW(k)], H = null;
+      if(vids.length){
+        H = await holds(); if(!(await fmStk638.pull())) throw new Error('stock');   // پہلے روک، پھر سٹاک: بیچ میں بکا مال دو بار گنا جا سکتا ہے، کم کبھی نہیں
+        clean(H.h);
+        var sh = []; vids.forEach(function(v){ var x = findVariantByVariantId(Number(v)); if(!x) return; var u = 0; Object.keys(H.h).forEach(function(i){ if(H.h[i].d !== DEV) u += Number(H.h[i].n[v]) || 0; }); var free = r2(Math.max(0, (Number(x.stock) || 0) - u)); if(need[v] > free + 0.0001) sh.push({ v: Number(v), want: need[v], max: free, held: u > 0 }); });
+        if(sh.length){ if(sh.some(function(x){ return x.held; }) && late++ < 2){ await new Promise(function(r){ setTimeout(r, 900); }); continue; } return { ok: false, short: sh }; }
+        hid = hid || DEV + '_' + Date.now(); mine[hid] = 1; H.h[hid] = { d: DEV, t: Date.now(), n: need }; w.push(holdW(H));
+      }
+      if(!w.length) return { ok: true, hold: hid };
+      var r = await commit(w); if(r.ok) return { ok: true, hold: hid };
+      if(!(r.status >= 400 && r.status < 500) || r.status === 401 || r.status === 403 || r.status === 429) throw new Error('commit ' + r.status);
+      if(!own && !o.noClaim){ var x = await who(k); if(x){ if(x.by === DEV) own = true; else { if(hid) delete mine[hid]; return { ok: false, x: x }; } } }
+      await new Promise(function(y){ setTimeout(y, 60 + Math.random() * 240); });
+    }
+    throw new Error('busy');
+  }
+  function cap(p, ms){ return new Promise(function(res, rej){ var t = setTimeout(function(){ rej(new Error('late')); }, ms); p.then(function(v){ clearTimeout(t); res(v); }, function(e){ clearTimeout(t); rej(e); }); }); }
+  /* مال کی روک: سٹاک کی کٹوتی سرور پر پہنچتے ہی ختم */
+  function letGo(hid){ if(!hid) return; var n = 0; (function go(){ var q = 1; try{ q = fmStk638.state().Q.length; }catch(e){} if(q && n++ < 200){ if(n < 3) try{ fmStk638.flush(true); }catch(e){} return setTimeout(go, n < 5 ? 700 : 3000); } delete mine[hid]; drop(hid, 0); })(); }
+  async function drop(hid, a){ try{ var H = await holds(); if(!H.h[hid]) return; delete H.h[hid]; clean(H.h); var r = await commit([holdW(H)]); if(!r.ok && a < 5) setTimeout(function(){ drop(hid, a + 1); }, 300 + Math.random() * 500); }catch(e){ if(a < 5) setTimeout(function(){ drop(hid, a + 1); }, 4000); } }
+  async function free(k){ try{ var x = await who(k); if(x && x.by === DEV) await commit([{ delete: name(idOf(k)) }]); }catch(e){} }
+
+  function ago(t){ var n = Math.round((Date.now() - t) / 60000); return n < 1 ? 'ابھی ابھی' : n < 60 ? n + ' منٹ پہلے' : new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }); }
+  function H(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function vn(v){ try{ var f = findProductAndVariant(v); return f.p.name + (f.v.label ? ' (' + f.v.label + ')' : ''); }catch(e){ return String(v); } }
+  function say(t, m, tone){ try{ uAlert(t, m, tone || 'red'); }catch(e){} }
+  function fresh(){ [function(){ return invSyncAll(); }, function(){ return paySyncAll(); }, function(){ return fetchRecoveryListFromCloud(false); }, function(){ return fetchPendingBillsFromCloud(false); }, function(){ return fetchCustomersFromCloud(true); }, function(){ return fetchSuppliersFromCloud(true); }, function(){ return fetchAdvanceOrdersFromCloud(true); }].forEach(function(f){ try{ Promise.resolve(f()).catch(function(){}); }catch(e){} }); }
+  var sT = null;
+  function wait(yes){ clearTimeout(sT); var e = D.getElementById('fmLkWait'); if(!yes){ if(e) e.remove(); return; } if(e) return;
+    e = D.createElement('div'); e.id = 'fmLkWait'; e.dir = 'rtl'; e.style.cssText = 'position:fixed;inset:0;z-index:2147483600;display:flex;align-items:center;justify-content:center;background:transparent'; D.body.appendChild(e);
+    sT = setTimeout(function(){ e.style.background = 'rgba(15,23,42,.35)'; e.innerHTML = '<div style="background:#fff;border-radius:16px;padding:16px 26px;font-size:20px;font-weight:700;color:#14532d;font-family:inherit">🔒 سرور سے تصدیق ہو رہی ہے</div>'; }, 450); }
+  function deny(r, o){
+    if(r.short){ say('📦 اتنا مال نہیں ہے', r.short.map(function(x){ return '<b>' + H(vn(x.v)) + '</b>: چاہیے ' + x.want + '، باقی ' + x.max; }).join('<br>') + '<br>دوسرے فون سے مال ابھی نکلا ہے۔ سٹاک تازہ ہو گیا، مقدار کم کر کے دوبارہ کریں۔'); return; }
+    say('🔒 یہ کام دوسرے فون پر ہو چکا ہے', '<b>' + H(o.what || '') + '</b><br>' + H(r.x.u || 'دوسرا فون') + ' — ' + ago(r.x.at) + '<br>دوبارہ نہیں ہوا، حساب درست ہے۔'); fresh();
+  }
+  /* پرانا ادھورا تالا: 10 منٹ بعد بھی ریکارڈ نہ بدلا ہو تو پوچھ کر */
+  async function stale(k, r, o){ if(!r.x || Date.now() - r.x.at < OLD_MS || !o.same) return false; try{ await cap(Promise.all([invSyncAll(), paySyncAll(), fetchRecoveryListFromCloud(true), fetchPendingBillsFromCloud(true)]), 9000); }catch(e){ return false; } if(!o.same()) return false;
+    if(!(await uDialog({ title: '⚠️ یہ کام دوسرے فون پر شروع ہوا تھا', message: '<b>' + H(o.what || '') + '</b><br>' + H(r.x.u || 'دوسرا فون') + ' — ' + ago(r.x.at) + '<br>مگر سرور پر مکمل نظر نہیں آتا۔ پہلے اس فون میں دیکھ لیں۔ وہاں نہیں ہوا تو ہی آگے کریں۔', okText: 'وہاں نہیں ہوا، یہاں کریں', cancelText: '✖ واپس', tone: 'red' }))) return false;
+    var c = await commit([{ update: claimW(k).update }]); return !!c.ok; }
+  function later(k, o){ try{ var L = JSON.parse(localStorage.getItem(Q_K) || '[]'); if(!o.noClaim && !L.some(function(x){ return x.k === k; })) L.push({ k: k, w: o.what || '', t: Date.now() }); localStorage.setItem(Q_K, JSON.stringify(L.slice(-200))); }catch(e){} }
+  async function check(){ if(check.b || navigator.onLine === false || !on()) return; var L = []; try{ L = JSON.parse(localStorage.getItem(Q_K) || '[]'); }catch(e){} if(!L.length) return; check.b = 1;
+    try{ while(L.length){ var x = L[0], r = await cap(take(x.k, {}), 12000); badAt = 0; if(!r.ok && r.x){ say('⚠️ ایک کام دو فونوں پر ہوا', '<b>' + H(x.w) + '</b><br>نیٹ بند ہونے کی وجہ سے ' + H(r.x.u || 'دوسرے فون') + ' پر بھی ہوا ہے۔ دیکھ کر ایک ہٹا دیں۔'); try{ PBTHelp.crash(new Error('🔒 LOCK-TWICE ' + x.k), { file: 'lock682', ur: 'فروٹ منڈی: نیٹ بند میں ایک کام دو فونوں پر ہوا: ' + x.w, shot: false }); }catch(e){} }
+        L = JSON.parse(localStorage.getItem(Q_K) || '[]').filter(function(y){ return y.k !== x.k; }); localStorage.setItem(Q_K, JSON.stringify(L)); } }catch(e){} check.b = 0; }
+  setInterval(check, 25000); W.addEventListener('online', function(){ badAt = 0; setTimeout(check, 4000); });
+
+  async function run(k, o){   // {s: 'go' | 'stop' | 'net', hold}
+    if(navigator.onLine === false || Date.now() - badAt < BAD_MS) return { s: 'net' };
+    wait(true); var p = take(k, o);
+    try{ var r = await cap(p, o.hard ? 3000 : 1200); badAt = 0; if(r.ok){ return { s: 'go', hold: r.hold }; } wait(false); if(await stale(k, r, o)) return { s: 'go' }; deny(r, o); return { s: 'stop' }; }
+    catch(e){ badAt = Date.now(); p.then(function(r){ if(r.ok && r.hold) letGo(r.hold); }, function(){}); return { s: 'net' }; }
+    finally{ wait(false); }
+  }
+  /* سیدھے فنکشن کے لیے: true = ابھی کریں؛ false = تصدیق کے بعد again() خود چلے گا (یا رک گیا) */
+  W.fmLk = function(k, o, again){
+    o = o || {}; if(!on()) return true;
+    if(PASS[k]){ var t = PASS[k]; delete PASS[k]; if(Date.now() - t < 4000) return true; }
+    if(BUSY[k]) return false;
+    if(navigator.onLine === false || Date.now() - badAt < BAD_MS){ later(k, o); return true; }
+    BUSY[k] = 1;
+    run(k, o).then(function(z){ var s = z.s, hold = z.hold; delete BUSY[k];
+      if(s === 'stop') return; if(s === 'net') later(k, o);
+      PASS[k] = Date.now(); try{ again(); }finally{ delete PASS[k]; if(hold) letGo(hold); if(s === 'go' && o.done && !o.done()) free(k); } });
+    return false;
+  };
+  W.fmLkA = async function(k, o){
+    o = o || {}; if(!on()) return true; if(BUSY[k]) return false; BUSY[k] = 1;
+    try{ var z = await run(k, o), s = z.s, hold = z.hold; if(hold) setTimeout(function(){ letGo(hold); }, 1500); if(s === 'go') return true; if(s === 'stop') return false; later(k, o); return true; }finally{ delete BUSY[k]; }
+  };
+  W.fmLkPass = function(k){ PASS[k] = Date.now(); };
+  /* خانوں کے نام: ریکارڈ + اس کی موجودہ حالت */
+  function ms(t){ return Date.parse(t || '') || Number(t) || 0; }
+  W.fmLkKey = {
+    inv: function(i){ return 'iv_' + i.invoice_id + '_' + (i.edits || []).length + '_' + (i.void_hist || []).length + '_' + (i.items || []).filter(function(x){ return x && x.returned; }).length + (i.status === 'voided' ? '_v' : ''); },
+    pay: function(p){ return 'py_' + p.payment_id + '_' + ms(p.created_at) + '_' + ms(p.edited_at); },
+    rc: function(r){ return 'rc_' + r.id + '_' + ms(r.createdAt); },
+    pb: function(p){ return 'pb_' + p.pending_id + '_' + ms(p.submitted_at); },
+    ord: function(o){ return 'bk_' + o.id + '_' + ms(o.createdAt) + '_' + (o.fulfilledInvoiceId || 0); },
+    ch: function(v, c){ return 'ch_' + chalanKeyOf(v, c) + '_' + (c.rateTs || 0) + '_' + (c.qtyEditTs || 0) + '_' + (c.splitParts || 0); }
+  };
+  W.fmLk682 = { on: on, report: function(){ var q = 0; try{ q = JSON.parse(localStorage.getItem(Q_K) || '[]').length; }catch(e){} return { on: on(), q: q, dev: DEV, holds: Object.keys(mine).length }; }, check: check };
 })();
 </script>
 <script type="text/fm-boot" id="fmSig661js">

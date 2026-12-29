@@ -14,8 +14,8 @@ const L = require('./lib.js'), { ok, fs } = L, OUT = process.env.OUT || '/tmp';
     openInvoicePreview = () => {}; openSupplierReceipt = openSupplierProfile = () => {}; try{ openCustomerReceipt = () => {}; }catch(e){}
     document.querySelectorAll('#ownerGate').forEach(x => x.remove()); document.getElementById('loginScreen').style.display = 'none'; document.getElementById('app').style.display = 'grid';
     window.__n = 0;
-    window.bill = (cid, q) => { const s = document.getElementById('customerSelect'); s.innerHTML = '<option value=""></option><option value="' + cid + '">x</option>'; s.value = cid; Billing.counterSale = false;
-      Billing.cart = [{ variant_id: 11, name: 'آلو', label: 'بوری', qty: q, unitPrice: 50, chalanAlloc: null, laborPerUnit: 1 }]; const n = invoicesData.length, t = performance.now(); finalizeInvoice(); return { add: invoicesData.length - n, ms: Math.round(performance.now() - t), left: Billing.cart.length }; };
+    window.bill = async (cid, q) => { const s = document.getElementById('customerSelect'); s.innerHTML = '<option value=""></option><option value="' + cid + '">x</option>'; s.value = cid; Billing.counterSale = false;
+      Billing.cart = [{ variant_id: 11, name: 'آلو', label: 'بوری', qty: q, unitPrice: 50, chalanAlloc: null, laborPerUnit: 1 }]; const n = invoicesData.length, t = performance.now(); finalizeInvoice(); while(invoicesData.length === n && !document.getElementById('fmTwice661') && performance.now() - t < 1600) await new Promise(r => setTimeout(r, 10)); /* FM#682: سرور کا تالا */ return { add: invoicesData.length - n, ms: Math.round(performance.now() - t), left: Billing.cart.length }; };
     window.sig = () => { const e = document.querySelector('#mobileTopbar .fmSig'); return { c: e.className, t: e.textContent.replace('🔄', ''), on: e.querySelectorAll('i.on').length }; };
     window.dlg = k => { const m = document.getElementById('fmTwice661'); if(!m) return false; if(k) m.querySelector('[data-t="' + k + '"]').click(); return true; };
   });
@@ -49,7 +49,7 @@ const L = require('./lib.js'), { ok, fs } = L, OUT = process.env.OUT || '/tmp';
   // لٹکا ہوا نیٹ: جواب ہی نہیں آتا
   mode = 'hang'; r = await E(() => bill(501, 11)); ok(r.add === 1 && r.ms < 1500, 'لٹکا نیٹ: بل فوراً بنا ' + JSON.stringify(r)); await W(9500); ok(await E(() => fmSig661.weak()), 'لٹکا نیٹ کمزور پہچانا گیا');
   r = await E(() => new Promise(res => { window.__fmBillFreshAt = 0; const o = Date.now(); billStockOutPrompt(11, 0, null, 'آلو', { getAvail: () => { res(Date.now() - o); return 9e9; }, retry2: () => {} }); setTimeout(() => res(99999), 9000); })); ok(r < 3600, 'کمزور نیٹ پر سٹاک کی جانچ زیادہ سے زیادہ 3 سیکنڈ: ' + r + 'ms');
-  r = await E(() => { const n = invoicesData.length; bill(502, 13); return invoicesData.length - n; }); ok(r === 1, 'لٹکا نیٹ: اگلا بل بھی بنا'); mode = 'ok';
+  r = await E(async () => { const n = invoicesData.length; await bill(502, 13); return invoicesData.length - n; }); ok(r === 1, 'لٹکا نیٹ: اگلا بل بھی بنا'); mode = 'ok';
   for(const w of [360, 412, 1366]){ await p.setViewportSize({ width: w, height: 780 }); await W(700); await E(() => { document.querySelectorAll('#fmSigCard,#fmTwice661').forEach(x => x.remove()); });
     ok(await E(() => { const v = [...document.querySelectorAll('.fmSig')].filter(e => e.offsetParent !== null || e.getClientRects().length); const q = v[0] && v[0].getBoundingClientRect(); return document.documentElement.scrollWidth <= innerWidth + 1 && v.length === 1 && q.left >= 0 && q.right <= innerWidth + 1 && q.width > 150; }), 'نشان نظر آتا ہے، افقی اسکرول نہیں — ' + w); await shot('w' + w); }
   ok(!p.errs.length, 'کوئی ایرر نہیں ' + p.errs.slice(0, 3)); await b.close();
