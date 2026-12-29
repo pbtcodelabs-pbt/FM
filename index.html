@@ -10769,8 +10769,9 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#677'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '👤 بل پر گاہک کا نام اب دکان کے نام جتنا بڑا اور موٹا، پورے خانے میں، ہر ڈیزائن پر۔ انگلش اور ہندسوں والے نام (جیسے 8=waseem) بھی صاف۔ رقموں کے آخر میں بے کار «.0» ختم۔';
+const APP_BUILD_VERSION = 'FM#678'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '👆 فنگر پرنٹ اب بار بار نہیں مانگے گی: ایک بار کھول لی تو واٹس ایپ، کال یا اسکرین بند ہونے کے بعد 15 منٹ کے اندر واپس آنے پر سیدھی کھلی ملے گی۔ ایپ پوری بند کر کے کھولیں تو پہلے کی طرح پوچھے گی۔';
+const UPDATE_NOTE_677 = '👤 بل پر گاہک کا نام اب دکان کے نام جتنا بڑا اور موٹا، پورے خانے میں، ہر ڈیزائن پر۔ انگلش اور ہندسوں والے نام (جیسے 8=waseem) بھی صاف۔ رقموں کے آخر میں بے کار «.0» ختم۔';
 const UPDATE_NOTE_676 = '📄 گاہک کا بل اب پورے A4 صفحے پر، 30 خوبصورت ڈیزائنوں میں: روز خود نیا ڈیزائن، «اگلا / پچھلا» سے اپنی مرضی کا؛ موٹی لکھائی، ہر چیز اپنے ڈبے میں، 60 چیزیں ایک صفحے پر، زوم پر صاف۔ واٹس ایپ تصویر، PDF اور پرنٹ کے بٹن بل کے نیچے۔';
 const UPDATE_NOTE_675 = '🔁 «بیوپاری بدلیں» اور «خریداری میں ترمیم» اب اور محفوظ: تصدیق کے دوران دوسرے فون سے نیا حساب آ جائے تو ایپ تازہ بقایا دکھا کر دوبارہ پوچھتی ہے، رقم غلط کھاتے میں نہیں جاتی۔';
 const UPDATE_NOTE_674 = '✅ «تازہ ترین رپورٹ» کا نیا ڈیزائن: واٹس ایپ شیئر اور «محفوظ کریں» اوپر، خرابی والی جگہ خود سرخ اور ٹچ سے وہیں پہنچیں۔ تاریخ کو ٹچ کریں تو فہرست سے کوئی بھی دن چنیں، ہر دن کی اپنی الگ رپورٹ (30 دن تک)۔';
@@ -15310,7 +15311,7 @@ function logout(){
     document.body.classList.remove('role-admin','role-salesman','role-customer');
     document.getElementById('pinInput').value = '';
     saveToStorage('rememberedSession', null); // ---------- لاگ آؤٹ پر یاد رکھا ہوا سیشن ختم — اگلی بار پن دوبارہ مانگا جائے گا ----------
-    try{ sessionStorage.removeItem('fm_bioSessionOk'); }catch(e){} // 👆 لاگ آؤٹ پر فنگر پرنٹ کی سیشن نشانی بھی صاف — اگلی بار فنگر پرنٹ دوبارہ مانگے گا
+    try{ sessionStorage.removeItem('fm_bioSessionOk'); _fmLockForget(); }catch(e){} // 👆 لاگ آؤٹ پر فنگر پرنٹ کی سیشن نشانی بھی صاف — اگلی بار فنگر پرنٹ دوبارہ مانگے گا
     document.getElementById('app').style.display = 'none';
     document.getElementById('loginScreen').style.display = 'flex';
     // ---------- 🧪 FMtest01: کسٹمر لاگ ان کی حالت بھی صاف کر دیں تاکہ اگلی بار خالی سکرین ملے ----------
@@ -25130,11 +25131,20 @@ function _fmLockSet(msg, showPin){
   const m = document.getElementById('fmLockMsg'); if(m) m.textContent = msg || '';
   const p = document.getElementById('fmLockPin'); if(p) p.style.display = showPin ? 'inline-block' : 'none';
 }
+/* 👆 FM#678 (صدام بھائی، #1025): ایک بار فنگر پرنٹ دے دیا تو اسی استعمال میں دوبارہ نہیں۔ واٹس ایپ / کال / اسکرین بند سے 15 منٹ کے اندر واپس آئیں یا صفحہ تازہ ہو تو نہیں پوچھتی؛
+   ایپ پوری بند کر کے کھولیں (sessionStorage خالی) یا 15 منٹ سے زیادہ دور رہیں تو پوچھتی ہے۔ (پہلے #556 / #563 میں ہر واپسی پر مانگتی تھی) */
+const FM_LOCK_AWAY = 15 * 60000;
+function _fmLockSeen(){ try{ if(!_fmLockOn && _fmLockLoggedIn()) sessionStorage.setItem('fm_lockSeen', String(Date.now())); }catch(e){} }
+function _fmLockFresh(){ try{ const t = Number(sessionStorage.getItem('fm_lockSeen')) || 0, d = Date.now() - t; return t > 0 && d >= 0 && d < FM_LOCK_AWAY; }catch(e){ return false; } }
+function _fmLockForget(){ try{ sessionStorage.removeItem('fm_lockSeen'); }catch(e){} }
+setInterval(() => { if(document.visibilityState !== 'hidden') _fmLockSeen(); }, 20000);
+window.addEventListener('pagehide', () => { if(!_fmLockHiddenAt) _fmLockSeen(); });
 function fmLockShow(why, allowLoggedOut){ // 🔒 FM0612SU577 (#567): allowLoggedOut — ایپ کھلتے ہی لاگ اِن صفحے سے پہلے بھی فنگر پرنٹ (پن والا صفحہ فنگر پرنٹ کے بغیر نہ کھلے)
   if(_fmLockOn) return;
   if(!allowLoggedOut && !_fmLockLoggedIn()) return;
   if(!_fmLockCreds().length) return;
-  _fmLockOn = true; _fmLockFails = 0;
+  if(!allowLoggedOut && _fmLockFresh()) return; // 👆 FM#678: ابھی ابھی کھولی تھی
+  _fmLockForget(); _fmLockOn = true; _fmLockFails = 0;
   let ov = document.getElementById('fmLockOv');
   if(!ov){
     ov = document.createElement('div'); ov.id = 'fmLockOv'; ov.dir = 'rtl';
@@ -25152,7 +25162,7 @@ function fmLockShow(why, allowLoggedOut){ // 🔒 FM0612SU577 (#567): allowLogge
   setTimeout(() => { try{ fmLockAsk(); }catch(e){} }, 250);
 }
 function _fmLockHide(){
-  _fmLockOn = false;
+  _fmLockOn = false; _fmLockSeen();
   const ov = document.getElementById('fmLockOv'); if(ov) ov.style.display = 'none';
   fmLockPause(2500); // فنگر پرنٹ والی شیٹ بند ہوتے وقت دوبارہ تالا نہ لگے
 }
@@ -25195,7 +25205,7 @@ function fmLockUsePin(){
     document.body.classList.remove('role-admin','role-salesman','role-customer');
     document.getElementById('pinInput').value = '';
     saveToStorage('rememberedSession', null);
-    try{ sessionStorage.removeItem('fm_bioSessionOk'); }catch(e){}
+    try{ sessionStorage.removeItem('fm_bioSessionOk'); _fmLockForget(); }catch(e){}
     document.getElementById('app').style.display = 'none';
     document.getElementById('loginScreen').style.display = 'flex';
     if(typeof switchLoginMode === 'function') switchLoginMode('staff');
@@ -25203,17 +25213,17 @@ function fmLockUsePin(){
 }
 document.addEventListener('visibilitychange', () => {
   try{
-    if(document.visibilityState === 'hidden'){ if(!_fmLockOn && !_fmLockHiddenAt) _fmLockHiddenAt = Date.now(); }
+    if(document.visibilityState === 'hidden'){ if(!_fmLockOn && !_fmLockHiddenAt){ _fmLockSeen(); _fmLockHiddenAt = Date.now(); } }
     else {
       const was = _fmLockHiddenAt; _fmLockHiddenAt = 0;
-      if(was && Date.now() - was >= 700 && Date.now() > _fmLockPauseUntil) fmLockShow('resume'); // 👆 #563: پہلے 1.5 سیکنڈ تھا
+      if(was && Date.now() - was >= FM_LOCK_AWAY && Date.now() > _fmLockPauseUntil) fmLockShow('resume');
     }
   }catch(e){}
 });
 window.addEventListener('pageshow', (e) => { try{ if(e && e.persisted && Date.now() > _fmLockPauseUntil) fmLockShow('pageshow'); }catch(x){} });
 // 👆 #563: کچھ اینڈرائیڈ ویب ویو میں ایپ بدلنے پر visibilitychange نہیں آتا — فریز/ریزیوم سے بھی تالا لگے
-document.addEventListener('freeze', () => { try{ if(!_fmLockOn && !_fmLockHiddenAt) _fmLockHiddenAt = Date.now(); }catch(x){} });
-document.addEventListener('resume', () => { try{ const was = _fmLockHiddenAt; _fmLockHiddenAt = 0; if(was && Date.now() - was >= 700 && Date.now() > _fmLockPauseUntil) fmLockShow('resume'); }catch(x){} });
+document.addEventListener('freeze', () => { try{ if(!_fmLockOn && !_fmLockHiddenAt){ _fmLockSeen(); _fmLockHiddenAt = Date.now(); } }catch(x){} });
+document.addEventListener('resume', () => { try{ const was = _fmLockHiddenAt; _fmLockHiddenAt = 0; if(was && Date.now() - was >= FM_LOCK_AWAY && Date.now() > _fmLockPauseUntil) fmLockShow('resume'); }catch(x){} });
 document.addEventListener('click', (e) => { try{ if(e.target && e.target.type === 'file') fmLockPause(120000); }catch(x){} }, true); // فائل چننے کی کھڑکی سے واپسی پر تالا نہ لگے
 
 let activeBatchesProductId = null;
