@@ -10769,8 +10769,9 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#680'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🔒 بکنگ کا پکا تالا: چالان یا سٹاک سے زیادہ بکنگ نہیں ہوتی، دو فون ایک ساتھ لکھیں تب بھی۔ زائد یا ایک ہی گاہک کی دوہری بکنگ ہوم پر فوراً نظر آتی ہے۔ منشی کی سکرین پر چھپی بکنگ اب نظر آتی ہے۔ رپورٹ میں بک ہوا مال بھی لکھا آتا ہے۔ مٹایا ہوا بل یا ادائیگی کسی فون سے واپس نہیں آتی۔';
+const APP_BUILD_VERSION = 'FM#681'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🧹 سارا سٹاک زیرو کرتے وقت اب «بکنگ زیادہ» والا جھوٹا الارم نہیں آتا۔';
+const UPDATE_NOTE_680 = '🔒 بکنگ کا پکا تالا: چالان یا سٹاک سے زیادہ بکنگ نہیں ہوتی، دو فون ایک ساتھ لکھیں تب بھی۔ زائد یا ایک ہی گاہک کی دوہری بکنگ ہوم پر فوراً نظر آتی ہے۔ منشی کی سکرین پر چھپی بکنگ اب نظر آتی ہے۔ رپورٹ میں بک ہوا مال بھی لکھا آتا ہے۔ مٹایا ہوا بل یا ادائیگی کسی فون سے واپس نہیں آتی۔';
 const UPDATE_NOTE_679 = '📋 کمزور نیٹ میں مٹائی ہوئی بکنگ اب واپس نہیں آتی، اور مال بانٹتے وقت ہر گاہک پر رکنا نہیں پڑتا۔';
 const UPDATE_NOTE_678 = '👆 فنگر پرنٹ اب بار بار نہیں مانگے گی: ایک بار کھول لی تو واٹس ایپ، کال یا اسکرین بند ہونے کے بعد 15 منٹ کے اندر واپس آنے پر سیدھی کھلی ملے گی۔ ایپ پوری بند کر کے کھولیں تو پہلے کی طرح پوچھے گی۔';
 const UPDATE_NOTE_677 = '👤 بل پر گاہک کا نام اب دکان کے نام جتنا بڑا اور موٹا، پورے خانے میں، ہر ڈیزائن پر۔ انگلش اور ہندسوں والے نام (جیسے 8=waseem) بھی صاف۔ رقموں کے آخر میں بے کار «.0» ختم۔';
@@ -29177,12 +29178,7 @@ async function zeroAllStock(){
   if(!(await uDialog({ title: '⛔ دوسری تنبیہ', message: 'سٹاک زیرو ہونے کے بعد <b>واپس نہیں آئے گا</b>۔ یہ ہر فون پر (آرڈر بکنگ، بل، سٹاک) زیرو ہو جائے گا۔ <b>کیا پکا؟</b>', okText: '🧹 ہاں، زیرو کریں', cancelText: '✖ نہیں', tone: 'red' }))) return;
   if(!(await _askAdminPinForSerialMaster('تمام سٹاک زیرو کرنے کے لیے'))) return;
   try{ saveToStorage('zeroStockBackup', { at: new Date().toISOString(), list: _items.map(it => ({ v: it.variant.variant_id, s: it.variant.stock })) }); }catch(e){}
-  // 🧹 FM610TU324 (صدام کی ہدایت): بالکل تازہ — سٹاک، تمام چالان، خرید ریٹ صفر؛ نام/پیکنگ/سیریل/فروخت ریٹ محفوظ
-  try{ fmDelMark('ch', [].concat(...(productsData || []).map(p => [].concat(...((p && p.variants) || []).map(v => ((v && v.chalans) || []).map(c => _chalanKey(c))))))); }catch(e){} // 🛡️ FM1211TH522
-  (productsData || []).forEach(p => (p.variants || []).forEach(v => { v.stock = 0; v.chalans = []; v.reserved = 0; v.purchase = 0; if(v.batches) v.batches = []; }));
-  // منشی کا سارا ریکارڈ صاف — باقی فونز کا پرانا ریکارڈ بھی واپس نہ آئے (clearedAt)
-  try{ await fetchMunshiStockLogFromCloud(true); }catch(e){} // 🛡️ FM610TU326: سب فونز کا ریکارڈ پہلے ملا لیں
-  try{ saveToStorage('munshiLogClearedMaxId', Math.max(0, ...munshiStockLogData.map(x => Number(x.id) || 0), (Number(nextMunshiLogId) || 1) - 1)); munshiStockLogData.length = 0; saveToStorage('munshiLogClearedAt', Date.now()); saveToStorage('munshiStockLog', munshiStockLogData); pushMunshiStockLogToCloud(); }catch(e){}
+  // 🧹 FM#681 (29 دسمبر 2026): پہلے بکنگ ختم، پھر سٹاک صفر — پہلے الٹ تھا، بیچ کے ایک سیکنڈ میں «بکنگ زیادہ، سٹاک 0» کے جھوٹے الارم جاتے تھے
   // آرڈر بکنگ کے زیرِ التوا (بل نہ بنے) آرڈر ختم — بل بنے ہوئے آرڈر ریکارڈ میں رہیں گے
   try{
     const _pend = (advanceOrdersData || []).filter(o => o.status === 'pending');
@@ -29193,6 +29189,12 @@ async function zeroAllStock(){
   }catch(e){}
   try{ const _at = new Date().toISOString(); (advanceOrdersData || []).forEach(o => { if(o && o.status !== 'fulfilled' && !o.bookingClearedAt){ o.stockReleased = true; o.bookingClearedAt = _at; } }); saveToStorage('advanceOrders', advanceOrdersData); pushAdvanceOrdersToCloud(); }catch(e){} // 📦 FM#626: سٹاک زیرو پر بھیجے گئے بغیر بل آرڈر کی بکنگ بھی ختم (آرڈر ریکارڈ میں رہیں)
   try{ recomputeReservedFromOrders(); }catch(e){}
+  // 🧹 FM610TU324 (صدام کی ہدایت): بالکل تازہ — سٹاک، تمام چالان، خرید ریٹ صفر؛ نام/پیکنگ/سیریل/فروخت ریٹ محفوظ
+  try{ fmDelMark('ch', [].concat(...(productsData || []).map(p => [].concat(...((p && p.variants) || []).map(v => ((v && v.chalans) || []).map(c => _chalanKey(c))))))); }catch(e){} // 🛡️ FM1211TH522
+  (productsData || []).forEach(p => (p.variants || []).forEach(v => { v.stock = 0; v.chalans = []; v.reserved = 0; v.purchase = 0; if(v.batches) v.batches = []; }));
+  // منشی کا سارا ریکارڈ صاف — باقی فونز کا پرانا ریکارڈ بھی واپس نہ آئے (clearedAt)
+  try{ await fetchMunshiStockLogFromCloud(true); }catch(e){} // 🛡️ FM610TU326: سب فونز کا ریکارڈ پہلے ملا لیں
+  try{ saveToStorage('munshiLogClearedMaxId', Math.max(0, ...munshiStockLogData.map(x => Number(x.id) || 0), (Number(nextMunshiLogId) || 1) - 1)); munshiStockLogData.length = 0; saveToStorage('munshiLogClearedAt', Date.now()); saveToStorage('munshiStockLog', munshiStockLogData); pushMunshiStockLogToCloud(); }catch(e){}
   persistAllData();
   AppState.settings.productsPendingSync = true;
   pauseCloudPolling(20000); // ---------- 🔒 خودکار کلاؤڈ pull تھوڑی دیر روکیں، ورنہ 12-سیکنڈ پولنگ یہ تازہ تبدیلی پلٹ سکتی ہے ---------- -->
