@@ -21,7 +21,7 @@ const N = require('fs').readFileSync(__dirname + '/../a4bill/data.js', 'utf8').m
   let r; if(PART !== '2'){
   let bad = [], few = 0; for(let t = 0; t < 30; t++) for(const n of [3, 24, 60]){ const r = await R(n, {}, t); if(r.last > 1750 || r.bad.length || r.rows !== n || !r.box || !r.same || r.w !== 3100) bad.push([t + 1, n, r.last, r.bad, r.rows]); else few++; }
   ok(!bad.length, '30 ڈیزائن × (3، 24، 60 چیزیں): ایک صفحہ، ہر چیز ڈبے میں، کچھ نہیں کٹا، ڈیٹا وہی (' + few + ') ' + JSON.stringify(bad.slice(0, 4)));
-  bad = []; for(let n = 1; n <= 70; n++){ const r = await R(n, {}, n % 30); if(r.last > 1750 || r.bad.length || r.rows !== n || r.nm < 20) bad.push([n, r.last, r.bad, r.nm]); } ok(!bad.length, '1 سے 70 چیزوں تک ہر گنتی ' + JSON.stringify(bad.slice(0, 4)));
+  let lo = 99; bad = []; for(let n = 1; n <= 70; n++){ const r = await R(n, {}, n % 30); if(r.last > 1750 || r.bad.length || r.rows !== n || r.nm < 28) bad.push([n, r.last, r.bad, r.nm]); lo = Math.min(lo, r.nm); } ok(!bad.length, '1 سے 70 چیزوں تک ہر گنتی، سب سے چھوٹا نام ' + lo + 'px ' + JSON.stringify(bad.slice(0, 4)));
   r = await R(12, { extra: 700, ret: 1, name: 'حاجی محمد رمضان اینڈ سنز فروٹ والے کمیشن ایجنٹ' }, 0); ok(!r.bad.length && /واپس/.test(r.txt) && /2,430/.test(r.txt), 'واپسی + لمبا نام ' + r.bad);
   r = await R(60, {}, 0); ok(/مزدوری/.test(r.txt) && !/\+\d/.test(r.txt), 'مزدوری اپنے خانے میں، «+20» کہیں نہیں');
   r = await R(8, { walk: 1, extra: 500 }, 21); ok(!r.bad.length && /گرینڈ ٹوٹل/.test(r.txt) && /رکشہ/.test(r.txt), 'نقد گاہک کا بل ' + r.bad);

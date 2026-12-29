@@ -331,7 +331,7 @@ function __appHostKind(h, p){
     if(k === 1) for(i = 0; i < up.length; i++){ best = k; if(at(up[i]) < good){ at(best); break; } } // جگہ کھلی ہو تو نیچے کے ڈبے بڑے
     var R = Math.max(r, Math.round(H / cap - .72)); rh = H / (R + .72);
     var nz = Math.min(rh * .8, [0, 60, 50, 42][C]), dg = Math.min(rh * .56, [0, 42, 33, 27][C]), sm = Math.min(rh * .35, [0, 26, 23, 17.5][C]), three = C > 1;
-    pg.style.setProperty('--dg', dg + 'px'); pg.style.setProperty('--nz', nz + 'px'); pg.style.setProperty('--sm', sm + 'px'); pg.style.setProperty('--ns', Math.max(1.2, nz * .058) + 'px'); pg.style.setProperty('--hd', Math.min(rh * .5, [0, 36, 31, 25][C]) + 'px');
+    for(;; dg -= 1){ // تنگ کالم میں ہندسے ایک دو نقطے چھوٹے، تاکہ ناموں کو جگہ ملے
     var nf = '700 ' + dg + 'px ' + NF, mx = function(f){ return m.rows.reduce(function(a, x){ return Math.max(a, mw(String(f(x)), nf)); }, 0) + 2; }, lb = m.rows.some(function(x){ return x.lb; });
     var pf = function(z){ return m.rows.reduce(function(a, x){ return Math.max(a, mw(x.pk || '', z + 'px ' + JF)); }, 0) + 3; };
     var pad = C === 3 ? 6 : 16, ws = [mw('60', '700 ' + dg * .76 + 'px ' + NF) + 6], g;
@@ -339,6 +339,8 @@ function __appHostKind(h, p){
     else { g = [Math.max(56, ws[0] + 14), 0, Math.max(pf(nz * .62) + 30, 110), Math.max(mx(function(x){ return x.q; }) + 30, 96), mx(function(x){ return x.pr; }) + 44]; if(lb) g.push(Math.max(mx(function(x){ return x.lb; }) + 34, 110)); g.push(mx(function(x){ return x.tt; }) + 56); }
     var cw = (box.clientWidth - 8 * (C - 1)) / C - 6, rest = cw - g.reduce(function(a, b){ return a + b; }, 0);
     if(!three && rest > cw * .42){ var xs = (rest - cw * .42) / (g.length - 1); g = g.map(function(x, j){ return j === 1 ? 0 : x + xs * (j ? 1 : .3); }); rest = cw - g.reduce(function(a, b){ return a + b; }, 0); }
+    if(!three || rest >= cw * .36 || dg <= [0, 0, 28, 23][C]) break; }
+    pg.style.setProperty('--dg', dg + 'px'); pg.style.setProperty('--nz', nz + 'px'); pg.style.setProperty('--sm', sm + 'px'); pg.style.setProperty('--ns', Math.max(1.2, nz * .058) + 'px'); pg.style.setProperty('--hd', Math.min(rh * .5, [0, 36, 31, 25][C]) + 'px');
     g[1] = rest; var gt = g.map(function(x){ return x.toFixed(2) + 'px'; }).join(' '), head = three ? ['', 'نام اشیاء', 'تعداد', 'قیمت'].concat(lb ? ['مزدوری'] : [], ['ٹوٹل']) : ['نمبر', 'نام اشیاء', 'پیکنگ', 'تعداد', 'قیمت'].concat(lb ? ['مزدوری'] : [], ['ٹوٹل']);
     var nmw = rest - 12, h = '';
     for(var c = 0; c < C; c++){
@@ -346,8 +348,9 @@ function __appHostKind(h, p){
       for(var j = 0; j < R; j++){
         var x = m.rows[c * r + j]; if(j >= r) x = null;
         if(!x){ h += '<div class="r" style="grid-template-columns:' + gt + '">' + head.map(function(){ return '<span></span>'; }).join('') + '</div>'; continue; }
-        var w = x.nm.split(/\s+/).reduce(function(a, z){ return a + mw(z, nz + 'px ' + KF) + nz * .3; }, 0) - nz * .15, s = w > nmw ? Math.max(12, nz * nmw / w) : nz, bk = x.rq ? '<small class="bk">واپس ' + n(x.rq) + '</small>' : '';
-        h += '<div class="r' + (x.hl ? ' hl' : '') + (x.full ? ' rt' : '') + '" style="grid-template-columns:' + gt + '"><span class="sr">' + n(c * r + j + 1) + '</span><span class="nm"><i style="font-size:' + s.toFixed(1) + 'px">' + E(x.nm) + '</i></span>'
+        var w = x.nm.split(/\s+/).reduce(function(a, z){ return a + mw(z, nz + 'px ' + KF) + nz * .3; }, 0) - nz * .15, sx = w > nmw ? Math.max(.71, nmw / w) : 1, s = w * sx > nmw ? Math.max(12, nz * nmw / (w * sx)) : nz, // لمبا نام پہلے ذرا سمٹے، قد وہی رہے؛ پھر بھی نہ آئے تو چھوٹا
+           bk = x.rq ? '<small class="bk">واپس ' + n(x.rq) + '</small>' : '';
+        h += '<div class="r' + (x.hl ? ' hl' : '') + (x.full ? ' rt' : '') + '" style="grid-template-columns:' + gt + '"><span class="sr">' + n(c * r + j + 1) + '</span><span class="nm"><i' + (sx < 1 ? ' data-sx="' + sx.toFixed(3) + '"' : '') + ' style="font-size:' + s.toFixed(1) + 'px' + (sx < 1 ? ';display:inline-block;transform-origin:right center;transform:scaleX(' + sx.toFixed(3) + ')' : '') + '">' + E(x.nm) + '</i></span>'
           + (three ? '<span>' + n(x.q) + (bk || (x.pk ? '<small><i class="ft">' + mix(x.pk) + '</i></small>' : '')) + '</span><span>' + n(x.pr) + '</span>' + (lb ? '<span class="lab">' + n(x.lb || '0') + '</span>' : '')
                    : '<span class="pk">' + mix(x.pk) + '</span><span>' + n(x.q) + bk + '</span><span>' + n(x.pr) + '</span>' + (lb ? '<span>' + n(x.lb || '0') + '</span>' : ''))
           + '<span class="tt">' + n(x.tt) + '</span></div>';
@@ -386,8 +389,8 @@ function __appHostKind(h, p){
       var nd = t[0], cs = t[1], sz = parseFloat(cs.fontSize), v = nd.nodeValue, lines = [], re = /\S+/g, mm;
       ctx.font = cs.fontWeight + ' ' + sz + 'px ' + cs.fontFamily; ctx.fillStyle = ctx.strokeStyle = cs.color; ctx.direction = cs.direction;
       while((mm = re.exec(v))){ rg.setStart(nd, mm.index); rg.setEnd(nd, mm.index + mm[0].length); var q = rg.getBoundingClientRect(); lines.push({ s: mm[0], t: q.top, b: q.bottom, l: q.left, r: q.right }); } // ہر لفظ عین اپنی جگہ (نستعلیق میں کینوس کی خالی جگہ صفحے سے چوڑی ہوتی ہے)
-      var ms = ctx.measureText('ا'), as = ms.fontBoundingBoxAscent, ds = ms.fontBoundingBoxDescent, sw = parseFloat(cs.webkitTextStrokeWidth) || 0; if(as == null){ as = .8; ds = .2; }
-      lines.forEach(function(l){ var x = X((l.l + l.r) / 2), y = Y(l.t) + (l.b - l.t) * F * as / (as + ds); if(sw){ ctx.lineWidth = sw; ctx.strokeText(l.s, x, y); } ctx.fillText(l.s, x, y); });
+      var ms = ctx.measureText('ا'), as = ms.fontBoundingBoxAscent, ds = ms.fontBoundingBoxDescent, sw = parseFloat(cs.webkitTextStrokeWidth) || 0, sq = +(nd.parentNode.dataset && nd.parentNode.dataset.sx) || 1; if(as == null){ as = .8; ds = .2; }
+      lines.forEach(function(l){ var x = X((l.l + l.r) / 2), y = Y(l.t) + (l.b - l.t) * F * as / (as + ds); ctx.save(); ctx.translate(x, y); if(sq !== 1) ctx.scale(sq, 1); if(sw){ ctx.lineWidth = sw; ctx.strokeText(l.s, 0, 0); } ctx.fillText(l.s, 0, 0); ctx.restore(); });
     });
   }
   var ART = { i: -1, p: null };
