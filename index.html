@@ -385,13 +385,28 @@ function __appHostKind(h, p){
     })(pg);
     ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.miterLimit = 2;
     var rg = D.createRange();
+    var BX = '.r>*,.md,.vl,.lb,h3,.sb,.fl>div,.big,.red,.cp,.br,.a1,.ex,.w1,.tel,.nt', INK = W.__a4probe ? [] : null;
     texts.forEach(function(t){
-      var nd = t[0], cs = t[1], sz = parseFloat(cs.fontSize), v = nd.nodeValue, lines = [], re = /\S+/g, mm;
+      var nd = t[0], cs = t[1], sz = parseFloat(cs.fontSize), re = /\S+/g, mm, ws = [], v = nd.nodeValue, pe = nd.parentNode, sq = +(pe.dataset && pe.dataset.sx) || 1;
       ctx.font = cs.fontWeight + ' ' + sz + 'px ' + cs.fontFamily; ctx.fillStyle = ctx.strokeStyle = cs.color; ctx.direction = cs.direction;
-      while((mm = re.exec(v))){ rg.setStart(nd, mm.index); rg.setEnd(nd, mm.index + mm[0].length); var q = rg.getBoundingClientRect(); lines.push({ s: mm[0], t: q.top, b: q.bottom, l: q.left, r: q.right }); } // ہر لفظ عین اپنی جگہ (نستعلیق میں کینوس کی خالی جگہ صفحے سے چوڑی ہوتی ہے)
-      var ms = ctx.measureText('ا'), as = ms.fontBoundingBoxAscent, ds = ms.fontBoundingBoxDescent, sw = parseFloat(cs.webkitTextStrokeWidth) || 0, sq = +(nd.parentNode.dataset && nd.parentNode.dataset.sx) || 1; if(as == null){ as = .8; ds = .2; }
-      lines.forEach(function(l){ var x = X((l.l + l.r) / 2), y = Y(l.t) + (l.b - l.t) * F * as / (as + ds); ctx.save(); ctx.translate(x, y); if(sq !== 1) ctx.scale(sq, 1); if(sw){ ctx.lineWidth = sw; ctx.strokeText(l.s, 0, 0); } ctx.fillText(l.s, 0, 0); ctx.restore(); });
+      var ms = ctx.measureText('ا'), as = ms.fontBoundingBoxAscent, ds = ms.fontBoundingBoxDescent, sw = parseFloat(cs.webkitTextStrokeWidth) || 0, h = sw / 2; if(as == null){ as = .8; ds = .2; }
+      var L = 1e9, Rr = -1e9, U = 1e9, V = -1e9, multi = false, y0 = null;
+      while((mm = re.exec(v))){ // ہر لفظ عین اپنی جگہ؛ a/d/l/r = اصل سیاہی کا گھیراؤ
+        rg.setStart(nd, mm.index); rg.setEnd(nd, mm.index + mm[0].length); var q = rg.getBoundingClientRect(), k = ctx.measureText(mm[0]), x = X((q.left + q.right) / 2), y = Y(q.top) + (q.bottom - q.top) * F * as / (as + ds);
+        if(y0 != null && Math.abs(y - y0) > sz * .5) multi = true; y0 = y; ws.push([mm[0], x, y]);
+        L = Math.min(L, x - ((k.actualBoundingBoxLeft || 0) + h) * sq); Rr = Math.max(Rr, x + ((k.actualBoundingBoxRight || 0) + h) * sq); U = Math.min(U, y - (k.actualBoundingBoxAscent || 0) - h); V = Math.max(V, y + (k.actualBoundingBoxDescent || 0) + h);
+      }
+      // سیاہی اپنے ڈبے سے باہر نکلے تو ذرا سرکائیں، پھر بھی نہ آئے تو ذرا چھوٹی: کچھ کٹے نہ ساتھ والے پر چڑھے
+      var bx = pe.closest(BX), dx = 0, dy = 0, kx = 1, ky = 1, cx = (L + Rr) / 2, cy = (U + V) / 2, g = null;
+      if(bx){ var bb = bx.getBoundingClientRect(); g = { l: X(bb.left) + 2.5, r: X(bb.right) - 2.5, t: Y(bb.top) + 2.5, b: Y(bb.bottom) - 2 };
+        if(bx.classList.contains('md')){ g.t += 3; g.b -= 3; }
+        if(!multi){ if(V - U > g.b - g.t){ ky = (g.b - g.t) / (V - U); kx = Math.min(1, ky * 1.12); } if((Rr - L) * kx > g.r - g.l) kx = (g.r - g.l) / (Rr - L);
+          var hw = (Rr - L) * kx / 2, hh = (V - U) * ky / 2; dx = cx + hw > g.r ? g.r - cx - hw : cx - hw < g.l ? g.l - cx + hw : 0; dy = cy - hh < g.t ? g.t - cy + hh : cy + hh > g.b ? g.b - cy - hh : 0; } }
+      ctx.save(); if(dx || dy || kx !== 1 || ky !== 1){ ctx.translate(cx + dx, cy + dy); ctx.scale(kx, ky); ctx.translate(-cx, -cy); }
+      ws.forEach(function(w){ ctx.save(); ctx.translate(w[1], w[2]); if(sq !== 1) ctx.scale(sq, 1); if(sw){ ctx.lineWidth = sw; ctx.strokeText(w[0], 0, 0); } ctx.fillText(w[0], 0, 0); ctx.restore(); }); ctx.restore();
+      if(INK && ws.length) INK.push({ t: v.trim(), c: (bx || pe).className, l: cx + dx - (Rr - L) * kx / 2, r: cx + dx + (Rr - L) * kx / 2, u: cy + dy - (V - U) * ky / 2, v: cy + dy + (V - U) * ky / 2, ky: ky, multi: multi });
     });
+    W.__a4ink = INK;
   }
   var ART = { i: -1, p: null };
   function art(i){ if(ART.i === i) return ART.p; ART = { i: i, p: new Promise(function(y, no){ var g = new Image(); g.onload = function(){ y(g); }; g.onerror = function(){ no(new Error('bill art ' + i)); }; g.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + PW + '" height="' + PH + '" viewBox="0 0 ' + PW + ' ' + PH + '">' + T[i].bg + '</svg>'); }) }; ART.p.catch(function(){ ART = { i: -1, p: null }; }); return ART.p; }
@@ -400,20 +415,20 @@ function __appHostKind(h, p){
   var tok = 0, LAST = null;
   async function render(inv, hl, cv, idx){
     cv = cv || D.getElementById('invoiceCanvas'); need(); bars(); var my = ++tok, i = idx == null ? idxOf(inv).i : idx, t = T[i], m = model(inv, hl);
-    LAST = { inv: inv, hl: hl, i: i }; syncBars();
+    LAST = { inv: inv, hl: hl, i: i }; ready = null; syncBars();
     var got = await Promise.all([art(i), qrImg(m), fonts()]);
     if(my !== tok) return LAST && LAST.done; // اس دوران نئی تصویر مانگی جا چکی
     m.sw = t.L === 'D' ? 760 : 860;
     var few = m.rows.length <= 22, host = D.createElement('div'), sr, st, pg;
     host.style.cssText = 'position:fixed;left:-4000px;top:0;width:1240px;height:1754px;pointer-events:none;z-index:-1;contain:layout style'; host.setAttribute('aria-hidden', 'true');
-    sr = host.attachShadow({ mode: 'open' }); st = D.createElement('style'); st.textContent = CSS + '.pg{' + t.v + ';--g:' + mixHex(tv(t, 'l'), tv(t, 'a'), .5) + '}' + (t.css || ''); pg = D.createElement('div'); pg.className = 'pg'; pg.innerHTML = page(m, t, few); sr.appendChild(st); sr.appendChild(pg);
+    sr = host.attachShadow({ mode: 'open' }); st = D.createElement('style'); st.textContent = CSS + '.pg{' + t.v + ';--rd:' + Math.max(20, parseFloat((t.v.match(/--rd:([\d.]+)/) || [0, 20])[1])) + 'px;--g:' + mixHex(tv(t, 'l'), tv(t, 'a'), .5) + '}' + (t.css || ''); pg = D.createElement('div'); pg.className = 'pg'; pg.innerHTML = page(m, t, few); sr.appendChild(st); sr.appendChild(pg);
     (D.body || D.documentElement).appendChild(host);
     try{
       var o = lay(pg, m), K = (navigator.deviceMemory && navigator.deviceMemory <= 2) ? 2 : 2.5, ctx;
       cv.width = Math.round(PW * K); cv.height = Math.round(PH * K); ctx = cv.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.drawImage(got[0], 0, 0, cv.width, cv.height);
       ctx.setTransform(K, 0, 0, K, 0, 0); paint(ctx, pg, got[1]); ctx.setTransform(1, 0, 0, 1, 0, 0);
       cv.__a4 = true; cv.__branded = true; cv.__plain = null; cv.__qrRects = [];
-      o.i = i; o.n = m.rows.length; o.few = few; if(W.__a4probe) o.probe = W.__a4probe(pg); LAST.done = o; W.fmA4Last = o; return o;
+      o.i = i; o.n = m.rows.length; o.few = few; if(W.__a4probe) o.probe = W.__a4probe(pg); LAST.done = o; W.fmA4Last = o; early(o); return o;
     } finally { host.remove(); }
   }
   W.fmA4On = function(){ return W.FM_A4_BILL !== false; };
@@ -424,10 +439,14 @@ function __appHostKind(h, p){
   function save(b, name){ var u = URL.createObjectURL(b), a = D.createElement('a'); a.href = u; a.download = name; D.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 8000); }
   W.fmA4Blob = blob;
   function fname(inv){ return ('Bill-' + fmBillSeqStr(inv) + '-' + String(dayOf(inv)).split('-').reverse().join('-')).replace(/[^\w\-]/g, ''); }
-  var ready = { k: '', f: null };  /* واٹس ایپ شیئر بٹن دبتے ہی کھلے، اس لیے فائل پہلے سے تیار */
-  function prep(kind){ var cv = D.getElementById('invoiceCanvas'); if(!cv || !cv.__a4 || !LAST || !LAST.done) return Promise.reject(new Error('bill')); var inv = LAST.inv, nm = fname(inv);
+  /* 🚀 واٹس ایپ کی فائل پہلے سے تیار، اس لیے بٹن دبتے ہی کھلتی ہے */
+  var ready = null;
+  function wait(){ return new Promise(function(y, no){ var t0 = Date.now(); (function f(){ if(LAST && LAST.done) y(); else if(Date.now() - t0 > 12000) no(new Error('bill')); else setTimeout(f, 60); })(); }); }
+  function early(o){ setTimeout(function(){ if(LAST && LAST.done === o && !ready) mkJpg().catch(function(){}); }, 250); }
+  function mkJpg(){ var o = LAST.done, nm = fname(LAST.inv); if(ready && ready.o === o) return ready.p; ready = { o: o, p: blob(D.getElementById('invoiceCanvas')).then(function(b){ return new File([b], nm + '.jpg', { type: 'image/jpeg' }); }) }; ready.p.catch(function(){ ready = null; }); return ready.p; }
+  async function prep(kind){ await wait(); var cv = D.getElementById('invoiceCanvas'); if(!cv || !cv.__a4 || !LAST || !LAST.done) return Promise.reject(new Error('bill')); var inv = LAST.inv, nm = fname(inv);
     if(kind === 'pdf'){ if(!W.jspdf) return Promise.reject(new Error('jspdf')); var pdf = new W.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' }); pdf.addImage(cv.toDataURL('image/jpeg', .94), 'JPEG', 0, 0, 210, 297); return Promise.resolve(new File([pdf.output('blob')], nm + '.pdf', { type: 'application/pdf' })); }
-    return blob(cv).then(function(b){ return new File([b], nm + '.jpg', { type: 'image/jpeg' }); }); }
+    return mkJpg(); }
   W.fmA4Share = async function(kind){
     try{ var f = await prep(kind);
       if(navigator.canShare && navigator.canShare({ files: [f] })){ try{ await navigator.share({ files: [f], title: f.name }); }catch(e){ if(e && e.name === 'NotAllowedError') save(f, f.name); } }
@@ -435,35 +454,39 @@ function __appHostKind(h, p){
     }catch(e){ console.error('a4 share', e); alert(e && e.message === 'jspdf' ? 'PDF ابھی تیار نہیں ہو سکتی، انٹرنیٹ دیکھ کر دوبارہ کریں۔ تب تک تصویر بھیج دیں۔' : 'بل کی تصویر ابھی بن رہی ہے، ایک لمحہ بعد دوبارہ دبائیں۔'); }
   };
   W.fmA4Print = async function(){ try{ var f = await prep('pdf'), u = URL.createObjectURL(f), w = W.open(u, '_blank'); if(!w) save(f, f.name); setTimeout(function(){ URL.revokeObjectURL(u); }, 60000); }catch(e){ console.error('a4 print', e); alert('PDF تیار نہیں ہو سکی، انٹرنیٹ دیکھ کر دوبارہ کریں۔'); } };
-  W.fmA4Zoom = async function(){ var cv = D.getElementById('invoiceCanvas'); if(!cv || !cv.__a4) return; try{ var b = await blob(cv), g = D.getElementById('imageReviewImg'), u = URL.createObjectURL(b), z = Math.max(100, Math.round(900 / (cv.width) * 100)); g.onload = function(){ setTimeout(function(){ URL.revokeObjectURL(u); }, 1000); }; imageReviewZoomLevel = 100; D.getElementById('imageReviewTitle').textContent = '🔍 بل بڑا کر کے دیکھیں'; g.src = u; g.style.width = '1000px'; g.style.transform = 'scale(1)'; D.getElementById('imageReviewZoomSlider').value = 100; D.getElementById('imageReviewZoomVal').textContent = '100%'; D.getElementById('imageReviewModal').classList.add('show'); }catch(e){} };
+  W.fmA4Zoom = async function(){ var cv = D.getElementById('invoiceCanvas'); if(!cv || !cv.__a4) return; try{ await wait(); var b = await mkJpg(), g = D.getElementById('imageReviewImg'), u = URL.createObjectURL(b), z = Math.max(100, Math.round(900 / (cv.width) * 100)); g.onload = function(){ setTimeout(function(){ URL.revokeObjectURL(u); }, 1000); }; imageReviewZoomLevel = 100; D.getElementById('imageReviewTitle').textContent = '🔍 بل بڑا کر کے دیکھیں'; g.src = u; g.style.width = '1000px'; g.style.transform = 'scale(1)'; D.getElementById('imageReviewZoomSlider').value = 100; D.getElementById('imageReviewZoomVal').textContent = '100%'; D.getElementById('imageReviewModal').classList.add('show'); }catch(e){} };
 
   /* ---------- 🎨 ڈیزائن کی پٹی: ‹ پچھلا | نام | اگلا › ---------- */
-  var US = '.fmA4b{direction:rtl;padding:8px 10px;background:#f8fafc;border-bottom:1px solid #e2e8f0;font-family:inherit}.fmA4b .q{display:flex;gap:6px;align-items:stretch}.fmA4b button{border:0;border-radius:10px;font-family:inherit;font-weight:800;cursor:pointer;min-height:44px}.fmA4b .a{background:#0f766e;color:#fff;font-size:15px;padding:0 10px;flex:0 0 auto;white-space:nowrap}.fmA4b .m{flex:1;min-width:0;background:#fff;border:2px solid #0f766e;color:#0f172a;font-size:14px;line-height:1.5;padding:2px 6px}.fmA4b .m small{display:block;font-size:12px;color:#15803d;font-weight:700}.fmA4b .m.own small{color:#b45309}.fmA4b .g{display:none;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px;max-height:38vh;overflow:auto}.fmA4b.op .g{display:grid}.fmA4b .g button{background:#fff;border:2px solid #cbd5e1;font-size:13px;line-height:1.5;padding:4px;min-height:52px;color:#0f172a}.fmA4b .g button b{display:inline-block;min-width:24px;border-radius:12px;color:#fff;font:700 12px/20px Arial;margin-left:4px}.fmA4b .g button.on{border-color:#0f766e;background:#ccfbf1}.fmA4b .x{display:flex;gap:6px;margin-top:6px}.fmA4b .x button{flex:1;background:#e2e8f0;color:#0f172a;font-size:13px;min-height:38px;padding:0 4px}'
+  var US = '.fmA4b{direction:rtl;padding:7px 8px;background:#f8fafc;border-bottom:1px solid #e2e8f0;font-family:inherit;display:flex;gap:6px;align-items:center}.fmA4b img{flex:0 0 auto;width:52px;height:74px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2)}.fmA4b button{flex:0 0 auto;border:0;border-radius:10px;font:800 22px/1 Arial,sans-serif;cursor:pointer;width:32px;height:46px;padding:0;background:#0f766e;color:#fff}.fmA4b select{flex:1;min-width:0;width:100%;height:46px;border:2px solid #0f766e;border-radius:10px;background:#fff;color:#0f172a;font-family:inherit;font-size:14px;font-weight:800;padding:0 4px;text-align:right;direction:rtl}#fmA4BarD .w{display:none}.fmA4b .w{background:#dcfce7;font-size:18px}.fmA4b .w.off{background:#fee2e2;opacity:.75}'
    + '.fmA4on #pscColorSwatches,.fmA4on .previewStyleControls,.fmA4on #pscBtPrintRow,.fmA4on #pscA4ShareRow,.fmA4on .previewActions{display:none!important}.fmA4on .fmA4x{display:flex!important}.fmA4on .previewHeader strong{display:none}.fmA4on .previewHeader{padding:10px 12px;justify-content:flex-end}.fmA4x{display:none;gap:8px;padding:10px;direction:rtl;position:sticky;bottom:0;background:#fff;border-top:1px solid #e2e8f0;z-index:5}.fmA4x button{border:0;border-radius:12px;font-family:inherit;font-weight:800;font-size:14px;min-height:48px;cursor:pointer;color:#fff}.fmA4on.invoicePreviewBox{width:min(96vw,460px);max-width:460px}.fmA4on #invoiceCanvas{cursor:zoom-in}'
    + 'body.fmA4hide .fmThermalOnly{display:none!important}';
   function bar(host, before, id){
     var d = D.getElementById(id); if(d) return d; d = D.createElement('div'); d.className = 'fmA4b'; d.id = id;
-    d.innerHTML = '<div class="q"><button type="button" class="a" data-s="-1">‹ پچھلا</button><button type="button" class="m"></button><button type="button" class="a" data-s="1">اگلا ›</button></div><div class="g">' + T.map(function(t, i){ return '<button type="button" data-i="' + i + '"><b style="background:' + tv(t, 'a') + '">' + (i + 1) + '</b>' + E(t.name) + '</button>'; }).join('') + '</div><div class="x"><button type="button" data-x="day">📅 آج کا ڈیزائن</button><button type="button" data-x="wish"></button></div>';
+    d.innerHTML = '<img alt=""><button type="button" data-s="-1" aria-label="پچھلا ڈیزائن">›</button><select aria-label="بل کا ڈیزائن"></select><button type="button" data-s="1" aria-label="اگلا ڈیزائن">‹</button><button type="button" class="w" title="بل کے نیچے گاہک کے لیے پیغام">💌</button>';
     host.insertBefore(d, before);
-    d.addEventListener('click', function(e){
-      var b = e.target.closest('button'); if(!b || !LAST) return; var i = LAST.i;
-      if(b.classList.contains('m')){ d.classList.toggle('op'); return; }
-      if(b.dataset.x === 'wish'){ toggleBillWish(S().printShowWish === false); if(id === 'fmA4BarD') go(i, true); syncBars(); return; }
-      if(b.dataset.x === 'day'){ setPick(LAST.inv, null); go(idxOf(LAST.inv).i); return; }
-      if(b.dataset.s) i = (i + +b.dataset.s + T.length) % T.length; else i = +b.dataset.i;
-      setPick(LAST.inv, i); d.classList.remove('op'); go(i);
-    });
+    d.querySelector('select').addEventListener('change', function(){ if(!LAST) return; if(this.value === 'day'){ setPick(LAST.inv, null); go(idxOf(LAST.inv).i); } else { setPick(LAST.inv, +this.value); go(+this.value); } });
+    d.addEventListener('click', function(e){ var b = e.target.closest('button'); if(!b || !LAST) return;
+      if(b.classList.contains('w')){ toggleBillWish(S().printShowWish === false); if(id === 'fmA4BarD') go(LAST.i); syncBars(); return; }
+      var i = (LAST.i + +b.dataset.s + T.length) % T.length; setPick(LAST.inv, i); go(i); });
     return d;
   }
   async function go(i){ try{ var o = await render(LAST.inv, LAST.hl, null, i); if(o && o.i === i) draftImg(); }catch(e){ console.error('a4 bill', e); alert('یہ ڈیزائن نہیں بن سکا، دوسرا چن لیں۔'); } }
-  async function draftImg(){ var md = D.getElementById('imageSharePreviewModal'); if(!md || !md.classList.contains('show')) return; var cv = D.getElementById('invoiceCanvas'), g = D.getElementById('imageSharePreviewImg'); if(typeof pendingShareCanvas === 'undefined' || pendingShareCanvas !== cv || !cv.__a4) return; var u = URL.createObjectURL(await blob(cv)); g.onload = function(){ setTimeout(function(){ URL.revokeObjectURL(u); }, 1000); }; g.src = u; }
+  async function draftImg(){ var md = D.getElementById('imageSharePreviewModal'); if(!md || !md.classList.contains('show')) return; var cv = D.getElementById('invoiceCanvas'), g = D.getElementById('imageSharePreviewImg'); if(typeof pendingShareCanvas === 'undefined' || pendingShareCanvas !== cv || !cv.__a4) return; var u = URL.createObjectURL(await mkJpg()); g.onload = function(){ setTimeout(function(){ URL.revokeObjectURL(u); }, 1000); }; g.src = u; }
   W.fmA4DraftImg = draftImg;
+  /* چھوٹا سا خالی بل: ڈیزائن کا پس منظر + اسی کے رنگوں میں ڈبے */
+  function thumb(i){ var t = T[i], a = tv(t, 'a'), b = tv(t, 'b'), z = tv(t, 'z'), up = t.L === 'B', y0 = up ? 560 : 290, x, h = '', q = function(x, y, w, hh, f){ return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + hh + '" rx="20" fill="' + f + '" stroke="' + a + '" stroke-width="5"/>'; };
+    h += '<rect x="330" y="80" width="580" height="54" rx="27" fill="' + (/shop[^{]*\{color:(#[0-9a-f]+)/.exec(t.css) || [0, a])[1] + '"/>' + q(70, 195, 1100, 80, '#fff');
+    for(x = 0; x < 2; x++){ h += q(70 + x * 555, y0, 545, 1000, '#fff') + '<rect x="' + (73 + x * 555) + '" y="' + y0 + '" width="539" height="56" rx="16" fill="' + a + '"/>'; for(var k = 1; k < 12; k += 2) h += '<rect x="' + (73 + x * 555) + '" y="' + (y0 + 60 + k * 76) + '" width="539" height="76" fill="' + z + '"/>'; }
+    var py = up ? 290 : 1310; h += q(70, py, 260, 250, b) + q(345, py, 405, 250, '#fff') + q(765, py, 405, 250, '#fff') + '<rect x="90" y="1600" width="1060" height="100" rx="48" fill="' + ((t.v.match(/--ab:(#[0-9a-fA-F]+)/) || [0, a])[1]) + '" stroke="#fff" stroke-width="5"/>';
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="156" height="221" viewBox="0 0 1240 1754">' + t.bg + h + '</svg>'); }
   function syncBars(){
-    if(!LAST) return; var p = idxOf(LAST.inv), t = T[LAST.i];
-    ['fmA4Bar', 'fmA4BarD'].forEach(function(id){ var d = D.getElementById(id); if(!d) return; var m = d.querySelector('.m'); m.classList.toggle('own', p.own); m.innerHTML = 'ڈیزائن ' + (LAST.i + 1) + ' / ' + T.length + ' · ' + E(t.name) + '<small>' + (p.own ? '✋ آپ کا چنا ہوا' : '📅 آج کا ڈیزائن') + ' ▾</small>'; d.querySelectorAll('.g button').forEach(function(b){ b.classList.toggle('on', +b.dataset.i === LAST.i); }); d.querySelector('[data-x="wish"]').textContent = S().printShowWish === false ? '💌 پیغام: آف' : '💌 پیغام: آن'; d.querySelector('[data-x="day"]').style.display = p.own ? '' : 'none'; });
+    if(!LAST) return; var p = idxOf(LAST.inv), dn = dayIdx(dayOf(LAST.inv));
+    ['fmA4Bar', 'fmA4BarD'].forEach(function(id){ var d = D.getElementById(id); if(!d) return; var s = d.querySelector('select'), g = d.querySelector('img');
+      if(s.dataset.d !== String(dn)){ s.dataset.d = dn; s.innerHTML = '<option value="day">📅 ' + E(T[dn].name) + ' (آج کا)</option>' + T.map(function(t, i){ return '<option value="' + i + '">' + (i + 1) + ' - ' + E(t.name) + '</option>'; }).join(''); }
+      s.value = p.own ? String(LAST.i) : 'day'; if(g.dataset.i !== String(LAST.i)){ g.dataset.i = LAST.i; g.src = thumb(LAST.i); } d.querySelector('.w').classList.toggle('off', S().printShowWish === false); });
   }
   function bars(){ var bx = D.querySelector('#invoicePreviewModal .invoicePreviewBox'), im; if(!bx || !W.fmA4On()) return; bar(bx, D.getElementById('pscColorSwatches'), 'fmA4Bar'); if((im = D.getElementById('imageSharePreviewImg')) && !D.getElementById('fmA4BarD')) bar(im.parentNode, im, 'fmA4BarD').style.display = 'none'; }
-  W.fmA4Free = function(){ try{ var o = function(i){ return D.getElementById(i).classList.contains('show'); }; if(o('invoicePreviewModal') || o('imageSharePreviewModal')) return; tok++; var cv = D.getElementById('invoiceCanvas'); if(cv && cv.__a4){ cv.width = cv.height = 1; cv.__a4 = false; } ART = { i: -1, p: null }; }catch(e){} }; // 🪶 بل بند = بڑی تصویر کی میموری واپس
+  W.fmA4Free = function(){ try{ var o = function(i){ return D.getElementById(i).classList.contains('show'); }; if(o('invoicePreviewModal') || o('imageSharePreviewModal')) return; tok++; var cv = D.getElementById('invoiceCanvas'); if(cv && cv.__a4){ cv.width = cv.height = 1; cv.__a4 = false; } ready = null; if(LAST) LAST.done = null; ART = { i: -1, p: null }; }catch(e){} }; // 🪶 بل بند = بڑی تصویر کی میموری واپس
   function mount(){
     var bx = D.querySelector('#invoicePreviewModal .invoicePreviewBox'); if(!bx || D.getElementById('fmA4css')) return;
     var s = D.createElement('style'); s.id = 'fmA4css'; s.textContent = US; D.head.appendChild(s);
@@ -49964,7 +49987,7 @@ function openInvoicePreview(invoiceId, highlightMatchKey){
       cv.parentNode.insertBefore(d, cv);
     }
   };
-  setTimeout(doRender, 220);
+  setTimeout(doRender, window.fmA4Render && fmA4On() ? 30 : 220); // 🚀 FM#676: A4 بل چھپی جگہ بنتا ہے، ونڈو کا انتظار نہیں
   if(!(window.fmA4Render && fmA4On())) setTimeout(doRender, 500); // ---------- حفاظتی دوسری کوشش — کچھ Android WebViews پر پہلی کوشش کے وقت لے آؤٹ ابھی مکمل نہیں ہوتا (صرف ہیڈر نظر آتا، نیچے خالی رہ جاتا) ----------
 }
 
