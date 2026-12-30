@@ -17,6 +17,6 @@ const look = p => p.evaluate(() => { const v = productsData[0].variants[0]; retu
   await A.ctx.setOffline(false); await A.evaluate(async () => { await fmStk638.pull(); await fmStk638.flush(true); await pushProductsToCloud(); await fmStk638.pull(); }); await B.evaluate(async () => { await fetchProductsFromCloud(true); await fmStk638.pull(); }); r = await look(A); const q = await look(B), S = srv();
   ok(r.st === 9107 && r.sum === 9107 && q.st === 9107 && q.sum === 9107 && S.v11 === 9107, 'نیٹ آیا: دونوں فون اور سرور 9107 ' + JSON.stringify([r.sum, q.sum, S.v11]));
   ok(Object.keys(S).filter(k => /c/.test(k)).reduce((a, k) => a + S[k], 0) === 9107 && Object.values(S).every(x => x >= 0), 'سرور پر چالانوں کا جوڑ بھی 9107، کوئی منفی نہیں');
-  ok(await A.evaluate(() => !document.getElementById('homeMoneyMore') && !document.querySelector('#screen-home #homeMoneyPanel') && !!document.querySelector('#screen-settings #hmHandCap') && document.querySelector('#fmRepHome button').textContent.includes('تازہ ترین رپورٹ')), 'ہوم پر صرف «تازہ ترین رپورٹ»، سمری سیٹنگ میں (FM#669)');
+  ok(await A.evaluate(() => !document.getElementById('homeMoneyMore') && !!document.querySelector('#screen-home #hmSumBox #hmHandCap') && !document.querySelector('#screen-settings #homeMoneyPanel') && document.querySelector('#fmRepHome button').textContent.includes('تازہ ترین رپورٹ')), 'ہوم پر رپورٹ اور سمری، آنکھ کے ساتھ (FM#684)');
   ok(!A.errs.length && !B.errs.length, 'کوئی ایرر نہیں ' + A.errs.concat(B.errs).join('|')); await b.close();
 })();
