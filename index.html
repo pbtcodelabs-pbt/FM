@@ -4198,7 +4198,9 @@ function __appHostKind(h, p){
         /* 💰 FM510MO313: ایک مشترکہ گہرا نیلا پینل، تینوں ڈبے بیچ میں، کم اونچائی، صرف آنکھ کا نشان (بغیر ڈبے) */
         .navItem[data-navkey="reports"]{display:none !important;} /* 🙈 FM510MO316 */
         #fmRepHome{margin:4px 2px 8px;} #fmRepHome.hmHidden{display:none;}
-        #fmRepHome button{display:block; width:100%; padding:9px 6px; border:none; border-radius:14px; background:linear-gradient(135deg,#15803d,#14532d); box-shadow:0 3px 0 #052e16; color:#fff; font-family:inherit; font-size:17px; font-weight:800; line-height:1.7; cursor:pointer;}
+        #fmRepHome .hmPick{display:grid; grid-template-columns:1fr 1fr; gap:8px;} #hmSumBox{margin-top:9px;} #hmSumBox[hidden]{display:none;}
+        #fmRepHome .hmPick button.s{background:linear-gradient(135deg,#1e40af,#172554); box-shadow:0 3px 0 #0b1640;} #fmRepHome .hmPick button.s.on{background:#fde047; color:#1e1b4b; box-shadow:0 3px 0 #a16207;} #fmRepHome #hmSumBox button.hmDay{margin-top:9px; background:#0f766e; box-shadow:0 3px 0 #134e4a;}
+        #fmRepHome .hmPick button, #fmRepHome button.hmDay{display:block; width:100%; padding:9px 4px; border:none; border-radius:14px; background:linear-gradient(135deg,#15803d,#14532d); box-shadow:0 3px 0 #052e16; color:#fff; font-family:inherit; font-size:17px; font-weight:800; line-height:1.7; cursor:pointer;}
         #homeMoneyPanel{background:linear-gradient(160deg,#1e3a8a 0%,#172554 100%); border-radius:18px; padding:7px 8px 9px;
           box-shadow:0 4px 12px rgba(23,37,84,.35), inset 0 1px 0 rgba(255,255,255,.18), inset 0 -2px 6px rgba(0,0,0,.25);}
         #homeMoneyRow{display:grid; grid-template-columns:repeat(3,1fr); gap:7px; min-width:0;}
@@ -4285,7 +4287,39 @@ function __appHostKind(h, p){
         </div>
         <button class="homeEditModeToggle admin-only" id="homeEditModeToggle" onclick="toggleHomeEditMode()" title="آئیکن ترتیب بدلیں">✏️</button>
       </div>
-      <div id="fmRepHome" class="admin-only"><button type="button" onclick="fmDayRepOpen()">✅ تازہ ترین رپورٹ</button></div><!-- FM#669: ہوم پر صرف یہی؛ آنکھ (فی لائن والی پٹی میں) سے چھپے / دکھے -->
+      <!-- 👁 FM#684 (مالک کا حکم، 30 دسمبر 2026): سمری واپس ہوم پر۔ آنکھ (فی لائن والی پٹی میں) کھلی ہو تو دو بٹن: رپورٹ یا سمری، جو چنیں وہی؛ آنکھ بند تو دونوں غائب۔
+           سمری خود کبھی نہیں کھلتی (ایپ کھلنے یا آنکھ کھولنے پر بند، چننے پر کھلتی ہے) -->
+      <div id="fmRepHome" class="admin-only" dir="rtl">
+        <div class="hmPick"><button type="button" onclick="fmDayRepOpen()">✅ تازہ ترین رپورٹ</button><button type="button" id="hmSumBtn" class="s" aria-expanded="false" onclick="toggleHomeSum()">📊 کاروبار کی سمری</button></div>
+        <div id="hmSumBox" hidden>
+        <div id="homeMoneyPanel" dir="rtl">
+        <!-- ⭐ FM1210MO370 (صدام کی ہدایت): سات ڈبے — اوپر 3 (قرض+اخراجات، ادھار، سٹاک کی مالیت)، نیچے 4 (کیش آیا، کیش گیا، کیفیت، آج کا منافع) -->
+        <div id="homeMoneyRow">
+          <div class="hmCap hmK1" id="hmPayCap" onclick="hmExplain('pay')"><div class="hmLbl">بیوپاریوں کا قرض</div><div class="hmPill"><div class="hmVal" id="hmPayVal">0</div></div></div>
+          <div class="hmCap hmK2" id="hmRecCap" onclick="hmExplain('rec')"><div class="hmLbl">گاہکوں کی طرف ادھار</div><div class="hmPill"><div class="hmVal" id="hmRecVal">0</div></div></div>
+          <div class="hmCap hmK3" id="hmStkCap" onclick="hmExplain('stk')"><div class="hmLbl">سٹاک کی مالیت</div><div class="hmPill"><div class="hmVal" id="hmStkVal">0</div></div></div>
+        </div>
+        <!-- 📅 FM1810SU405: ادھار والے کاروبار کے لیے مدت — کیش آیا / کیش گیا / منافع / ہاتھ میں کیش اسی مدت کے -->
+        <div id="homePeriodRow">
+          <button type="button" data-hp="today" onclick="setHomePeriod('today')">آج</button>
+          <button type="button" data-hp="yesterday" onclick="setHomePeriod('yesterday')">گزشتہ کل</button>
+          <button type="button" data-hp="thisweek" onclick="setHomePeriod('thisweek')">یہ ہفتہ</button>
+          <button type="button" data-hp="thismonth" onclick="setHomePeriod('thismonth')">یہ مہینہ</button>
+        </div>
+        <div id="homeMoneyRow2">
+          <div class="hmCap hmK4" id="hmCashCap" onclick="hmExplainCash('in')"><div class="hmLbl">ٹوٹل کیش آیا</div><div class="hmPill"><div class="hmVal" id="hmCashVal">0</div></div></div>
+          <div class="hmCap hmK6" id="hmOutCap" onclick="hmExplainCash('out')"><div class="hmLbl">ٹوٹل کیش گیا</div><div class="hmPill"><div class="hmVal" id="hmOutVal">0</div></div></div>
+          <div class="hmCap hmK5 profit" id="hmNetCap" onclick="hmExplain('net')"><div class="hmLbl" id="hmNetLbl">کاروبار کی کیفیت (منافع)</div><div class="hmPill"><div class="hmVal" id="hmNetVal">0</div></div></div>
+          <div class="hmCap hmK7 profit" id="hmTodayCap" onclick="hmExplain('today')"><div class="hmLbl" id="hmTodayLbl">صرف آج کا منافع</div><div class="hmPill"><div class="hmVal" id="hmTodayVal">0</div></div></div>
+        </div>
+        <!-- 💵 نیچے کی پٹی: "اس وقت ہاتھ میں کیش"۔ FM#668 (مالک کا حکم): «مکمل سمری» کا بٹن یہاں سے ختم، سمری ہوم کے خانہ 14 میں -->
+        <div id="homeMoneyBottom">
+          <div class="hmCap hmHand" id="hmHandCap" onclick="hmExplainCash('hand')"><div class="hmLbl" id="hmHandLbl">💵 اس وقت ہاتھ میں کیش</div><div class="hmPill"><div class="hmVal" id="hmHandVal">0</div></div></div>
+        </div>
+      </div>
+          <button type="button" class="hmDay" onclick="fmDayOpen()">📅 روزانہ حساب</button>
+        </div>
+      </div>
       <div id="fmDueHome" dir="rtl"></div><!-- ⏳ FM#654: ادھار پیکج کی باقی رقم (paint) -->
 
       <!-- ---------- 🎁 روزانہ ایک بار، ہلکا سا چمکتا/حرکت کرتا یاد دہانی Toast — کوئی بٹن نہیں، خود بخود 4.5 سیکنڈ میں غائب ---------- -->
@@ -4348,7 +4382,7 @@ function __appHostKind(h, p){
           <button type="button" class="homeColsBtn" data-cols="4" onclick="setHomeGridCols(4)">4</button>
           <button type="button" class="homeColsBtn" data-cols="5" onclick="setHomeGridCols(5)">5</button>
         </div>
-        <button type="button" id="homeMoneyToggle" class="admin-only" onclick="toggleHomeMoneyRow()" aria-label="تازہ ترین رپورٹ دکھائیں یا چھپائیں"></button>
+        <button type="button" id="homeMoneyToggle" class="admin-only" onclick="toggleHomeMoneyRow()" aria-label="رپورٹ اور سمری دکھائیں یا چھپائیں"></button>
       </div>
       <div class="homeIconGrid" id="homeIconGrid"></div>
     </div>
@@ -7837,37 +7871,6 @@ function __appHostKind(h, p){
 
       <div class="settingsWrap">
 
-        <!-- --- 📊 FM#669 (مالک کا حکم، 28 دسمبر 2026): ہوم والا نیلا ڈبہ اور «روزانہ حساب» اب صرف یہاں؛ ہوم پر دوبارہ نہ لگائیں --- -->
-        <div class="settingsCard" id="settingsCardBizSum" style="padding:14px 12px;">
-          <h3>📊 کاروبار کی سمری</h3>
-          <div id="homeMoneyPanel" style="margin-top:8px; direction:rtl;">
-          <!-- ⭐ FM1210MO370 (صدام کی ہدایت): سات ڈبے — اوپر 3 (قرض+اخراجات، ادھار، سٹاک کی مالیت)، نیچے 4 (کیش آیا، کیش گیا، کیفیت، آج کا منافع) -->
-          <div id="homeMoneyRow">
-            <div class="hmCap hmK1" id="hmPayCap" onclick="hmExplain('pay')"><div class="hmLbl">بیوپاریوں کا قرض</div><div class="hmPill"><div class="hmVal" id="hmPayVal">0</div></div></div>
-            <div class="hmCap hmK2" id="hmRecCap" onclick="hmExplain('rec')"><div class="hmLbl">گاہکوں کی طرف ادھار</div><div class="hmPill"><div class="hmVal" id="hmRecVal">0</div></div></div>
-            <div class="hmCap hmK3" id="hmStkCap" onclick="hmExplain('stk')"><div class="hmLbl">سٹاک کی مالیت</div><div class="hmPill"><div class="hmVal" id="hmStkVal">0</div></div></div>
-          </div>
-          <!-- 📅 FM1810SU405: ادھار والے کاروبار کے لیے مدت — کیش آیا / کیش گیا / منافع / ہاتھ میں کیش اسی مدت کے -->
-          <div id="homePeriodRow">
-            <button type="button" data-hp="today" onclick="setHomePeriod('today')">آج</button>
-            <button type="button" data-hp="yesterday" onclick="setHomePeriod('yesterday')">گزشتہ کل</button>
-            <button type="button" data-hp="thisweek" onclick="setHomePeriod('thisweek')">یہ ہفتہ</button>
-            <button type="button" data-hp="thismonth" onclick="setHomePeriod('thismonth')">یہ مہینہ</button>
-          </div>
-          <div id="homeMoneyRow2">
-            <div class="hmCap hmK4" id="hmCashCap" onclick="hmExplainCash('in')"><div class="hmLbl">ٹوٹل کیش آیا</div><div class="hmPill"><div class="hmVal" id="hmCashVal">0</div></div></div>
-            <div class="hmCap hmK6" id="hmOutCap" onclick="hmExplainCash('out')"><div class="hmLbl">ٹوٹل کیش گیا</div><div class="hmPill"><div class="hmVal" id="hmOutVal">0</div></div></div>
-            <div class="hmCap hmK5 profit" id="hmNetCap" onclick="hmExplain('net')"><div class="hmLbl" id="hmNetLbl">کاروبار کی کیفیت (منافع)</div><div class="hmPill"><div class="hmVal" id="hmNetVal">0</div></div></div>
-            <div class="hmCap hmK7 profit" id="hmTodayCap" onclick="hmExplain('today')"><div class="hmLbl" id="hmTodayLbl">صرف آج کا منافع</div><div class="hmPill"><div class="hmVal" id="hmTodayVal">0</div></div></div>
-          </div>
-          <!-- 💵 نیچے کی پٹی: "اس وقت ہاتھ میں کیش"۔ FM#668 (مالک کا حکم): «مکمل سمری» کا بٹن یہاں سے ختم، سمری ہوم کے خانہ 14 میں -->
-          <div id="homeMoneyBottom">
-            <div class="hmCap hmHand" id="hmHandCap" onclick="hmExplainCash('hand')"><div class="hmLbl" id="hmHandLbl">💵 اس وقت ہاتھ میں کیش</div><div class="hmPill"><div class="hmVal" id="hmHandVal">0</div></div></div>
-          </div>
-        </div>
-          <button type="button" class="testPrintBtn" style="margin-top:10px; width:100%; background:#0f766e; color:#fff;" onclick="fmDayOpen()">📅 روزانہ حساب</button>
-        </div>
-
         <!-- --- 🔥 FM1110SU367: ماسٹر ری سیٹ — سیٹنگ کھولتے ہی سب سے اوپر (صرف ایڈمن) --- -->
         <div class="settingsCard" id="settingsCardMasterReset" style="border:2px solid #fecaca; background:#fff7f7;">
           <h3 style="color:#b91c1c;">🔥 ماسٹر ری سیٹ</h3>
@@ -10769,8 +10772,9 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#683'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🎧 مدد کے ہر بٹن، پیغام اور شیئر ہونے والے میسج میں اب ایک ہی نام: «HELP»۔';
+const APP_BUILD_VERSION = 'FM#684'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '👁 کاروبار کی سمری واپس ہوم پر: آنکھ کھولیں تو «تازہ ترین رپورٹ» اور «کاروبار کی سمری» کے دو بٹن آتے ہیں، جو چنیں وہی کھلے۔ آنکھ بند کریں تو دونوں غائب۔';
+const UPDATE_NOTE_683 = '🎧 مدد کے ہر بٹن، پیغام اور شیئر ہونے والے میسج میں اب ایک ہی نام: «HELP»۔';
 const UPDATE_NOTE_682 = '🔒 پیسے اور مال کا ایک کام پوری دکان میں ایک ہی بار: دو فون ایک ساتھ وہی وصولی، بل، حذف یا ترمیم کریں تو دوسرا رک جاتا ہے۔ نیٹ بند ہو تب بھی کوئی کام نہیں رکتا، اور کمزور نیٹ پر منشی کی بکنگ فوراً ہوتی ہے۔ چالان کی آمد اس کی بکنگ سے کم نہیں کی جا سکتی۔';
 const UPDATE_NOTE_681 = '🧹 سارا سٹاک زیرو کرتے وقت اب «بکنگ زیادہ» والا جھوٹا الارم نہیں آتا۔';
 const UPDATE_NOTE_680 = '🔒 بکنگ کا پکا تالا: چالان یا سٹاک سے زیادہ بکنگ نہیں ہوتی، دو فون ایک ساتھ لکھیں تب بھی۔ زائد یا ایک ہی گاہک کی دوہری بکنگ ہوم پر فوراً نظر آتی ہے۔ منشی کی سکرین پر چھپی بکنگ اب نظر آتی ہے۔ رپورٹ میں بک ہوا مال بھی لکھا آتا ہے۔ مٹایا ہوا بل یا ادائیگی کسی فون سے واپس نہیں آتی۔';
@@ -12329,7 +12333,8 @@ setInterval(() => {
   }catch(e){}
 }, 30000);
 function renderHomeMoneySummary(){
-  const scr = document.getElementById('screen-settings'); // FM#669: ڈبہ اب سیٹنگ میں، صرف وہیں کھلا ہو تو حساب
+  const scr = document.getElementById('screen-home'), box = document.getElementById('hmSumBox'); // 👁 FM#684: ڈبہ ہوم پر، صرف کھلا ہو تو حساب
+  if(!box || box.hidden || loadFromStorage('homeMoneyHidden', false)) return;
   if(!scr || !scr.classList.contains('active') || AppState.currentRole !== 'admin') return;
   setTimeout(hmMaybeSyncPayments, 1500);
   // ⭐ FM1210MO370 (صدام کی ہدایت): سات ڈبوں کا حساب — سب آج کی تاریخ کا، "کاروبار کی مکمل سمری" والے ہی اعداد سے:
@@ -12414,6 +12419,7 @@ function applyHomeMoneyHidden(){
   const w = document.getElementById('fmRepHome'); if(!w) return;
   const hidden = !!loadFromStorage('homeMoneyHidden', false);
   w.classList.toggle('hmHidden', hidden);
+  if(hidden) toggleHomeSum(false);
   const b = document.getElementById('homeMoneyToggle');
   if(b){
     // صاف خوبصورت آنکھ — کھلی (دکھانے کے لیے) یا کٹی ہوئی (چھپانے کے لیے)، بغیر کسی ڈبے کے
@@ -12422,6 +12428,13 @@ function applyHomeMoneyHidden(){
     const slash = '<path d="M3.5 3.5L20.5 20.5" stroke="#dc2626" stroke-width="2.4" stroke-linecap="round"/>';
     b.innerHTML = `<svg viewBox="0 0 24 24">${eye}${hidden ? '' : slash}</svg>`;
   }
+}
+// 📊 FM#684: سمری چنیں / بند کریں (یاد نہیں رکھی جاتی، تاکہ رقم خود سامنے نہ آئے)
+function toggleHomeSum(on){
+  const x = document.getElementById('hmSumBox'), b = document.getElementById('hmSumBtn'); if(!x) return;
+  x.hidden = typeof on === 'boolean' ? !on : !x.hidden;
+  if(b){ b.classList.toggle('on', !x.hidden); b.setAttribute('aria-expanded', String(!x.hidden)); }
+  if(!x.hidden) renderHomeMoneySummary();
 }
 function toggleHomeMoneyRow(){
   saveToStorage('homeMoneyHidden', !loadFromStorage('homeMoneyHidden', false));
@@ -15608,7 +15621,7 @@ function goTo(screenName, _isHistoryNav){
     startCustomersPolling();
   }
   if(screenName === 'dailyRecovery') renderDailyRecoveryScreen();
-  if(screenName === 'settings'){ try{ renderHomeMoneySummary(); }catch(e){} renderSettingsScreen(); try{ renderBioSettingsCard(); }catch(e){} }
+  if(screenName === 'settings'){ renderSettingsScreen(); try{ renderBioSettingsCard(); }catch(e){} }
   if(screenName === 'billsettings') renderBillSettingsScreen();
   if(screenName === 'myaccount') renderMyAccountScreen();
   if(screenName === 'payments') renderPaymentsScreen();
@@ -24124,7 +24137,7 @@ async function extraSyncOne(def, forcePush){
   try{
     if(typeof currentScreenName !== 'undefined'){
       if(def.key === 'payments' && currentScreenName === 'payments' && typeof renderPaymentsScreen === 'function') renderPaymentsScreen();
-      if((def.key === 'payments' || def.key === 'cashPurchases') && currentScreenName === 'settings' && typeof renderHomeMoneySummary === 'function') renderHomeMoneySummary(); // 🤝 دوسرے فون کی ادائیگیاں ہوم سمری میں
+      if((def.key === 'payments' || def.key === 'cashPurchases') && currentScreenName === 'home' && typeof renderHomeMoneySummary === 'function') renderHomeMoneySummary(); // 🤝 دوسرے فون کی ادائیگیاں ہوم سمری میں
       if(def.key === 'diary' && currentScreenName === 'mydiary' && typeof renderMyDiaryList === 'function') renderMyDiaryList();
     }
   }catch(e){}
@@ -24253,7 +24266,7 @@ const _shB = () => 'shopData/';
 const _cpSS = _mkShardSync({ key: 'cashPurchases', idOf: x => x && x.id,
   ord: x => String((x && x.date) || ''),
   shardOf: x => { const m = String((x && x.date) || '').match(/^(\d{4})-(\d{2})/); return m ? m[1] + m[2] : '000000'; },
-  after: () => { saveToStorage('cashPurchases', cashPurchasesData); if(typeof currentScreenName !== 'undefined' && currentScreenName === 'settings' && typeof renderHomeMoneySummary === 'function') renderHomeMoneySummary(); } });
+  after: () => { saveToStorage('cashPurchases', cashPurchasesData); if(typeof currentScreenName !== 'undefined' && currentScreenName === 'home' && typeof renderHomeMoneySummary === 'function') renderHomeMoneySummary(); } });
 /* =====================================================================
    🗄️ FM#604 (مالک کا حکم، 13 دسمبر 2026): چالان الماری — سبزی کے ڈبے (products) میں ہر چالان ہمیشہ پڑا رہتا تھا، ڈبہ روز بھرتا۔
    اب جو چالان پورا بک چکا (باقی 0)، حساب ہو چکا، 15 دن سے پرانا ہو — اور اپنی قسم کے آخری 3 چالانوں میں نہ ہو — وہ الگ
@@ -24661,7 +24674,7 @@ async function paySyncAll(){
   try{
     if(typeof currentScreenName !== 'undefined'){
       if(currentScreenName === 'payments' && typeof renderPaymentsScreen === 'function') renderPaymentsScreen();
-      if(currentScreenName === 'settings' && typeof renderHomeMoneySummary === 'function') renderHomeMoneySummary();
+      if(currentScreenName === 'home' && typeof renderHomeMoneySummary === 'function') renderHomeMoneySummary();
     }
   }catch(e){}
   if(_payShardOff) return extraSyncOne(_payLegacyDef());
@@ -38634,7 +38647,7 @@ async function fetchBizDay(){
     const cloud = JSON.parse(doc.fields?.json?.stringValue || 'null');
     if(!cloud || (cloud.updatedAt || 0) <= (bizDayState.updatedAt || 0)) return;
     bizDayState = cloud; saveToStorage('bizDayState', bizDayState);
-    try{ if(currentScreenName === 'settings' && typeof renderHomeMoneySummary === 'function') renderHomeMoneySummary(); }catch(e){} // 📅 FM1910MO423: کاروباری تاریخ بدلی تو ہوم کے ڈبے بھی
+    try{ if(currentScreenName === 'home' && typeof renderHomeMoneySummary === 'function') renderHomeMoneySummary(); }catch(e){} // 📅 FM1910MO423: کاروباری تاریخ بدلی تو ہوم کے ڈبے بھی
     try{ if(document.getElementById('screen-dailyRecovery')?.classList.contains('active')) renderDailyRecoveryScreen(); }catch(e){}
   }catch(e){}
 }
@@ -62305,7 +62318,7 @@ html body .pbtPw686:active{transform:scale(.92)}
   function refreshUi(){
     try{ var a = D.activeElement; if(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
       if(typeof renderPartyList === 'function' && D.getElementById('partyListWrap')) renderPartyList((D.getElementById('partySearchInput') || {}).value || '');
-      if(typeof renderHomeMoneySummary === 'function' && currentScreenName === 'settings') renderHomeMoneySummary(); }catch(e){}
+      if(typeof renderHomeMoneySummary === 'function' && currentScreenName === 'home') renderHomeMoneySummary(); }catch(e){}
   }
 
   /* ---------- کلاؤڈ ---------- */
