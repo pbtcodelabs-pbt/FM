@@ -10770,8 +10770,9 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#685'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🧹 HELP کا بٹن اب صرف ایک ہی جگہ: دائیں کنارے پر عین درمیان۔ لاگ اِن، مینیو اور یاد دہانی سے ہٹا دیا۔';
+const APP_BUILD_VERSION = 'FM#686'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🔧 ڈویلپر پینل میں ذاتی فون کے لیے ایک نیا بٹن۔ دکان کے فونوں پر کچھ نہیں بدلا۔';
+const UPDATE_NOTE_685 = '🧹 HELP کا بٹن اب صرف ایک ہی جگہ: دائیں کنارے پر عین درمیان۔ لاگ اِن، مینیو اور یاد دہانی سے ہٹا دیا۔';
 const UPDATE_NOTE_684 = '👁 کاروبار کی سمری واپس ہوم پر: آنکھ کھولیں تو «تازہ ترین رپورٹ» اور «کاروبار کی سمری» کے دو بٹن آتے ہیں، جو چنیں وہی کھلے۔ آنکھ بند کریں تو دونوں غائب۔ نیٹ واپس آتے ہی دو فونوں والے تالے چند سیکنڈ میں پھر چالو۔';
 const UPDATE_NOTE_683 = '🎧 مدد کے ہر بٹن، پیغام اور شیئر ہونے والے میسج میں اب ایک ہی نام: «HELP»۔';
 const UPDATE_NOTE_682 = '🔒 پیسے اور مال کا ایک کام پوری دکان میں ایک ہی بار: دو فون ایک ساتھ وہی وصولی، بل، حذف یا ترمیم کریں تو دوسرا رک جاتا ہے۔ نیٹ بند ہو تب بھی کوئی کام نہیں رکتا، اور کمزور نیٹ پر منشی کی بکنگ فوراً ہوتی ہے۔ چالان کی آمد اس کی بکنگ سے کم نہیں کی جا سکتی۔';
@@ -12810,6 +12811,7 @@ function finishLogin(user, rememberOverride){
     saveToStorage('rememberedSession', null);
   }
 
+  try{ sessionStorage.removeItem('fmNoLockOut'); }catch(e){} // 🔓 FM#686
   applyRole(user.role, user.name);
   try{ _bioOfferReEnable(); }catch(e){} // 🔑 FM2710TU454
   document.getElementById('loginScreen').style.display = 'none';
@@ -14869,6 +14871,8 @@ function tryAutoLogin(){
     }
   }
 
+  const _nl = fmNoLockUser(); // 🔓 FM#686: ڈویلپر کا اپنا فون — نہ فنگر پرنٹ، نہ PIN
+  if(_nl){ setPhoneOwner(_nl); saveToStorage('rememberedSession', { user_id: _nl.user_id, role: _nl.role, name: _nl.name }); }
   const remembered = loadFromStorage('rememberedSession', null);
   if(!remembered || !remembered.user_id) return false;
 
@@ -14880,7 +14884,7 @@ function tryAutoLogin(){
   //   sessionStorage کی نشانی ٹیب بند ہونے پر خودبخود مٹ جاتی ہے، مگر صرف ریفریش پر برقرار رہتی ہے —
   //   یوں سیکیورٹی بھی قائم (کوئی اور ایڈمن کے فون سے نئے سرے سے نہ کھولے) اور بار بار تنگ بھی نہیں کرتا۔ ----------
   let _bioSessionOk = false; try{ _bioSessionOk = sessionStorage.getItem('fm_bioSessionOk') === '1'; }catch(e){}
-  try{ if(user && user.role === 'admin' && getBioCred() && _bioAdminUser() && !_bioSessionOk){ setTimeout(() => { try{ _resetBioAutoFlag(); autoBioPrompt(); }catch(e){} }, 300); return false; } }catch(e){}
+  try{ if(!_nl && user && user.role === 'admin' && getBioCred() && _bioAdminUser() && !_bioSessionOk){ setTimeout(() => { try{ _resetBioAutoFlag(); autoBioPrompt(); }catch(e){} }, 300); return false; } }catch(e){}
   if(!user || !user.is_active){
     saveToStorage('rememberedSession', null); // یوزر ڈیلیٹ/غیرفعال ہو چکا ہو تو یاد رکھا ہوا سیشن بھی صاف کر دیں
     return false;
@@ -15326,6 +15330,7 @@ function logout(){
     document.body.classList.remove('role-admin','role-salesman','role-customer');
     document.getElementById('pinInput').value = '';
     saveToStorage('rememberedSession', null); // ---------- لاگ آؤٹ پر یاد رکھا ہوا سیشن ختم — اگلی بار پن دوبارہ مانگا جائے گا ----------
+    try{ sessionStorage.setItem('fmNoLockOut', '1'); }catch(e){} // 🔓 FM#686: خود لاگ آؤٹ کیا ہو تو اسی بار دوسرا بندہ اندر آ سکے
     try{ sessionStorage.removeItem('fm_bioSessionOk'); _fmLockForget(); }catch(e){} // 👆 لاگ آؤٹ پر فنگر پرنٹ کی سیشن نشانی بھی صاف — اگلی بار فنگر پرنٹ دوبارہ مانگے گا
     document.getElementById('app').style.display = 'none';
     document.getElementById('loginScreen').style.display = 'flex';
@@ -25130,7 +25135,7 @@ async function bioLogin(){
 // 🔑 FM2710TU454 (صدام بھائی: "No passkeys available" — فنگر پرنٹ غائب): پن سے ایڈمن اندر آئے اور پچھلا فنگر پرنٹ ناکام ہوا تھا تو ایک ٹچ میں نیا لگائیں
 function _bioOfferReEnable(){
   let f = null; try{ f = localStorage.getItem('fm_bioFailed'); }catch(e){}
-  if(!f || AppState.currentRole !== 'admin' || window.__bioVerified) return;
+  if(!f || AppState.currentRole !== 'admin' || window.__bioVerified || fmNoLockOn()) return;
   try{ localStorage.removeItem('fm_bioFailed'); }catch(e){}
   setTimeout(async () => {
     const msg = 'اس فون میں ایپ کا پرانا فنگر پرنٹ نہیں ملا (فون کی سیٹنگ/گوگل اکاؤنٹ بدلنے سے مٹ جاتا ہے)۔ ابھی نیا فنگر پرنٹ لگا دیں؟';
@@ -25156,7 +25161,7 @@ async function autoBioPrompt(){
   // لاگ اِن اسکرین کھلتے ہی خودکار فنگر پرنٹ — صرف ایک بار فی اسکرین، تاکہ بار بار پاپ اپ نہ آئے
   const on = !!(getBioCred() && _bioAdminUser());
   _showBioIcon(on);
-  if(!on) return;
+  if(!on || fmNoLockOn()) return;
   // ---------- 👆 اہم: اگر اسی سیشن میں پہلے ہی فنگر پرنٹ ہو چکا ہے (یا بندہ لاگ اِن ہے)، تو خودکار پاپ اپ نہ کھولو —
   //   صرف 👆 نشان دکھا دو۔ یہی وہ جگہ تھی جہاں ہر ریفریش پر دوبارہ پاپ اپ کھل رہا تھا (setupLoginScreen سے) ----------
   let _ses = false; try{ _ses = sessionStorage.getItem('fm_bioSessionOk') === '1'; }catch(e){}
@@ -25214,6 +25219,7 @@ setInterval(() => { if(document.visibilityState !== 'hidden') _fmLockSeen(); }, 
 window.addEventListener('pagehide', () => { if(!_fmLockHiddenAt) _fmLockSeen(); });
 function fmLockShow(why, allowLoggedOut){ // 🔒 FM0612SU577 (#567): allowLoggedOut — ایپ کھلتے ہی لاگ اِن صفحے سے پہلے بھی فنگر پرنٹ (پن والا صفحہ فنگر پرنٹ کے بغیر نہ کھلے)
   if(_fmLockOn) return;
+  if(fmNoLockOn()) return; // 🔓 FM#686
   if(!allowLoggedOut && !_fmLockLoggedIn()) return;
   if(!_fmLockCreds().length) return;
   if(!allowLoggedOut && _fmLockFresh()) return; // 👆 FM#678: ابھی ابھی کھولی تھی
@@ -52795,6 +52801,35 @@ function setDevPermUnlock(on){
   alert(on ? '✅ یہ ایپ اب اس فون پر ہمیشہ کے لیے کھلی ہے' : 'مستقل ان لاک بند ہو گیا');
   try{ const g = document.getElementById('subscriptionGateScreen'); if(on && g && g.style.display && g.style.display !== 'none') setTimeout(() => location.reload(), 600); }catch(e){}   /* FM#584: بند صفحہ ہو تو ان لاک کے بعد ایپ کھل جائے */
 }
+// ---------- 🔓 FM#686 (مالک کا حکم، 30 دسمبر 2026 — «میرے اپنے موبائل پر فنگر پرنٹ / PIN بالکل نہ مانگے»): صرف وہی فون جس پر یہ بٹن خود دبایا جائے۔
+// «ڈویلپر ان لاک» کے ساتھ خود کبھی نہ جوڑیں: وہ ملازم کے فون پر بھی لگتا ہے۔ بل مٹانے / حذف کا PIN ویسا ہی۔ کلاؤڈ / بیک اپ میں نہیں جاتا ----------
+function _fmNoLockRec(){ try{ const o = JSON.parse(localStorage.getItem('fmNoLock686') || 'null'); return o && o.role ? o : null; }catch(e){ return null; } }
+function fmNoLockOn(){ return !!_fmNoLockRec(); }
+function fmNoLockUser(){
+  const o = _fmNoLockRec(); if(!o) return null;
+  try{ if(sessionStorage.getItem('fmNoLockOut') === '1') return null; }catch(e){}
+  const L = (usersData || []).filter(u => u && u.is_active !== false && u.role === o.role);
+  return L.find(u => String(u.user_id) === String(o.id)) || L.find(u => u.name === o.name) || null;
+}
+function setFmNoLock(on){
+  if(on){
+    const cu = AppState.currentUser || {}, L = (usersData || []).filter(u => u && u.is_active !== false), po = getPhoneOwner();
+    const u = L.find(x => x.role === AppState.currentRole && x.name === cu.name) || (po && L.find(x => String(x.user_id) === String(po.id) && x.role === po.role)) || L.find(x => x.role === 'admin');
+    if(!u){ alert('پہلے ایک بار لاگ اِن کریں، پھر یہ بٹن دبائیں۔'); return; }
+    if(!confirm('اس فون پر تالا بند کریں؟\n\nاب ایپ «' + u.name + '» کے نام سے سیدھی کھلے گی۔ نہ فنگر پرنٹ، نہ PIN۔\nجس کے ہاتھ میں یہ فون ہو گا وہ پورا حساب دیکھ سکے گا۔')) return;
+    try{ localStorage.setItem('fmNoLock686', JSON.stringify({ id: u.user_id, role: u.role, name: u.name, at: Date.now() })); sessionStorage.removeItem('fmNoLockOut'); }catch(e){}
+    setPhoneOwner(u); saveToStorage('rememberedSession', { user_id: u.user_id, role: u.role, name: u.name });
+  } else { try{ localStorage.removeItem('fmNoLock686'); }catch(e){} }
+  devRenderUnlockSec();
+  alert(on ? '✅ اب یہ فون سیدھا کھلے گا' : '🔒 تالا پھر چالو ہو گیا');
+}
+function devRenderNoLock(){
+  const o = _fmNoLockRec();
+  return o ? `<div dir="rtl" class="devStateBox on" style="margin-top:12px;">✅ اس فون پر تالا نہیں<small>ایپ «${String(o.name || '').replace(/</g, '&lt;')}» کے نام سے سیدھی کھلتی ہے، فنگر پرنٹ یا PIN نہیں۔</small></div>
+       <button type="button" dir="rtl" class="devBigBtn stop" onclick="setFmNoLock(false)">🔒 تالا پھر چالو کریں</button>`
+    : `<div dir="rtl" class="devStateBox off" style="margin-top:12px;">👆 یہ فون فنگر پرنٹ / PIN مانگتا ہے<small>صرف اپنے ذاتی فون پر بند کریں۔ باقی فونوں پر اثر نہیں۔</small></div>
+       <button type="button" dir="rtl" class="devBigBtn go" id="fmNoLockBtn" onclick="setFmNoLock(true)">👆 اس فون پر فنگر پرنٹ اور PIN بند کریں</button>`;
+}
 function devRenderUnlockSec(){
   const el = document.getElementById('devUnlockState'); if(!el) return;
   const on = devPermUnlocked();
@@ -52803,7 +52838,7 @@ function devRenderUnlockSec(){
        <button type="button" class="devBigBtn stop" onclick="setDevPermUnlock(false)">مستقل ان لاک بند کریں</button>`
     : `<div class="devStateBox off">🔒 ان لاک نہیں<small>یہ فون باقی سب گاہکوں کی طرح عام سبسکرپشن اور ایکسپائری پر چل رہا ہے۔</small></div>
        <button type="button" class="devBigBtn go" onclick="setDevPermUnlock(true)">🔓 یہ ایپ اس فون پر ہمیشہ کے لیے کھولیں</button>`) +
-    `<div class="devSecHint">صرف یہی فون کھلتا ہے — بیک اپ یا کلاؤڈ کے ذریعے کسی اور فون پر کبھی نہیں جاتا۔</div>`;
+    devRenderNoLock() + `<div class="devSecHint">صرف یہی فون کھلتا ہے — بیک اپ یا کلاؤڈ کے ذریعے کسی اور فون پر کبھی نہیں جاتا۔</div>`;
 }
 function devRenderDeviceSec(){
   const el = document.getElementById('devDeviceInfo'); if(!el) return;
@@ -59659,7 +59694,7 @@ function chEditAll(variantId, chalanNo){
     const P = (typeof STORAGE_PREFIX === 'string') ? STORAGE_PREFIX : 'fmPos_';
     const ks = []; try{ for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(k && k.indexOf(P) === 0 && k !== P + 'settings') ks.push(k); } }catch(e){}
     ks.forEach(k => { try{ localStorage.removeItem(k); }catch(e){} });
-    ['fm_phoneOwner', 'fm_bioCred', 'fm_bioStaff', 'fm_bioFailed'].forEach(k => { try{ localStorage.removeItem(k); }catch(e){} });
+    ['fmNoLock686', 'fm_phoneOwner', 'fm_bioCred', 'fm_bioStaff', 'fm_bioFailed'].forEach(k => { try{ localStorage.removeItem(k); }catch(e){} });
   }
   async function wipeDbs(){
     try{ if(window.__bigStore && __bigStore.flush) await __bigStore.flush(); }catch(e){}
@@ -59817,7 +59852,7 @@ function chEditAll(variantId, chalanNo){
   setInterval(() => { try{
     const ls = document.getElementById('loginScreen'); const vis = ls && getComputedStyle(ls).display !== 'none';
     if(!vis){ _autoTried = false; return; }
-    if(_autoTried || window.__fmDetached || !staffUser()) return;
+    if(_autoTried || window.__fmDetached || !staffUser() || fmNoLockOn()) return;
     // 👆 #563: پہلے «ایک سیشن میں صرف ایک بار» کی روک تھی — اب لاگ اِن صفحہ جتنی بار کھلے فنگر پرنٹ مانگے
     const o = owner(); if(o && o.role === 'admin') return; // مالک کے فون پر اپنا والا خودکار
     _autoTried = true; fmStaffBioLogin();
@@ -59831,7 +59866,7 @@ function chEditAll(variantId, chalanNo){
     return r;
   };
   async function offer(u){
-    if(window.__fmDetached || !(await isBioSupported())) return;
+    if(window.__fmDetached || fmNoLockOn() || !(await isBioSupported())) return;
     const key = 'fm_bioAsk_' + u.user_id; let t = 0; try{ t = +localStorage.getItem(key) || 0; }catch(e){}
     if(Date.now() - t < 30 * 864e5) return;
     if(u.role === 'admin' && getBioCred()) return;
