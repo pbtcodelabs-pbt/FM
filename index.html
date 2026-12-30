@@ -10773,7 +10773,7 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
 const APP_BUILD_VERSION = 'FM#684'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '👁 کاروبار کی سمری واپس ہوم پر: آنکھ کھولیں تو «تازہ ترین رپورٹ» اور «کاروبار کی سمری» کے دو بٹن آتے ہیں، جو چنیں وہی کھلے۔ آنکھ بند کریں تو دونوں غائب۔';
+const UPDATE_NOTE = '👁 کاروبار کی سمری واپس ہوم پر: آنکھ کھولیں تو «تازہ ترین رپورٹ» اور «کاروبار کی سمری» کے دو بٹن آتے ہیں، جو چنیں وہی کھلے۔ آنکھ بند کریں تو دونوں غائب۔ نیٹ واپس آتے ہی دو فونوں والے تالے چند سیکنڈ میں پھر چالو۔';
 const UPDATE_NOTE_683 = '🎧 مدد کے ہر بٹن، پیغام اور شیئر ہونے والے میسج میں اب ایک ہی نام: «HELP»۔';
 const UPDATE_NOTE_682 = '🔒 پیسے اور مال کا ایک کام پوری دکان میں ایک ہی بار: دو فون ایک ساتھ وہی وصولی، بل، حذف یا ترمیم کریں تو دوسرا رک جاتا ہے۔ نیٹ بند ہو تب بھی کوئی کام نہیں رکتا، اور کمزور نیٹ پر منشی کی بکنگ فوراً ہوتی ہے۔ چالان کی آمد اس کی بکنگ سے کم نہیں کی جا سکتی۔';
 const UPDATE_NOTE_681 = '🧹 سارا سٹاک زیرو کرتے وقت اب «بکنگ زیادہ» والا جھوٹا الارم نہیں آتا۔';
@@ -63154,11 +63154,14 @@ html body .pbtPw686:active{transform:scale(.92)}
         L = JSON.parse(localStorage.getItem(Q_K) || '[]').filter(function(y){ return y.k !== x.k; }); localStorage.setItem(Q_K, JSON.stringify(L)); } }catch(e){} check.b = 0; }
   setInterval(check, 25000); W.addEventListener('online', function(){ badAt = 0; setTimeout(check, 4000); });
 
+  /* 📶 FM#684: نیٹ واپس آتے ہی تالا پھر چالو — پہلے ایک دیر والے جواب کے بعد پورے 2 منٹ تالا نہیں پوچھا جاتا تھا */
+  var pT = null;
+  function probe(){ if(pT) return; pT = setTimeout(async function(){ pT = null; if(!badAt || Date.now() - badAt >= BAD_MS) return; try{ var g = await cap(get('aoGate'), 1200); if(g.ok || g.status === 404){ badAt = 0; check(); return; } }catch(e){} probe(); }, 3000); }
   async function run(k, o){   // {s: 'go' | 'stop' | 'net', hold}
     if(navigator.onLine === false || Date.now() - badAt < BAD_MS) return { s: 'net' };
     wait(true); var p = take(k, o);
     try{ var r = await cap(p, o.hard ? 3000 : 1200); badAt = 0; if(r.ok){ return { s: 'go', hold: r.hold }; } wait(false); if(await stale(k, r, o)) return { s: 'go' }; deny(r, o); return { s: 'stop' }; }
-    catch(e){ badAt = Date.now(); p.then(function(r){ if(r.ok && r.hold) letGo(r.hold); }, function(){}); return { s: 'net' }; }
+    catch(e){ badAt = Date.now(); p.then(function(r){ badAt = 0; if(r.ok && r.hold) letGo(r.hold); setTimeout(check, 600); }, probe); return { s: 'net' }; }
     finally{ wait(false); }
   }
   /* سیدھے فنکشن کے لیے: true = ابھی کریں؛ false = تصدیق کے بعد again() خود چلے گا (یا رک گیا) */
@@ -63188,7 +63191,7 @@ html body .pbtPw686:active{transform:scale(.92)}
     ord: function(o){ return 'bk_' + o.id + '_' + ms(o.createdAt) + '_' + (o.fulfilledInvoiceId || 0); },
     ch: function(v, c){ return 'ch_' + chalanKeyOf(v, c) + '_' + (c.rateTs || 0) + '_' + (c.qtyEditTs || 0) + '_' + (c.splitParts || 0); }
   };
-  W.fmLk682 = { on: on, report: function(){ var q = 0; try{ q = JSON.parse(localStorage.getItem(Q_K) || '[]').length; }catch(e){} return { on: on(), q: q, dev: DEV, holds: Object.keys(mine).length }; }, check: check };
+  W.fmLk682 = { on: on, report: function(){ var q = 0, weak = !!badAt && Date.now() - badAt < BAD_MS; try{ q = JSON.parse(localStorage.getItem(Q_K) || '[]').length; }catch(e){} return { on: on(), q: q, weak: weak, dev: DEV, holds: Object.keys(mine).length }; }, check: check };
 })();
 </script>
 <script type="text/fm-boot" id="fmSig661js">
