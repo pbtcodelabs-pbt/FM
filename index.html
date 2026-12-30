@@ -10775,8 +10775,9 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#689'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '☑ بل کا ڈیزائن اب روز خود نہیں بدلتا۔ جو ڈیزائن پسند ہو اس پر ٹک لگا دیں، وہی ہر بل پر پکا رہے گا جب تک آپ خود نہ بدلیں۔';
+const APP_BUILD_VERSION = 'FM#690'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '📦 پوری دکان کا ایک ہی پیکج اور ایک ہی FM ID: پیکج لگتے ہی ہر فون خود چالو، نیا موبائل بھی۔ پیکج کی درخواست اور «پیسے بھیج دیے» کی اطلاع اب ہر حال میں پہنچتی ہے۔';
+const UPDATE_NOTE_689 = '☑ بل کا ڈیزائن اب روز خود نہیں بدلتا۔ جو ڈیزائن پسند ہو اس پر ٹک لگا دیں، وہی ہر بل پر پکا رہے گا جب تک آپ خود نہ بدلیں۔';
 const UPDATE_NOTE_688 = '🕒 تازہ ترین رپورٹ میں تازہ ہونے کا وقت اب تاریخ کے ساتھ، اور اس کے دائیں کونے میں گول تیروں والا بٹن: دبائیں تو رپورٹ تازہ ہو۔ تاریخوں کی فہرست میں نئی تاریخ سب سے اوپر۔ رپورٹ کا سبز رنگ پھر پہلے والا۔';
 const UPDATE_NOTE_687 = '🧾 بکنگ والے گاہک کا بل آرڈر سے بنائیں تو اس کی اپنی بکنگ جتنا مال ہمیشہ ملتا ہے، چاہے کل بکنگ سٹاک سے اوپر چلی گئی ہو۔ سٹاک سے زیادہ کبھی نہیں۔';
 const UPDATE_NOTE_686 = '🔧 ڈویلپر پینل میں ذاتی فون کے لیے ایک نیا بٹن۔ دکان کے فونوں پر کچھ نہیں بدلا۔';
@@ -11546,12 +11547,13 @@ async function fmPushShopLicense(){
     const res = await authFirestoreFetch(`shopData/shopLicense?key=${FIREBASE_API_KEY}`, { cache: 'no-store' });
     if(res && res.ok){
       const d = await res.json(); const cur = d.fields && d.fields.expiry && d.fields.expiry.stringValue;
-      if(cur && cur >= st.subscriptionExpiry) return; // آئینہ پہلے ہی برابر یا آگے ہے
+      const mine = st.fmIdExp || st.subscriptionExpiry;   /* FM#690: دکان کا پیکج وہی جو ہیلپ ڈیسک نے دیا — کسی فون کی اپنی پرانی تاریخ نہیں */
+      if(cur && cur >= mine) return; // آئینہ پہلے ہی برابر یا آگے ہے
     }
     await authFirestoreFetch(`shopData/shopLicense?key=${FIREBASE_API_KEY}`, {
       method: 'PATCH', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ fields: {
-        expiry: { stringValue: String(st.subscriptionExpiry) }, activatedOn: { stringValue: String(st.subscriptionActivatedOn || '') },
+        expiry: { stringValue: String(st.fmIdExp || st.subscriptionExpiry) }, activatedOn: { stringValue: String(st.subscriptionActivatedOn || '') },
         plan: { stringValue: FM_PLAN_NAME }, by: { stringValue: String(st.deviceUID || '') }, updatedAt: { integerValue: String(Date.now()) } } })
     });
   }catch(e){}
@@ -59298,7 +59300,6 @@ window.openHelpDesk = openHelpDesk;
   async function reg(force){
     const mob = ownerPhone(), m = me(); if(regBusy || mob.length < 10 || navigator.onLine === false) return;
     if(!m.id && st().fmJoinedAsStaff) return;   /* FM#653: جڑا ملازم — دکان کے پیکج سے چلتا ہے، اپنی FM ID نہیں */
-    if(!m.id && !force && m.dup === mob.slice(-10) && Date.now() - (m.dupAt || 0) < 6 * 3600e3) return;
     if(m.id && !force && Date.now() - (m.r0 || 0) < 6 * 3600e3 && (m.e0 || 0) === exp0()) return;   /* ID ہو تو ہر 6 گھنٹے یا تاریخ بدلنے پر تازگی */
     regBusy = true;
     try{
@@ -59306,7 +59307,6 @@ window.openHelpDesk = openHelpDesk;
       const e0 = exp0();
       const r = await post('/aioid', { op: 'reg', app: 'FM', dev: devKey(mob), fp: fpv(), name: name.slice(0, 60), mobile: '0' + mob.slice(-10), gmail: '', exp0: e0 });
       if(r && r.ok && r.id){ const m2 = me(); const neu = !m2.id; m2.id = r.id; m2.mob = mob; m2.at = m2.at || Date.now(); m2.r0 = Date.now(); m2.e0 = e0; save(m2); paint(); if(neu) check(true); }
-      else if(r && r.reason === 'mobile_used'){ const m3 = me(); m3.dup = mob.slice(-10); m3.dupAt = Date.now(); save(m3); }   /* FM#653 (مالک کا حکم): دکان کے نمبر پر FM ID پہلے سے ہے — دوسرے فون پر الگ ID نہیں؛ 6 گھنٹے بعد دوبارہ (مالک کا نیا فون ہو تو منظوری پر وہی ID آ جاتی ہے) */
     }catch(e){}
     regBusy = false;
   }
@@ -59376,7 +59376,7 @@ window.openHelpDesk = openHelpDesk;
       if(r && r.reason === 'no_due'){ const m2 = me(); delete m2.due; save(m2); check(true); return 'gone'; }
       return 'bad'; }catch(e){ return 'net'; }
   }
-  const err = r => r === 'net' ? '📶 انٹرنیٹ نہیں — انٹرنیٹ چالو کر کے دوبارہ دبائیں' : r === 'noid' ? (me().dup ? '📱 اس دکان کی FM ID دوسرے فون پر ہے — پیکج اسی فون سے منگوائیں، یا HELP پر لکھیں' : '⏳ آپ کی FM ID بن رہی ہے — انٹرنیٹ چالو رکھیں، ایک منٹ بعد دوبارہ دبائیں') : r === 'bad' ? '⚠️ نہیں جا سکا — دوبارہ کوشش کریں' : '';
+  const err = r => r === 'net' ? '📶 انٹرنیٹ نہیں — انٹرنیٹ چالو کر کے دوبارہ دبائیں' : r === 'noid' ? '⏳ آپ کی FM ID بن رہی ہے — انٹرنیٹ چالو رکھیں، ایک منٹ بعد دوبارہ دبائیں' : r === 'bad' ? '⚠️ نہیں جا سکا — دوبارہ کوشش کریں' : '';
   const PY = { onWant: null };
   function over(id, html){ const o0 = document.getElementById(id); if(o0) o0.remove(); const o = document.createElement('div'); o.id = id; o.className = 'fmPayOv'; o.dir = 'rtl'; o.innerHTML = html; document.body.appendChild(o); o.querySelectorAll('[data-py=x]').forEach(b => b.onclick = () => o.remove()); return o; }
   /* ⏳ ادھار */
@@ -59434,12 +59434,13 @@ window.openHelpDesk = openHelpDesk;
           const gate = document.getElementById('subscriptionGateScreen'), gateOn = gate && gate.style.display && gate.style.display !== 'none';
           const cur = String(s.subscriptionExpiry || '').slice(0, 10);
           /* 🟥 پرانا پیکج کبھی کم نہیں: نئی تاریخ صرف اگر موجودہ سے آگے ہو (یا ٹرائل / کوئی پیکج نہ ہو) */
-          if(!cur || s.isOnFreeTrial || expStr > cur){ if(s.fmPrevExp == null) s.fmPrevExp = (cur && cur !== s.fmIdExp && !s.isOnFreeTrial) ? cur : ''; s.subscriptionExpiry = expStr; s.subscriptionActivatedOn = ymd(new Date()); }   /* پرانا (کوڈ والا) آخری دن یاد — معطل ہونے پر وہی واپس */
+          const adv = !cur || s.isOnFreeTrial || expStr > cur;   /* FM#690: مبارکباد صرف جب تاریخ واقعی آگے بڑھے */
+          if(adv){ if(s.fmPrevExp == null) s.fmPrevExp = (cur && cur !== s.fmIdExp && !s.isOnFreeTrial) ? cur : ''; s.subscriptionExpiry = expStr; s.subscriptionActivatedOn = ymd(new Date()); }   /* پرانا (کوڈ والا) آخری دن یاد — معطل ہونے پر وہی واپس */
           s.isOnFreeTrial = false; s.licenseViaShop = false; s.fmIdExp = expStr; s.fmIdKey = r.key || ('a:' + m.id);
           try{ persistAllData(); }catch(e){}
           try{ setupLoginScreen(); }catch(e){} try{ renderSubscriptionBanner(); }catch(e){} try{ renderLoginLicenseInfo(); }catch(e){} try{ syncSubscriptionToCloud(); }catch(e){}
           let days = 0; try{ days = daysLeftInSubscription(); }catch(e){}
-          if(!less) celebrate(s.subscriptionExpiry, days, !!r.life, { f: Number(String(r.fullAmt || '').replace(/[^0-9]/g, '')) || 0, p: Number(String(r.paidAmt || '').replace(/[^0-9]/g, '')) || 0, gift: /مفت/.test(String(r.paidAmt || '')), due: !!r.due });   /* FM0312TH569: رعایت ہو تو مبارکباد میں */
+          if(!less && adv) celebrate(s.subscriptionExpiry, days, !!r.life, { f: Number(String(r.fullAmt || '').replace(/[^0-9]/g, '')) || 0, p: Number(String(r.paidAmt || '').replace(/[^0-9]/g, '')) || 0, gift: /مفت/.test(String(r.paidAmt || '')), due: !!r.due });   /* FM0312TH569: رعایت ہو تو مبارکباد میں */
           { const m9 = me(); m9.e0 = -1; save(m9); } reg(true);   /* ہیلپ ڈیسک میں نئی تاریخ فوراً */
           try{ fmPushShopLicense(); }catch(e){}   /* FM#579 (مالک کا حکم — صدام کا ملازم): نیا پیکج فوراً دکان کے آئینے میں، ملازموں کے فون خود کھلیں */
           if(gateOn) setTimeout(() => { try{ location.reload(); }catch(e){} }, 6000);
