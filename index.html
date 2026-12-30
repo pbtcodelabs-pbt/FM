@@ -10770,8 +10770,9 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#687'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🧾 بکنگ والے گاہک کا بل آرڈر سے بنائیں تو اس کی اپنی بکنگ جتنا مال ہمیشہ ملتا ہے، چاہے کل بکنگ سٹاک سے اوپر چلی گئی ہو۔ سٹاک سے زیادہ کبھی نہیں۔';
+const APP_BUILD_VERSION = 'FM#688'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🕒 تازہ ترین رپورٹ میں تازہ ہونے کا وقت اب تاریخ کے ساتھ، اور اس کے دائیں کونے میں گول تیروں والا بٹن: دبائیں تو رپورٹ تازہ ہو۔ تاریخوں کی فہرست میں نئی تاریخ سب سے اوپر۔';
+const UPDATE_NOTE_687 = '🧾 بکنگ والے گاہک کا بل آرڈر سے بنائیں تو اس کی اپنی بکنگ جتنا مال ہمیشہ ملتا ہے، چاہے کل بکنگ سٹاک سے اوپر چلی گئی ہو۔ سٹاک سے زیادہ کبھی نہیں۔';
 const UPDATE_NOTE_686 = '🔧 ڈویلپر پینل میں ذاتی فون کے لیے ایک نیا بٹن۔ دکان کے فونوں پر کچھ نہیں بدلا۔';
 const UPDATE_NOTE_685 = '🧹 HELP کا بٹن اب صرف ایک ہی جگہ: دائیں کنارے پر عین درمیان۔ لاگ اِن، مینیو اور یاد دہانی سے ہٹا دیا۔';
 const UPDATE_NOTE_684 = '👁 کاروبار کی سمری واپس ہوم پر: آنکھ کھولیں تو «تازہ ترین رپورٹ» اور «کاروبار کی سمری» کے دو بٹن آتے ہیں، جو چنیں وہی کھلے۔ آنکھ بند کریں تو دونوں غائب۔ نیٹ واپس آتے ہی دو فونوں والے تالے چند سیکنڈ میں پھر چالو۔';
@@ -63583,7 +63584,7 @@ html body .pbtPw686:active{transform:scale(.92)}
   }
 
   /* ---------- 🔄 سب فونوں کا کام سرور سے ---------- */
-  var RF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-3.6M4 13a8 8 0 0 0 14.5 3.6"/><path d="M5 3v4.8h4.8M19 21v-4.8h-4.8"/></svg>';
+  var RF = '<svg class="ra" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.49 3.53A8.6 8.6 0 0 1 20.59 11.70"/><path d="M17.25 11.26L20.44 13.64L23.88 10.33z" fill="currentColor" stroke="none"/><path d="M18.59 17.53A8.6 8.6 0 0 1 7.96 19.59"/><path d="M10.01 16.91L6.36 18.49L7.50 23.13z" fill="currentColor" stroke="none"/><path d="M3.92 14.94A8.6 8.6 0 0 1 7.44 4.71"/><path d="M8.74 7.82L9.20 3.87L4.61 2.54z" fill="currentColor" stroke="none"/></svg>';   /* تین گھومنے والے تیر (مالک کا حکم) */
   function syncAll(){
     var J = [function(){ return fetchInvoicesFromCloud(true); }, function(){ return fetchFinanceFromCloud(true); }, function(){ return fetchCustomersFromCloud(true); }, function(){ return fetchSuppliersFromCloud(true); },
       function(){ return typeof W._bkFreshen590 === 'function' ? W._bkFreshen590() : fetchProductsFromCloud(true); }];
@@ -63595,7 +63596,7 @@ html body .pbtPw686:active{transform:scale(.92)}
   function pull(){
     if(st.busy) return; st.busy = true; paint(true);
     var min = new Promise(function(r){ setTimeout(r, 1000); });   /* کم از کم 1 سیکنڈ، تاکہ گھومنا نظر آئے */
-    Promise.all([syncAll(), min]).then(function(x){ var ok = x[0]; st.busy = false; st.ok = ok; if(ok) st.at = Date.now(); paint(true); if(ok) keep(true); });
+    Promise.all([syncAll(), min]).then(function(x){ var ok = x[0]; st.busy = false; st.ok = ok; if(ok){ st.at = Date.now(); saveToStorage('fmDayRepAt', st.at); } paint(true); if(ok) keep(true); });
   }
 
   /* ---------- 📅 FM#674 (مالک کا حکم، 28 دسمبر 2026): ہر گزرے دن کی رپورٹ ایک بار محفوظ، پھر کبھی دوبارہ جمع تفریق نہیں ----------
@@ -63656,7 +63657,9 @@ html body .pbtPw686:active{transform:scale(.92)}
     '.d{position:absolute;stroke:none;z-index:-1;left:0}.i{width:34px;height:34px;display:block}.k{width:44px;height:44px;stroke-width:2.8}.w{width:54px;height:54px;stroke-width:3.4}' +
     'header{height:253px;position:relative;margin:0 -12px}.up{position:absolute;top:12px;left:0;right:0;text-align:center;font-size:33px;line-height:1.7;color:#0a4d14;white-space:nowrap}.up.no{color:#c00812}h1{position:absolute;right:222px;left:176px;top:76px;margin:0;font-size:60px;font-weight:400;line-height:1.7;color:#075a12;text-align:center;white-space:nowrap}' +
     'header img{position:absolute;right:12px;top:78px;width:204px}.ck{position:absolute;left:56px;top:98px;width:112px;height:112px}' +
-    '.dt{position:absolute;left:310px;width:435px;top:184px;height:62px;border:3px solid #0a8f16;border-radius:32px;background:#fff;display:flex;align-items:center;justify-content:center;gap:22px;font:700 36px Arial}.dt i{font:400 36px/1.5 JameelNooriNastaleeq,serif;color:#075a12;width:90px;text-align:left}.dt em{font:700 26px/1 Arial;color:#0a8f16}' +
+    '.dt{position:absolute;left:172px;width:660px;top:171px;height:80px;box-sizing:border-box;border:3px solid #0a8f16;border-radius:40px;background:#fff;display:flex;font:700 36px Arial}.dt>div{position:relative;display:flex;align-items:center;justify-content:center;white-space:nowrap;cursor:pointer}.dt>div::after{content:"";position:absolute;inset:-22px 0}' +
+    '.tm{width:316px;gap:12px;color:#a84a05;border-left:3px solid #0a8f16}.tm u{text-decoration:none;font:400 26px/1.5 JameelNooriNastaleeq,serif}.tm bdi{font-size:32px}.dt .tm{justify-content:flex-start}.tm bdi{margin-right:auto}.tm u,.tm bdi:last-child{margin-left:auto}.rb{flex:none;display:flex;align-items:center;justify-content:center;width:64px;height:64px;margin:0 4px 2px 0;box-sizing:border-box;border:2px solid #0a8f16;border-radius:50%;background:linear-gradient(#4cc95a,#13a321 55%,#0a7d14);color:#fff;box-shadow:0 3px 0 #054d0c,inset 0 2px 3px rgba(255,255,255,.6)}.tm:active .rb,.tm.go .rb{transform:translateY(2px);background:linear-gradient(#0a6b12,#119a1e);box-shadow:0 1px 0 #054d0c,inset 0 4px 7px rgba(0,0,0,.45)}.ra{width:44px;height:44px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round}.tm.go .ra{animation:fmRfSpin 1s linear infinite}@keyframes fmRfSpin{to{transform:rotate(360deg)}}' +
+    '.dp{flex:1;gap:.36em;word-spacing:3px}.dp i{font:400 1em/1.5 JameelNooriNastaleeq,serif;color:#075a12;width:2.4em;text-align:left}.dp em{font:700 .67em/1 Arial;color:#0a8f16}' +
     '.t{margin:0 74px;min-height:76px;border-radius:24px;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,60,0,.3);color:#fff;font-size:38px;line-height:1.6;display:flex;align-items:center;justify-content:center;gap:22px;background:var(--g)}.t.bad{background:linear-gradient(#dd1c24,#a90610)}.t.ask{background:linear-gradient(#f08a1c,#cf6206)}.t.part{background:#64748b}' +
     '.sum,.card,.cw,table{border:3px solid #0a8f16;border-radius:16px;overflow:hidden;background:#fff}.sum{margin-top:14px}.st,.ct{background:var(--g);color:#fff;display:flex;align-items:center;justify-content:center;gap:22px;font-size:31px;line-height:56px}' +
     '.two2{display:flex}.two2>div{flex:1 1 0;width:0}.two2>div:first-child{border-left:3px solid #0a8f16}.l{display:flex;gap:16px;align-items:center;min-height:50px;padding:1px 10px;font-size:19.5px;word-spacing:0;line-height:1.55;border-top:1.5px solid #a9d6ae}.two2>div>.l:first-child{border-top:0}.l.r{background:#fde0e0;color:#a00812}.l.a{background:#ffe8cc;color:#a84a05}' +
@@ -63669,9 +63672,8 @@ html body .pbtPw686:active{transform:scale(.92)}
     '.cw{margin-top:14px}.cash{display:flex;text-align:center}.ch{background:var(--g);color:#fff;font-size:26px;padding:0 16px;display:flex;align-items:center;white-space:nowrap}.cc{flex:1;align-self:stretch;align-content:center;border-right:1.5px solid #b9dfbd;padding:2px 4px 7px;white-space:nowrap}.cc span{display:block;font-size:20px;line-height:1.7}.cc strong{font-size:22px;line-height:1.1;direction:ltr;display:block}.cc.no{flex:0 0 350px;white-space:normal;border:3px solid #d0121b;border-radius:12px;background:#fdeaea;color:#b00d17;margin:2px}.cc.no span,.cc.no strong{display:inline;margin:0 5px}.cc.no em{display:block;font-style:normal;font-size:17px;line-height:1.6;text-wrap:balance}.cc.o{background:#f3faf3;border-right:4px solid #0a8f16}' +
     'footer{margin-top:auto;padding:22px 150px 132px;text-align:center;color:#075a12;font-size:26px;line-height:1.6}footer small{display:block;font-size:20px;line-height:1.6}.fl{display:flex;align-items:center;justify-content:center;gap:20px;white-space:nowrap}.fl:before,.fl:after{content:"";flex:1;height:4px;border-radius:2px;background:linear-gradient(90deg,transparent,#0a8f16)}.fl:before{transform:scaleX(-1)}.no1{display:flex;align-items:center;justify-content:center;margin-top:10px}.no1:before,.no1:after{content:"";width:150px;height:3px;background:#0a8f16}.no1 span{width:250px;height:60px;border-radius:30px;background:var(--g);color:#fff;font-size:30px;line-height:54px}';
   var BAR = '.top0{position:absolute;inset:0 0 auto;height:50px;display:flex;gap:5px;align-items:center;padding:0 6px;background:#075a12;direction:rtl}.top0 button{font:15px/1.5 JameelNooriNastaleeq,serif;color:#fff;background:#1c8a2b;border:0;border-radius:10px;height:38px;min-width:38px;padding:0 8px;white-space:nowrap;cursor:pointer;user-select:none;-webkit-user-select:none;display:flex;align-items:center;justify-content:center;gap:5px;flex:none}.top0 button.sv{background:#fff;color:#075a12}.top0 button.dim{opacity:.6}.top0 i{flex:1}.top0 button svg{width:22px;height:22px;pointer-events:none}.wa svg{fill:#fff;stroke:none}.sv svg{fill:#0a8216;stroke:none}'
-    + '.top0 button.rf{width:40px;height:40px;min-width:40px;padding:0;border-radius:50%}.rf svg{stroke-width:2.2}.top0 button.rf.go{animation:fmRfGlow 1s ease-in-out infinite}.rf.go svg{animation:fmRfSpin .9s linear infinite}@keyframes fmRfSpin{to{transform:rotate(360deg)}}@keyframes fmRfGlow{0%,100%{box-shadow:0 0 3px 1px rgba(134,239,172,.5)}50%{box-shadow:0 0 9px 4px rgba(134,239,172,.95)}}'
     + '.say{position:absolute;top:50px;left:0;right:0;z-index:6;background:#fff7d6;color:#7a3d00;border-bottom:2px solid #f0b429;font:17px/34px JameelNooriNastaleeq,serif;text-align:center;direction:rtl}.say[hidden],.dl[hidden]{display:none}'
-    + '.dl{position:absolute;z-index:5;box-sizing:border-box;max-height:min(420px,65%);overflow:auto;scrollbar-width:none;background:#fff;border:1.5px solid #0a8f16;border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,.35)}.dl::-webkit-scrollbar{display:none}.dl button{display:flex;direction:rtl;align-items:center;justify-content:center;gap:.61em;box-sizing:border-box;width:100%;height:max(30px,1.72em);padding:0;border:0;border-bottom:1px solid #cfe3d1;background:#fff;color:#111;font:700 1em Arial;word-spacing:3px;white-space:nowrap;cursor:pointer}.dl i{font:400 1em/1.5 JameelNooriNastaleeq,serif;color:#075a12;width:2.5em;text-align:left}.dl em{font:700 .72em/1 Arial;visibility:hidden}.dl button.on{background:#dff3dc}'
+    + '.dl{position:absolute;z-index:5;box-sizing:border-box;max-height:min(420px,65%);overflow:auto;scrollbar-width:none;background:#fff;border:1.5px solid #0a8f16;border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,.35)}.dl::-webkit-scrollbar{display:none}.dl button{display:flex;direction:rtl;align-items:center;justify-content:center;gap:.36em;box-sizing:border-box;width:100%;height:max(38px,1.9em);padding:0;border:0;border-bottom:1px solid #cfe3d1;background:#fff;color:#111;font:700 1em Arial;word-spacing:3px;white-space:nowrap;cursor:pointer}.dl i{font:400 1em/1.5 JameelNooriNastaleeq,serif;color:#075a12;width:2.4em;text-align:left}.dl em{font:700 .67em/1 Arial;visibility:hidden}.dl button.on{background:#dff3dc}'
     + '.box{position:absolute;inset:50px 0 0;overflow:auto;background:#dbe5dc;direction:ltr;touch-action:pan-x pan-y;-webkit-text-size-adjust:none;text-size-adjust:none}.fit{position:relative;margin:0 auto;overflow:hidden}.fit .pg{position:absolute;left:0;top:0;transform-origin:0 0;direction:rtl;z-index:0}.pg [data-a]{cursor:pointer}.pg.few{min-height:0}';
   var svg = function(c, d){ return '<svg class="' + c + '" viewBox="0 0 40 40">' + d + '</svg>'; };
   var IC = { g: ['#12861f', '<path d="M11 21l6 6 12-13"/>'], r: ['#d40d16', '<path d="M13 13l14 14M27 13L13 27"/>'], a: ['#ea7a0c', '<path d="M20 10v13M20 29v1"/>'], n: ['#94a3b8', '<path d="M12 20h16"/>'] };
@@ -63738,9 +63740,9 @@ html body .pbtPw686:active{transform:scale(.92)}
     if(R.noRate && !R.bills.length) tips.push(R.noRate + ' چیزوں کا خرید ریٹ ابھی نہیں لگا');
     var seen = Object.keys(R.seen).map(function(k){ return k + ' ' + tm(R.seen[k]); }).join('، '); if(today && seen) tips.push('آخری پہنچا کام: ' + seen);
     tips.push(kind === 'part' ? 'پوری جانچ بل بننے کے بعد ہوگی۔' : P.length ? 'سرخ یا نارنجی جگہ کو ٹچ کریں، باقی سب درست ہے۔' : 'سب بل، بکنگ، سٹاک اور بقایا درست ہیں۔');
-    var up = R.at ? ['', 'سرور سے ' + tm(R.at) + ' پر محفوظ ہوئی'] : st.busy ? ['', 'سرور سے تازہ ہو رہی ہے…'] : st.ok ? ['', 'سرور سے ' + tm(st.at) + ' پر تازہ ہوئی'] : st.ok === false ? [' no', 'پوری تازہ نہیں ہوئی، نیٹ دیکھ کر ریفریش دبائیں'] : ['', ''], end = tips.pop();
+    var up = !R.at && !st.busy && st.ok === false ? [' no', 'پوری تازہ نہیں ہوئی، نیٹ دیکھ کر وقت والا گول بٹن دبائیں'] : ['', ''], end = tips.pop();
     return ART + '<header><div class="up' + up[0] + '">' + rich(up[1]) + '</div><img src="./icons/fm-basket.png" alt=""><h1>صدام حسین، تازہ ترین چیکنگ رپورٹ</h1><svg class="ck" viewBox="0 0 108 108" style="stroke:#0a8216"><rect x="6" y="4" width="66" height="84" rx="8" fill="#fff"/><path d="M20 26h38M20 42h38M20 58h24"/><circle cx="76" cy="76" r="27" fill="#0a8f16" stroke="#fff"/><path d="M63 77l9 9 17-19" stroke="#fff" stroke-width="7"/></svg>'
-      + '<div class="dt" data-a="dates">' + dlab(day) + '</div></header>'
+      + '<div class="dt"><div class="tm' + (st.busy ? ' go' : '') + '" data-a="pull" role="button" aria-label="تازہ کریں"><span class="rb">' + RF + '</span>' + tsec(R.at || lastAt()) + '</div><div class="dp" data-a="dates">' + dlab(day) + '</div></div></header>'
       + '<div class="t ' + kind + '"' + (P.length ? ' data-a="next"' : '') + '>' + (P.length ? svg('w', '<path d="M20 4L38 36H2z"/><path d="M20 15v11M20 31v.1"/>') : kind === 'ok' ? svg('w', '<circle cx="20" cy="20" r="18" stroke="none" fill="#fff"/><path d="M12 21l6 6 11-13" stroke="#0a8216" stroke-width="4.5"/>') : '') + '<span>' + rich(H[1]) + '</span></div>'
       + '<div>' + tabs + '</div>' + cash + cards   /* پہلے دن کا کام، سب خلاصے آخر میں (مالک کا حکم) */
       + '<div class="sum"><div class="st">' + svg('k', CLIP) + 'چیکنگ کا خلاصہ</div>' + sum + '</div>'
@@ -63761,18 +63763,20 @@ html body .pbtPw686:active{transform:scale(.92)}
   }
   /* 📅 تاریخ کی گولی اور فہرست کی ہر لائن ایک ہی چیز سے بنتی ہے: وہی دن، وہی تاریخ، وہی فاصلہ (مالک کا حکم: بیچ میں خالی جگہ نہیں) */
   function dlab(d){ return '<i>' + WD[new Date(d + 'T12:00:00').getDay()] + '</i><span dir="ltr">' + d.split('-').reverse().join('-') + '</span><em>▾</em>'; }
+  function lastAt(){ var t = Number(st.at) || Number(loadFromStorage('fmDayRepAt', 0)) || 0; return t && localDateKey(new Date(t)) === localDateKey(new Date()) ? t : 0; }
+  function tsec(t){ var a = tm(t).split(' '); return t ? '<bdi dir="ltr">' + a[0] + ':' + String(new Date(t).getSeconds()).padStart(2, '0') + '</bdi><u>' + a[1] + '</u>' : '<bdi>— : —</bdi>'; }
   function dates(open){
     var x = el('.dl'); if(!open){ x.hidden = true; return; }
     var t = bizCurrentDate(), o = {}; Object.keys(reps()).concat(prevDay(t), t).forEach(function(d){ if(d <= t) o[d] = 1; });
-    x.innerHTML = Object.keys(o).sort().map(function(d){ return '<button type="button" class="' + (d === day ? 'on' : '') + '" data-a="day:' + d + '">' + dlab(d) + '</button>'; }).join(''); x.hidden = false;
-    var a = el('.dt').getBoundingClientRect(), q = x.style; q.top = Math.max(52, a.bottom) + 'px'; q.left = a.left + 'px'; q.width = a.width + 'px'; q.fontSize = a.width * 36 / 435 + 'px';   /* چوڑائی بالکل گولی جتنی (مالک کا حکم) */
-    var c = x.querySelector('.on') || x.lastChild; x.scrollTop = c.offsetTop - x.clientHeight / 2;
+    x.innerHTML = Object.keys(o).sort().reverse().map(function(d){ return '<button type="button" class="' + (d === day ? 'on' : '') + '" data-a="day:' + d + '">' + dlab(d) + '</button>'; }).join(''); x.hidden = false;
+    var a = el('.dp').getBoundingClientRect(), q = x.style; q.top = Math.max(52, a.bottom) + 'px'; q.left = a.left + 'px'; q.width = a.width + 'px'; q.fontSize = el('.dt').getBoundingClientRect().width * 36 / 660 + 'px';   /* چوڑائی صرف تاریخ والے حصے جتنی، وقت کے نیچے نہیں (مالک کا حکم) */
+    var c = x.querySelector('.on') || x.firstChild; x.scrollTop = c.offsetTop - x.clientHeight / 2;
   }
   function old(){ return day < bizCurrentDate() && reps()[day]; }
   function paint(force){
     if(!D.getElementById('fmDr664') || !S0) return; var h;
     try{ h = page(old() || full(day)); }catch(e){ h = '<div class="t bad" style="margin-top:60px">رپورٹ نہیں بن سکی، HELP کو بتائیں</div>'; try{ console.error(e); if(!paint.told && W.PBTHelp && PBTHelp.crash){ paint.told = 1; PBTHelp.crash(e, { file: 'fmDayRep664', shot: false }); } }catch(x){} }
-    var tb = el('.top0'), bar = '<button type="button" class="wa" data-a="share">' + WA + 'واٹس ایپ شیئر</button><button type="button" class="sv" data-a="save">' + FD + 'محفوظ کریں</button><i></i><button type="button" data-a="zoom" aria-label="بڑا کریں">🔍</button><button type="button" class="rf' + (st.busy ? ' go" disabled' : '"') + ' data-a="pull" aria-label="ریفریش">' + RF + '</button><button type="button" data-a="close" aria-label="بند کریں" style="font-family:Arial">✕</button>';
+    var tb = el('.top0'), bar = '<button type="button" class="wa" data-a="share">' + WA + 'واٹس ایپ شیئر</button><button type="button" class="sv" data-a="save">' + FD + 'محفوظ کریں</button><i></i><button type="button" data-a="zoom" aria-label="بڑا کریں">🔍</button><button type="button" data-a="close" aria-label="بند کریں" style="font-family:Arial">✕</button>';
     if(tb._bar !== bar){ tb._bar = bar; tb.innerHTML = bar; }   /* ہر 3 سیکنڈ دوبارہ نہ لکھیں، ورنہ گھومنا جھٹکا کھاتا ہے */
     if(h === last && !force) return shSoon(); if(h !== last){ last = h; el('.pg').innerHTML = h; el('.pg').classList.toggle('few', !/<table/.test(h)); rows(); } zoom(big() ? Z : fitZ(), null, null); shSoon();
   }
@@ -63790,7 +63794,7 @@ html body .pbtPw686:active{transform:scale(.92)}
     sh.h = h; sh.f = null;
     var job = Promise.all([dataUrl('./fonts/JameelNooriNastaleeq-Regular.woff2'), dataUrl('./icons/fm-basket.png')]).then(function(a){
       var s = D.createElement('style'), im = c.querySelector('header img'); if(im) im.setAttribute('src', a[1]);
-      var ar = c.querySelector('.dt em'); if(ar) ar.remove(); s.textContent = '@font-face{font-family:JameelNooriNastaleeq;src:url(' + a[0] + ') format("woff2")}' + CSS; c.insertBefore(s, c.firstChild);
+      [].slice.call(c.querySelectorAll('.dt em')).forEach(function(x){ x.remove(); }); s.textContent = '@font-face{font-family:JameelNooriNastaleeq;src:url(' + a[0] + ') format("woff2")}' + CSS; c.insertBefore(s, c.firstChild);
       var x = '<svg xmlns="http://www.w3.org/2000/svg" width="1055" height="' + H + '"><foreignObject width="1055" height="' + H + '">' + new XMLSerializer().serializeToString(c) + '</foreignObject></svg>';
       var g = new Image(); g.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(x); return g.decode().then(function(){ return g; });
     }).then(function(g){ var v = D.createElement('canvas'); v.width = Math.round(1055 * K); v.height = Math.round(H * K); var q = v.getContext('2d'); q.fillStyle = '#fff'; q.fillRect(0, 0, v.width, v.height); q.drawImage(g, 0, 0, v.width, v.height); return new Promise(function(y, n){ v.toBlob(function(b){ v.width = v.height = 0; b ? y(new File([b], 'fruit-mandi-report-' + d + '.png', { type: 'image/png' })) : n(new Error('blob')); }, 'image/png'); });
@@ -63819,7 +63823,7 @@ html body .pbtPw686:active{transform:scale(.92)}
   function close(back){ var o = D.getElementById('fmDr664'); if(!o) return; o.remove(); S0 = null; clearInterval(timer); if(!back && history.state && history.state.fmDr) history.back(); }
   function act(a){
     var i = a.indexOf(':'), k = i < 0 ? a : a.slice(0, i), v = a.slice(i + 1), id = isNaN(Number(v)) ? v : Number(v);
-    if(k === 'pull') pull(); else if(k === 'share') shGo(); else if(k === 'save') shGo(true); else if(k === 'next') next(); else if(k === 'close') close(); else if(k === 'dates') dates(el('.dl').hidden); else if(k === 'zoom') zoom(big() ? fitZ() : fitZ() * 2);
+    if(k === 'pull'){ if(st.busy) return; if(old()){ day = bizCurrentDate(); nx = 0; } pull(); } /* پرانے دن پر ہوں تو آج کی تازہ رپورٹ */ else if(k === 'share') shGo(); else if(k === 'save') shGo(true); else if(k === 'next') next(); else if(k === 'close') close(); else if(k === 'dates') dates(el('.dl').hidden); else if(k === 'zoom') zoom(big() ? fitZ() : fitZ() * 2);
     else if(k === 'day'){ dates(false); day = v; nx = 0; BIG = false; Z = fitZ(); paint(true); el('.box').scrollTop = 0; }
     else if(k === 'bill') openInvoicePreview(id);          // رپورٹ پیچھے کھلی رہتی ہے، بل درست ہوتے ہی نشان خود بدلتا ہے
     else if(k === 'cust') openCustomerProfile(id); else if(k === 'sup') openSupplierProfile(id);
@@ -63830,7 +63834,7 @@ html body .pbtPw686:active{transform:scale(.92)}
     if(!admin()) return; D.getElementById('fmDr664')?.remove(); clearInterval(timer);
     day = bizCurrentDate(); last = ''; nx = 0; sh.m = ''; st.ok = null; var o = D.createElement('div'); o.id = 'fmDr664'; o.style.cssText = 'position:fixed;inset:0;z-index:840;background:#dbe5dc';
     S0 = o.attachShadow({ mode: 'open' }); S0.innerHTML = '<style>' + CSS + BAR + '</style><div class="top0"></div><div class="say" hidden></div><div class="dl" hidden></div><div class="box"><div class="fit"><div class="pg"></div></div></div>';
-    S0.addEventListener('click', function(e){ var b = e.target.closest('[data-a]'), r = e.target.closest('[data-r]'); if(!el('.dl').hidden && !e.target.closest('.dl,.dt')) return dates(false); if(b){ if(b.dataset.a) act(b.dataset.a); } else if(e.target.closest('.box')){ if(r && (big() || Z > 0.7)) act(r.dataset.r); else if(!big()) zoom(fitZ() * 2, e.clientX, e.clientY); } });
+    S0.addEventListener('click', function(e){ var b = e.target.closest('[data-a]'), r = e.target.closest('[data-r]'); if(!el('.dl').hidden && !e.target.closest('.dl,.dp')) return dates(false); if(b){ if(b.dataset.a) act(b.dataset.a); } else if(e.target.closest('.box')){ if(r && (big() || Z > 0.7)) act(r.dataset.r); else if(!big()) zoom(fitZ() * 2, e.clientX, e.clientY); } });
     D.body.appendChild(o); BIG = false; Z = fitZ();
     var pz = null, bx = el('.box'), ds = function(t){ return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1; };
     bx.addEventListener('touchstart', function(e){ pz = e.touches.length === 2 ? { d: ds(e.touches), z: Z } : null; }, { passive: true });
