@@ -2414,19 +2414,6 @@ function __appHostKind(h, p){
     #printReceiptArea img{width:100%; display:block;}
   }
 
-  /* ---------- 📋 روزانہ ریکوری لسٹ — لینڈ سکیپ پرنٹ (صدام کی ہدایت FM3SEPTH10): صرف یہی سکرین نظر آئے، باقی سب چھپ جائے ---------- */
-  @media print{
-    body.printing-daily-recovery > *:not(#mainArea){display:none !important;}
-    body.printing-daily-recovery .modalOverlay{display:none !important;}
-    body.printing-daily-recovery #mainArea > *:not(#screen-dailyRecovery){display:none !important;}
-    body.printing-daily-recovery #screen-dailyRecovery{display:block !important; padding:0 !important;}
-    body.printing-daily-recovery #drControlsBar{display:none !important;}
-    body.printing-daily-recovery #drTableWrap{overflow:visible !important;}
-    body.printing-daily-recovery table{border-collapse:collapse; width:100%;}
-    body.printing-daily-recovery th, body.printing-daily-recovery td{border:1px solid #999 !important; word-break:break-word;}
-    @page{ size: landscape; margin:10mm; }
-  }
-
   /* --- ZONE 3: Alerts side-by-side (کم اسٹاک اور ایکسپائری ایک ساتھ، الگ الگ پینل میں) --- */
   .alertsWrap{display:grid; grid-template-columns:1fr 1fr; gap:9px;}
   .alertPanel{background:var(--card); border-radius:12px; box-shadow:0 2px 8px rgba(41,29,10,.07); padding:10px 12px;}
@@ -5067,6 +5054,7 @@ function __appHostKind(h, p){
             <div class="categoryDropdownItem"><span class="cdiName" onclick="closeStockAdjReportsDropdown(); openDailyStockProfitReport();">📊 روزانہ سٹاک/منافع رپورٹ (منڈی سیل ریکارڈ — ایڈمن)</span></div>
             <!-- ---------- 📋 FM510MO316 (صدام کی ہدایت): روزانہ ریکوری لسٹ بھی یہیں — ہوم/مینیو والا "رپورٹس" ڈبہ ختم ---------- -->
             <div class="categoryDropdownItem admin-only"><span class="cdiName" onclick="closeStockAdjReportsDropdown(); goTo('dailyRecovery');">📋 روزانہ ریکوری لسٹ</span></div>
+            <div class="categoryDropdownItem admin-only"><span class="cdiName" onclick="closeStockAdjReportsDropdown(); openBalReport();">📤 بقایا رپورٹ (واٹس ایپ / پرنٹ)</span></div>
             <div class="categoryDropdownItem admin-only"><span class="cdiName" onclick="closeStockAdjReportsDropdown(); goTo('bizsummary');">📊 کاروبار کی مکمل سمری (پرنٹ)</span></div>
             <div class="stockAdjReportsSortBlock">
               <div class="stockAdjReportsSortLabel">ترتیب دیں:</div>
@@ -7442,13 +7430,13 @@ function __appHostKind(h, p){
 
     <!-- =====================================================================
          📋 روزانہ ریکوری لسٹ (Daily Recovery List) — صدام کی ہدایت (FM3SEPTH10):
-         مکمل نستعلیق، RTL، کمپیکٹ کنٹرولز، فونٹ/زوم/الائنمنٹ سلیکٹر، پرنٹ/PDF + واٹس ایپ شیئر (تصویر کی شکل میں)۔
+         مکمل نستعلیق، RTL، کمپیکٹ کنٹرولز، فونٹ/زوم/الائنمنٹ سلیکٹر؛ پرنٹ / واٹس ایپ «بقایا رپورٹ» سے (FM#691)۔
          ===================================================================== -->
     <div class="screen" id="screen-dailyRecovery" dir="rtl" style="font-family:'JameelNooriNastaleeqKasheeda','JameelNooriNastaleeq','PDMSMultan','Noto Nastaliq Urdu',serif;">
       <div class="pageTitle" style="text-align:right; margin:-10px 0 8px; padding-bottom:6px; display:flex; align-items:center; justify-content:space-between; gap:8px;"><span>📋 روزانہ ریکوری لسٹ</span><button type="button" onclick="runCloudHealthCheck()" style="border:1px solid #cbd5e1; border-radius:999px; background:#fff; color:#334155; font-size:12px; font-weight:700; padding:3px 10px; cursor:pointer; flex:0 0 auto;">🩺 کلاؤڈ چیک</button></div>
       <div id="drDayBar" dir="rtl" style="display:flex; gap:5px; align-items:center; margin:2px 0 6px; flex-wrap:nowrap; overflow-x:auto;"></div>
 
-      <!-- ---------- کمپیکٹ کنٹرول پٹی — ترتیب / فونٹ / سائز(زوم) / نمبروں کی سیدھ / پرنٹ / شیئر ---------- -->
+      <!-- ---------- کمپیکٹ کنٹرول پٹی — ترتیب / فونٹ / سائز(زوم) / نمبروں کی سیدھ ---------- -->
       <div id="drControlsBar" style="display:flex; gap:5px; align-items:center; margin:4px 0 8px; flex-wrap:nowrap; overflow-x:auto; padding:2px 0 6px;">
         <select id="drSortSelect" onchange="renderDailyRecoveryScreen()" title="ترتیب" style="width:88px; flex:0 0 auto; padding:4px 1px; border:1px solid #dbe1ea; border-radius:8px; font-size:10.5px; height:38px;">
           <option value="todayFirst">🔥 آج والے اوپر</option>
@@ -7482,7 +7470,7 @@ function __appHostKind(h, p){
         <table id="drTable" style="border-collapse:collapse; font-size:12.5px;">
           <colgroup>
             <col style="width:5%"><col style="width:14%"><col style="width:10.5%"><col style="width:10.5%"><col style="width:10.5%">
-            <col style="width:10.5%"><col style="width:11.5%"><col style="width:10.5%"><col class="drNoPrint" style="width:7%"><col style="width:9.5%">
+            <col style="width:10.5%"><col style="width:11.5%"><col style="width:10.5%"><col style="width:7%"><col style="width:9.5%">
           </colgroup>
           <thead>
             <tr id="drHeadRow" style="background:var(--primary-dark); color:#fff;">
@@ -7494,7 +7482,7 @@ function __appHostKind(h, p){
               <th>آج کی ریکوری</th>
               <th class="drShort">⚠️ کل کم وصولی</th>
               <th>تازہ بقایا</th>
-              <th class="drNoPrint">رابطہ</th>
+              <th>رابطہ</th>
               <th>نوٹ</th>
             </tr>
           </thead>
@@ -8240,6 +8228,10 @@ function __appHostKind(h, p){
         <div style="font-weight:800; font-size:15px; color:var(--primary-dark);">📋 روزانہ ریکوری لسٹ — Daily Recovery List</div>
         <div style="font-size:12.5px; color:var(--muted); margin-top:3px;">سابقہ بقایہ، آج کا مال، آج کی ریکوری اور تازہ بقایہ — سب ایک ہی فہرست میں، سورٹ/فلٹر کے ساتھ</div>
       </button>
+      <button onclick="closeReportCenterModal(); openBalReport();" style="text-align:left; padding:16px; border-radius:14px; border:none; background:#fff; box-shadow:0 2px 8px rgba(15,23,42,.08); cursor:pointer;">
+        <div style="font-weight:800; font-size:15px; color:var(--primary-dark);">📤 بقایا رپورٹ — واٹس ایپ / پرنٹ</div>
+        <div style="font-size:12.5px; color:var(--muted); margin-top:3px;">ہر گاہک کا سابقہ بقایا، آج کا بل، بل کا بقایا اور کل بقایا — سب کی A4 فہرست یا ایک گاہک کی پرچی</div>
+      </button>
       <button onclick="openDiarySummaryReport()" style="text-align:left; padding:16px; border-radius:14px; border:none; background:#fff; box-shadow:0 2px 8px rgba(15,23,42,.08); cursor:pointer;">
         <div style="font-weight:800; font-size:15px; color:var(--primary-dark);">📔 My Diary Summary</div>
         <div style="font-size:12.5px; color:var(--muted); margin-top:3px;">Everyone in My Diary, who owes whom, and the net total</div>
@@ -8698,6 +8690,54 @@ function __appHostKind(h, p){
             </div>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- ---------- 📄 FM#691: بقایا رپورٹ (سب گاہک A4 PDF / ایک گاہک کی پرچی) — کوڈ #fmBal691js ---------- -->
+    <style>
+      #fmBalModal{align-items:stretch; font-family:UrduAll,Arial,sans-serif;}
+      #fmBalModal .bx{width:100%; max-width:560px; background:#eef3ea; display:flex; flex-direction:column; min-height:0;}
+      #fmBalModal .top{display:flex; align-items:center; gap:8px; padding:6px 12px; background:#0b4a2a; color:#fff;}
+      #fmBalModal .top b{flex:1; font-size:21px; line-height:1.9;}
+      #fmBalModal .top button{border:0; border-radius:10px; background:rgba(255,255,255,.18); color:#fff; font:800 15px/1.8 UrduAll,Arial,sans-serif; min-width:40px; height:40px; padding:0 10px; cursor:pointer;}
+      #fmBalTools{display:flex; gap:6px; padding:7px 8px; background:#fff; border-bottom:1px solid #dbe5dc;}
+      #fmBalTools button{flex:0 0 auto; height:40px; padding:0 11px; border-radius:20px; border:1.5px solid #cbd5e1; background:#fff; color:#334155; font:800 14px/1.8 UrduAll,Arial,sans-serif; cursor:pointer;}
+      #fmBalTools button.on{background:#0b6b2a; border-color:#0b6b2a; color:#fff;}
+      #fmBalQ{flex:1; min-width:0; height:40px; border:1.5px solid #cbd5e1; border-radius:20px; padding:0 12px; font:700 15px UrduAll,Arial,sans-serif;}
+      #fmBalBody{flex:1; min-height:0; overflow-y:auto; padding:8px;}
+      #fmBalModal .sum{display:flex; gap:6px; margin-bottom:8px;}
+      #fmBalModal .sum div{flex:1 1 0; min-width:0; text-align:center; background:#fff; border:1.5px solid #cfdccf; border-radius:12px; padding:3px 2px;}
+      #fmBalModal .sum .k{flex-grow:1.4; background:#0b4a2a; border-color:#0b4a2a; color:#fff;}
+      #fmBalModal .sum span, #fmBalModal .g4 span{display:block; font-size:13px; font-weight:800; line-height:1.8; white-space:nowrap;}
+      #fmBalModal .sum b{display:block; font:900 17px/1.4 Arial,sans-serif; direction:ltr;}
+      #fmBalModal .bc{display:block; width:100%; box-sizing:border-box; text-align:right; background:#fff; border:1.5px solid #cfdccf; border-radius:14px; padding:6px 9px; margin-bottom:7px; font-family:inherit; color:#111; cursor:pointer;}
+      #fmBalModal .hd{display:flex; align-items:center; gap:8px;}
+      #fmBalModal .hd i{flex:0 0 auto; font:800 12px/22px Arial,sans-serif; min-width:22px; text-align:center; border-radius:11px; background:#e2ece2;}
+      #fmBalModal .hd .nm{flex:1; min-width:0; font-size:18px; font-weight:900; line-height:1.8; overflow-wrap:anywhere;}
+      #fmBalModal .hd b{flex:0 0 auto; font:900 19px/1.4 Arial,sans-serif; direction:ltr;}
+      #fmBalModal .g4{display:flex; gap:4px; margin-top:2px;}
+      #fmBalModal .g4 div{flex:1 1 0; min-width:0; text-align:center; background:#f3f6f4; border-radius:8px; padding:1px 0 3px;}
+      #fmBalModal .g4 span{font-size:12px; color:#475569;}
+      #fmBalModal .g4 b{display:block; font:800 13.5px/1.3 Arial,sans-serif; direction:ltr;}
+      #fmBalModal .o b{color:#b4420a;} #fmBalModal .g b{color:#0b6b2a;} #fmBalModal .r b{color:#a11212;}
+      #fmBalModal .one{cursor:default; padding:10px 14px;} #fmBalModal .one .nm{text-align:center; font-size:27px; font-weight:900; line-height:2;}
+      #fmBalModal .ln{display:flex; justify-content:space-between; align-items:center; gap:10px; padding:7px 2px; border-top:1.5px solid #e2e8e2; font-size:18px; font-weight:800; line-height:1.8;}
+      #fmBalModal .ln b{font:900 21px/1.4 Arial,sans-serif; direction:ltr;}
+      #fmBalModal .ln.big{background:#0b4a2a; color:#fff; border-radius:12px; padding:9px 12px; font-size:22px;} #fmBalModal .ln.big b{font-size:28px;}
+      #fmBalModal .no{text-align:center; padding:40px 0; font-size:17px; font-weight:800; color:#64748b;}
+      #fmBalSay{text-align:center; background:#fef3c7; color:#7c2d12; font-size:15px; font-weight:800; line-height:2;}
+      #fmBalFoot{display:flex; gap:8px; padding:8px; background:#fff; border-top:1px solid #dbe5dc;}
+      #fmBalFoot button{flex:1 1 0; min-height:48px; border:0; border-radius:13px; color:#fff; font:900 16px/1.8 UrduAll,Arial,sans-serif; cursor:pointer;}
+      #fmBalFoot .wa{background:#128c4a;} #fmBalFoot .pd{background:#1e3a8a;}
+    </style>
+    <div class="modalOverlay" id="fmBalModal" dir="rtl" style="z-index:960;">
+      <div class="bx">
+        <div class="top"><b id="fmBalTitle"></b><button type="button" id="fmBalBack" data-x="back">سب گاہک</button><button type="button" data-x="close" aria-label="بند">✖</button></div>
+        <div id="fmBalBar"></div>
+        <div id="fmBalTools"><button type="button" data-o="all">سب بقایا</button><button type="button" data-o="today">آج والے</button><input id="fmBalQ" type="search" placeholder="گاہک کا نام" autocomplete="off" oninput="fmBalFind(this.value)"></div>
+        <div id="fmBalBody"></div>
+        <div id="fmBalSay" style="display:none"></div>
+        <div id="fmBalFoot"></div>
       </div>
     </div>
 
@@ -10775,8 +10815,9 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#690'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '📦 پوری دکان کا ایک ہی پیکج اور ایک ہی FM ID: پیکج لگتے ہی ہر فون خود چالو، نیا موبائل بھی۔ پیکج کی درخواست اور «پیسے بھیج دیے» کی اطلاع اب ہر حال میں پہنچتی ہے۔';
+const APP_BUILD_VERSION = 'FM#691'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '📤 نئی «بقایا رپورٹ»: ہر گاہک کا سابقہ بقایا، آج کا بل، وصولی، بل کا بقایا اور کل بقایا۔ پوری فہرست A4 صفحوں پر PDF، واٹس ایپ پر بھیجیں یا پرنٹ والی دکان کو دیں؛ گاہک کا نام دبائیں تو صرف اس کی پرچی۔ جگہ: رپورٹس، اور روزانہ ریکوری لسٹ کے اوپر سبز بٹن۔';
+const UPDATE_NOTE_690 = '📦 پوری دکان کا ایک ہی پیکج اور ایک ہی FM ID: پیکج لگتے ہی ہر فون خود چالو، نیا موبائل بھی۔ پیکج کی درخواست اور «پیسے بھیج دیے» کی اطلاع اب ہر حال میں پہنچتی ہے۔';
 const UPDATE_NOTE_689 = '☑ بل کا ڈیزائن اب روز خود نہیں بدلتا۔ جو ڈیزائن پسند ہو اس پر ٹک لگا دیں، وہی ہر بل پر پکا رہے گا جب تک آپ خود نہ بدلیں۔';
 const UPDATE_NOTE_688 = '🕒 تازہ ترین رپورٹ میں تازہ ہونے کا وقت اب تاریخ کے ساتھ، اور اس کے دائیں کونے میں گول تیروں والا بٹن: دبائیں تو رپورٹ تازہ ہو۔ تاریخوں کی فہرست میں نئی تاریخ سب سے اوپر۔ رپورٹ کا سبز رنگ پھر پہلے والا۔';
 const UPDATE_NOTE_687 = '🧾 بکنگ والے گاہک کا بل آرڈر سے بنائیں تو اس کی اپنی بکنگ جتنا مال ہمیشہ ملتا ہے، چاہے کل بکنگ سٹاک سے اوپر چلی گئی ہو۔ سٹاک سے زیادہ کبھی نہیں۔';
@@ -15961,6 +16002,7 @@ const APP_SEARCH_INDEX = [
   {label:'پیمنٹس', path:'پیمنٹس', screen:'payments', keywords:'payments record customer supplier receipt paid received total'},
   {label:'آرڈر لسٹ', path:'آرڈر لسٹ', screen:'advanceorders', keywords:'advance order preorder booking pending fulfilled print list'},
   {label:'کاروبار کی سمری', path:'کاروبار کی سمری', screen:'bizsummary', keywords:'business summary profit loss net worth cash opening cash dashboard summary munafa nuqsan khulasa سمری منافع نقصان کیش اوپننگ'},
+  {label:'بقایا رپورٹ', path:'رپورٹس', action:'openBalReport', keywords:'balance report baqaya bakaya udhar whatsapp print pdf a4 customer slip بقایا رپورٹ پرچی'},
   {label:'Reports Center', path:'رپورٹس', action:'openReportCenterModal', keywords:'reports price list inventory profit purchase sale category print whatsapp broadcast todays sale'},
   {label:'Users (Admin/Salesman)', path:'ملازمین', screen:'users', keywords:'users admin salesman staff role add user permission active inactive pin'},
   {label:'Approval Requests', path:'Users → Approval Requests', screen:'users', keywords:'approval requests pending bills salesman approve reject'},
@@ -38759,8 +38801,7 @@ function renderBizDayBar(){
   el.style.flexWrap = 'wrap';
   el.innerHTML = filt + `<select onchange="setDrViewDate(this.value)" class="drGreenSel ${isPast ? 'drPast' : ''}" style="padding:6px 4px;border-radius:8px;font-size:12px;min-width:100px;height:34px;flex:0 0 auto;">${opts}</select>
     ${bizIsAdmin() ? `<button type="button" onclick="endBizDay()" style="${bs}background:#b91c1c;flex:0 0 auto;height:34px;">🔒 ڈیٹ اینڈ</button><button type="button" onclick="openBizUnlockDialog()" style="${bs}background:#b45309;flex:0 0 auto;height:34px;">🔓 پچھلی ڈیٹ</button>` : ''}
-    <button type="button" onclick="printDailyRecoveryReport()" style="${bs}background:var(--primary-dark);flex:0 0 auto;height:34px;">🖨️ PDF</button>
-    <button type="button" onclick="shareDailyRecoveryImage()" style="${bs}background:#25D366;flex:0 0 auto;height:34px;">📤</button>
+    <button type="button" onclick="openBalReport(drEffDate())" style="${bs}background:#128c4a;flex:0 0 auto;height:34px;padding:0 12px;font-size:12.5px;">📤 بقایا رپورٹ</button>
     ${isPast ? '<span style="font-size:10.5px;color:#b45309;font-weight:800;white-space:nowrap;">صرف دیکھنے کے لیے</span>' : ''}`;
 }
 
@@ -39271,6 +39312,24 @@ function ensureDrFontSelectFilled(){
   sel.dataset.filled = '1';
 }
 
+// ---------- لسٹ کی ترتیب — «روزانہ ریکوری لسٹ» اور «بقایا رپورٹ» دونوں ----------
+function drSortRows(rows, sortMode){
+  const byName = (a, b) => (a.c.name || '').localeCompare(b.c.name || '', 'ur');
+  const byCreated = (a, b) => new Date(a.c.createdAt || 0) - new Date(b.c.createdAt || 0);
+
+  if(sortMode === 'az') rows.sort(byName);
+  else if(sortMode === 'za') rows.sort((a,b) => byName(b,a));
+  else if(sortMode === 'highest') rows.sort((a,b) => b.finalBalance - a.finalBalance);
+  else if(sortMode === 'lowest') rows.sort((a,b) => a.finalBalance - b.finalBalance);
+  else if(sortMode === 'newest') rows.sort((a,b) => byCreated(b,a));
+  else if(sortMode === 'oldest') rows.sort(byCreated);
+  else if(sortMode === 'shortFirst') rows.sort((a,b) => (b.shortfall - a.shortfall) || (b.hasToday - a.hasToday) || byName(a,b));
+  else if(sortMode === 'shortOnly'){ rows = rows.filter(r => r.shortfall > 0); rows.sort((a,b) => b.shortfall - a.shortfall); }
+  else { // ---------- ڈیفالٹ: آج خریداری/ریکوری والے سب سے اوپر، پھر نام کے مطابق ----------
+    rows.sort((a,b) => (b.hasToday - a.hasToday) || byName(a,b));
+  }
+  return rows;
+}
 function renderDailyRecoveryScreen(){
   const tbody = document.getElementById('drTableBody');
   if(!tbody) return;
@@ -39296,20 +39355,7 @@ function renderDailyRecoveryScreen(){
   let rows = computeDailyRecoveryRows(todayStr);
   renderBizDayBar();
 
-  const byName = (a, b) => (a.c.name || '').localeCompare(b.c.name || '', 'ur');
-  const byCreated = (a, b) => new Date(a.c.createdAt || 0) - new Date(b.c.createdAt || 0);
-
-  if(sortMode === 'az') rows.sort(byName);
-  else if(sortMode === 'za') rows.sort((a,b) => byName(b,a));
-  else if(sortMode === 'highest') rows.sort((a,b) => b.finalBalance - a.finalBalance);
-  else if(sortMode === 'lowest') rows.sort((a,b) => a.finalBalance - b.finalBalance);
-  else if(sortMode === 'newest') rows.sort((a,b) => byCreated(b,a));
-  else if(sortMode === 'oldest') rows.sort(byCreated);
-  else if(sortMode === 'shortFirst') rows.sort((a,b) => (b.shortfall - a.shortfall) || (b.hasToday - a.hasToday) || byName(a,b));
-  else if(sortMode === 'shortOnly'){ rows = rows.filter(r => r.shortfall > 0); rows.sort((a,b) => b.shortfall - a.shortfall); }
-  else { // ---------- ڈیفالٹ: آج خریداری/ریکوری والے سب سے اوپر، پھر نام کے مطابق ----------
-    rows.sort((a,b) => (b.hasToday - a.hasToday) || byName(a,b));
-  }
+  rows = drSortRows(rows, sortMode);
 
   // ---------- 📊 FM299TU#261: آج کا خلاصہ ----------
   const allRows = computeDailyRecoveryRows(todayStr);
@@ -39349,108 +39395,12 @@ function renderDailyRecoveryScreen(){
         <td>${r.todayRecovery > 0 ? num(r.todayRecovery, '#15803d') + (r.pendingRecovery > 0 ? '<div style="font-size:.68em; color:#b45309;">⏳ ' + r.pendingRecovery.toLocaleString() + '</div>' : '') : '—'}</td>
         <td class="drShort">${r.shortfall > 0 ? num(r.shortfall) : '—'}</td>
         <td>${num(r.finalBalance, 'var(--primary-dark)')}</td>
-        <td class="drNoPrint"><div style="display:flex; flex-direction:row; align-items:center; justify-content:center; gap:5px;">${r.c.phone ? contactBtn('tel:' + r.c.phone, '#1565c0', '📞') + contactBtn('https://wa.me/' + waNum(r.c.phone) + '?text=' + encodeURIComponent(`السلام علیکم ${r.c.name}،\nآج کی خریداری: Rs. ${r.todayGoods.toLocaleString()}\nآج کی وصولی: Rs. ${r.todayRecovery.toLocaleString()}` + (r.shortfall > 0 ? `\n⚠️ کم وصولی: Rs. ${r.shortfall.toLocaleString()}` : '') + `\nکل بقایا: Rs. ${r.finalBalance.toLocaleString()}\n— ${AppState.settings.businessName || ''}`), '#25D366', '💬', 'target="_blank"') : contactBtn('javascript:void(0)', '#94a3b8', '📞', 'onclick="alert(\'اس کسٹمر کا فون نمبر محفوظ نہیں — کسٹمر پروفائل میں نمبر لکھیں\'); return false;"') + contactBtn('javascript:void(0)', '#94a3b8', '💬', 'onclick="alert(\'اس کسٹمر کا فون نمبر محفوظ نہیں — کسٹمر پروفائل میں نمبر لکھیں\'); return false;"')}</div></td>
+        <td><div style="display:flex; flex-direction:row; align-items:center; justify-content:center; gap:5px;">${r.c.phone ? contactBtn('tel:' + r.c.phone, '#1565c0', '📞') + contactBtn('https://wa.me/' + waNum(r.c.phone) + '?text=' + encodeURIComponent(`السلام علیکم ${r.c.name}،\nآج کی خریداری: Rs. ${r.todayGoods.toLocaleString()}\nآج کی وصولی: Rs. ${r.todayRecovery.toLocaleString()}` + (r.shortfall > 0 ? `\n⚠️ کم وصولی: Rs. ${r.shortfall.toLocaleString()}` : '') + `\nکل بقایا: Rs. ${r.finalBalance.toLocaleString()}\n— ${AppState.settings.businessName || ''}`), '#25D366', '💬', 'target="_blank"') : contactBtn('javascript:void(0)', '#94a3b8', '📞', 'onclick="alert(\'اس کسٹمر کا فون نمبر محفوظ نہیں — کسٹمر پروفائل میں نمبر لکھیں\'); return false;"') + contactBtn('javascript:void(0)', '#94a3b8', '💬', 'onclick="alert(\'اس کسٹمر کا فون نمبر محفوظ نہیں — کسٹمر پروفائل میں نمبر لکھیں\'); return false;"')}</div></td>
         <td><div class="drNote">${noteVal ? noteVal.replace(/</g,'&lt;') : ''}</div></td>
       </tr>`;
   }).join('');
   persistAllData();
 }
-
-// ---------- 🖨️ پرنٹ / PDF — براؤزر کا اپنا Print ڈائیلاگ (فون میں "Save as PDF" خودکار دستیاب) ----------
-function printDailyRecoveryReport(){
-  if(!document.getElementById('drNoPrintStyle')){ const st = document.createElement('style'); st.id = 'drNoPrintStyle'; st.textContent = '@media print{ .drNoPrint{ display:none !important; } }'; document.head.appendChild(st); }
-  document.body.classList.add('printing-daily-recovery');
-  setTimeout(() => {
-    window.print();
-    setTimeout(() => document.body.classList.remove('printing-daily-recovery'), 300);
-  }, 50);
-}
-
-// ---------- 📤 واٹس ایپ شیئر — پوری لسٹ کو ایک تصویر (PNG) کی شکل میں بناتے ہیں، خالص متن کے طور پر نہیں ----------
-async function shareDailyRecoveryImage(){
-  try{
-    const rows = computeDailyRecoveryRows(drEffDate());
-    const sortMode = document.getElementById('drSortSelect')?.value || 'todayFirst';
-    const byName = (a, b) => (a.c.name || '').localeCompare(b.c.name || '', 'ur');
-    let sorted = rows.slice();
-    if(sortMode === 'az') sorted.sort(byName);
-    else if(sortMode === 'za') sorted.sort((a,b) => byName(b,a));
-    else if(sortMode === 'highest') sorted.sort((a,b) => b.finalBalance - a.finalBalance);
-    else if(sortMode === 'lowest') sorted.sort((a,b) => a.finalBalance - b.finalBalance);
-    else if(sortMode === 'shortFirst') sorted.sort((a,b) => (b.shortfall - a.shortfall) || byName(a,b));
-    else if(sortMode === 'shortOnly'){ sorted = sorted.filter(r => r.shortfall > 0).sort((a,b) => b.shortfall - a.shortfall); }
-    else sorted.sort((a,b) => (b.hasToday - a.hasToday) || byName(a,b));
-
-    const rowH = 34, headH = 44, padX = 14, w = 1100, sumH = 50;
-    const h = sumH + headH + sorted.length * rowH + 40;
-    const canvas = document.createElement('canvas');
-    canvas.width = w; canvas.height = h;
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#fff'; ctx.fillRect(0,0,w,h);
-    ctx.direction = 'rtl';
-    ctx.textBaseline = 'middle';
-
-    // ---------- 📊 FM299TU#261: اوپر آج کا خلاصہ ----------
-    const _all = computeDailyRecoveryRows(drEffDate());
-    const _rec = _all.reduce((a, r) => a + r.todayRecovery, 0), _short = _all.reduce((a, r) => a + r.shortfall, 0);
-    ctx.fillStyle = '#f0fdf4'; ctx.fillRect(0, 0, w, sumH);
-    ctx.textAlign = 'center'; ctx.font = 'bold 18px sans-serif';
-    ctx.fillStyle = '#15803d'; ctx.fillText(`📥 آج کی کل ریکوری: Rs. ${_rec.toLocaleString()}`, w*0.72, sumH/2);
-    ctx.fillStyle = '#b91c1c'; ctx.fillText(`⚠️ کل کم وصولی (آج تک): Rs. ${_short.toLocaleString()}`, w*0.28, sumH/2);
-    ctx.translate(0, sumH);
-    const cols = [
-      {label:'نمبر', x: w-40, align:'center'},
-      {label:'کسٹمر کا نام', x: w-110, align:'right'},
-      {label:'سابقہ بقایہ', x: w-420, align:'center'},
-      {label:'آج کا مال', x: w-550, align:'center'},
-      {label:'ٹوٹل بقایہ', x: w-680, align:'center'},
-      {label:'آج کی ریکوری', x: w-810, align:'center'},
-      {label:'⚠️ کل کم وصولی', x: w-940, align:'center'},
-      {label:'تازہ بقایہ', x: 60, align:'center'},
-    ];
-    ctx.fillStyle = '#134e2c'; ctx.fillRect(0,0,w,headH);
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 16px sans-serif';
-    cols.forEach(c => { ctx.textAlign = c.align; ctx.fillText(c.label, c.x, headH/2); });
-
-    sorted.forEach((r, idx) => {
-      const y = headH + idx * rowH;
-      ctx.fillStyle = idx % 2 === 0 ? '#F4F7F5' : '#ffffff';
-      ctx.fillRect(0, y, w, rowH);
-      ctx.fillStyle = '#1f2937'; ctx.font = '15px sans-serif';
-      ctx.textAlign = 'center'; ctx.fillText(String(idx+1), w-40, y+rowH/2);
-      ctx.textAlign = 'right'; ctx.font = 'bold 16px sans-serif'; ctx.fillText(r.c.name, w-110, y+rowH/2);
-      ctx.font = '15px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(r.openingBalance.toLocaleString(), w-420, y+rowH/2);
-      ctx.fillStyle = '#c2410c'; ctx.fillText(r.todayGoods > 0 ? r.todayGoods.toLocaleString() : '—', w-550, y+rowH/2);
-      ctx.fillStyle = '#1f2937'; ctx.fillText(r.totalBalance.toLocaleString(), w-680, y+rowH/2);
-      ctx.fillStyle = '#15803d'; ctx.fillText(r.todayRecovery > 0 ? r.todayRecovery.toLocaleString() : '—', w-810, y+rowH/2);
-      if(r.shortfall > 0){ ctx.fillStyle = '#fee2e2'; ctx.fillRect(w-1000, y+2, 120, rowH-4); }
-      ctx.fillStyle = '#b91c1c'; ctx.font = 'bold 15px sans-serif'; ctx.fillText(r.shortfall > 0 ? r.shortfall.toLocaleString() : '—', w-940, y+rowH/2); ctx.font = '15px sans-serif';
-      ctx.fillStyle = '#134e2c'; ctx.font = 'bold 15px sans-serif'; ctx.fillText(r.finalBalance.toLocaleString(), 60, y+rowH/2);
-      ctx.strokeStyle = '#e5e9f0'; ctx.beginPath(); ctx.moveTo(0, y+rowH); ctx.lineTo(w, y+rowH); ctx.stroke();
-    });
-    ctx.fillStyle = '#6B7280'; ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('صدام فروٹ منڈی — ' + bizFmt(drEffDate()), w/2, h-sumH-18);
-
-    brandCv(canvas).toBlob(async (blob) => {
-      const file = new File([blob], 'daily-recovery-list.png', {type:'image/png'});
-      if(navigator.canShare && navigator.canShare({files:[file]})){
-        await navigator.share({files:[file], title:'روزانہ ریکوری لسٹ', text:'صدام فروٹ منڈی — روزانہ ریکوری لسٹ'});
-      } else {
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'daily-recovery-list.png';
-        a.click();
-        alert('📥 تصویر محفوظ ہو گئی — اب اسے WhatsApp میں گیلری سے منتخب کر کے شیئر کر دیں۔');
-      }
-    }, 'image/png');
-  }catch(e){
-    console.error('shareDailyRecoveryImage failed', e);
-    alert('⚠️ شیئر کرنے میں مسئلہ ہوا: ' + e.message);
-  }
-}
-
 
 // ---------- ایڈمن اصل کھاتے میں ہاتھ سے اندراج کر چکا، اب یہاں ٹک لگا کر تصدیق کرے — تبھی
 // customer.total_receivable اصل میں کم ہوتا ہے اور کسٹمر کے لیجر (walletHistory) میں انٹری بنتی ہے ----------
@@ -63854,6 +63804,179 @@ html body .pbtPw686:active{transform:scale(.92)}
   W.addEventListener('resize', function(){ if(S0) zoom(big() ? Z : fitZ()); });
   (function(){ var s = D.createElement('style'); s.textContent = 'body:has(#fmDr664) #fmCalcBtn{display:none!important}'; D.head.appendChild(s); })();
   W.fmDayRep664 = { compute: compute, keep: keep, frozen: frozen, reps: reps };
+})();
+</script>
+<script type="text/fm-boot" id="fmBal691js">
+/* 📄 FM#691 (صدام بھائی، ہیلپ ڈیسک #1097): «بقایا رپورٹ» — ہر گاہک کا سابقہ بقایا، آج کا بل، وصولی، بل کا بقایا اور کل بقایا۔
+   سب گاہک = A4 صفحوں کی PDF (واٹس ایپ / پرنٹ والی دکان)، نام دبائیں = اسی گاہک کی اپنی پرچی (تصویر یا PDF)۔
+   صرف پڑھنا: حساب وہی `drCustomerDay` جو «روزانہ ریکوری لسٹ» کا ہے؛ یہاں کوئی رقم بدلتی یا محفوظ نہیں ہوتی۔ */
+(function(){
+  'use strict';
+  var W = window, D = document, FAM = "'JameelNooriNastaleeqKasheeda','JameelNooriNastaleeq','Noto Nastaliq Urdu',serif", NAME = "UrduAll,Arial,Helvetica,sans-serif";
+  var day = null, only = 'all', q = '', cid = null, file = null, seq = 0;
+  function $(i){ return D.getElementById(i); }
+  function f(n){ n = Math.round(Number(n) || 0); return n < 0 ? '(' + Math.abs(n).toLocaleString('en-US') + ')' : n.toLocaleString('en-US'); }
+  function esc(x){ return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function shop(){ return (AppState.settings.businessName || '').trim() || 'صدام فروٹ منڈی'; }
+  function phone(){ return String(AppState.settings.businessPhone || BRAND_AD_PHONE || '').trim(); }
+  function isToday(){ return day === bizDateKey(); }
+  function lab(){ return isToday() ? { b: 'آج کا بل', r: 'آج کی وصولی' } : { b: 'اس دن کا بل', r: 'اس دن کی وصولی' }; }
+  function dayName(d){ return ['اتوار', 'سوموار', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ'][new Date(d + 'T12:00:00').getDay()]; }
+
+  function row(r){
+    var c = r.c, hist = c.walletHistory || [];
+    return { id: c.customer_id, name: c.name || '', phone: c.phone || '', open: r.openingBalance, bill: r.todayGoods, total: r.totalBalance, rec: r.todayRecovery, left: r.finalBalance, today: r.hasToday, c: c,
+      due: Math.max(0, Math.min(r.shortfall, r.finalBalance)), // بل کا بقایا کل بقایا سے زیادہ نہیں ہو سکتا (بقایا درستی کے بعد)
+      cash: hist.some(function(h){ return h && h.type === 'cash_given' && h.date === day; }), adv: isToday() ? (Number(c.wallet_balance) || 0) : 0 };
+  }
+  function calc(){
+    var mode = $('drSortSelect') ? $('drSortSelect').value : 'todayFirst', k = q.trim().toLowerCase();
+    var rows = drSortRows(computeDailyRecoveryRows(day), mode).map(row);
+    rows = rows.filter(function(r){ return only === 'today' ? r.today : (r.today || r.left > 0.5); });
+    if(k) rows = rows.filter(function(r){ return (r.name + ' ' + r.phone).toLowerCase().indexOf(k) >= 0; });
+    var t = { open: 0, bill: 0, total: 0, rec: 0, left: 0, due: 0 }; rows.forEach(function(r){ Object.keys(t).forEach(function(x){ t[x] += r[x]; }); });
+    return { rows: rows, t: t };
+  }
+  function one(){ var c = customersData.find(function(x){ return x.customer_id === cid; }); return c ? row(drCustomerDay(c, day)) : null; }
+
+  var now = { s: null, R: null }; // جو سکرین پر ہے وہی فائل میں
+  function look(){ now = cid ? { s: one(), R: null } : { s: null, R: calc() }; if(cid && !now.s){ cid = null; return look(); } return JSON.stringify([day, only, q, now.s ? [now.s.name, now.s.open, now.s.bill, now.s.rec, now.s.left, now.s.due, now.s.adv] : now.R.rows.map(function(r){ return [r.id, r.name, r.open, r.bill, r.rec, r.left, r.due]; })]); }
+
+  /* ---------- سکرین ---------- */
+  function paint(){
+    var m = $('fmBalModal'); if(!m || !m.classList.contains('show')) return;
+    var L = lab(), s = now.s, h;
+    $('fmBalTitle').textContent = s ? '🧾 گاہک کی پرچی' : '📄 بقایا رپورٹ';
+    $('fmBalBar').innerHTML = W.fmDBar('fmBalDay', { from: day, to: day }, {});
+    $('fmBalTools').style.display = s ? 'none' : ''; $('fmBalBack').style.display = s ? '' : 'none';
+    D.querySelectorAll('#fmBalTools [data-o]').forEach(function(b){ b.classList.toggle('on', b.dataset.o === only); });
+    if(s){
+      h = '<div class="bc one"><div class="nm"><bdi>' + esc(s.name) + '</bdi></div>'
+        + [['سابقہ بقایا', s.open], [L.b + (s.cash ? ' + نقد دیا' : ''), s.bill], ['ٹوٹل', s.total], [L.r, s.rec, 'g']].map(function(x){ return '<div class="ln ' + (x[2] || '') + '"><span>' + x[0] + '</span><b>' + f(x[1]) + '</b></div>'; }).join('')
+        + '<div class="ln big"><span>کل بقایا</span><b>' + f(s.left) + '</b></div>'
+        + (s.due > 0.5 ? '<div class="ln r"><span>اس میں سے بل کا بقایا</span><b>' + f(s.due) + '</b></div>' : '')
+        + (s.adv > 0.5 ? '<div class="ln g"><span>ایڈوانس جمع</span><b>' + f(s.adv) + '</b></div>' : '') + '</div>';
+    } else {
+      var R = now.R;
+      h = '<div class="sum"><div><span>گاہک</span><b>' + R.rows.length + '</b></div><div><span>' + L.b + '</span><b>' + f(R.t.bill) + '</b></div><div class="k"><span>کل بقایا</span><b>' + f(R.t.left) + '</b></div></div>'
+        + (R.rows.length ? R.rows.map(function(r, i){
+          return '<button type="button" class="bc" data-c="' + esc(r.id) + '"><div class="hd"><i>' + (i + 1) + '</i><span class="nm"><bdi>' + esc(r.name) + '</bdi></span><b>' + f(r.left) + '</b></div><div class="g4">'
+            + [['سابقہ', r.open, ''], [L.b, r.bill, 'o'], ['وصولی', r.rec, 'g'], ['بل کا بقایا', r.due, 'r']].map(function(x){ return '<div class="' + x[2] + '"><span>' + x[0] + '</span><b>' + (Math.round(x[1]) ? f(x[1]) : '—') + '</b></div>'; }).join('') + '</div></button>';
+        }).join('') : '<div class="no">اس میں کوئی گاہک نہیں</div>');
+    }
+    if($('fmBalBody').innerHTML !== h) $('fmBalBody').innerHTML = h;
+    $('fmBalFoot').innerHTML = s ? '<button type="button" class="wa" data-g="img">📤 تصویر بھیجیں</button><button type="button" class="pd" data-g="pdf">📄 PDF بھیجیں</button>'
+      : '<button type="button" class="wa" data-g="pdf">📤 PDF بھیجیں</button><button type="button" class="pd" data-g="save">⬇️ محفوظ کریں</button>';
+    file = null; seq++; clearTimeout(paint.t); paint.t = setTimeout(function(){ make(s ? 'img' : 'pdf').catch(function(){}); }, 700); // فائل پہلے سے تیار: بٹن دبتے ہی شیئر کھلے
+  }
+  function say(t){ var e = $('fmBalSay'); e.textContent = t; e.style.display = t ? '' : 'none'; clearTimeout(say.t); if(t) say.t = setTimeout(function(){ say(''); }, 6000); }
+
+  /* ---------- کاغذ ---------- */
+  function cv(w, h){ var c = D.createElement('canvas'); c.width = w; c.height = h; var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.direction = 'rtl'; x.textBaseline = 'alphabetic'; return c; }
+  function txt(x, t, X, Y, px, al, col, maxW, fam){ x.fillStyle = col || '#000'; x.textAlign = al; var mk = function(){ x.font = 'bold ' + px + 'px ' + (fam || FAM); }; mk(); while(maxW && px > 14 && x.measureText(t).width > maxW){ px--; mk(); } x.fillText(t, X, Y); }
+  function num(x, t, X, Y, px, col, maxW, al){ x.save(); x.direction = 'ltr'; txt(x, t, X, Y, px, al || 'center', col, maxW, 'Arial,Helvetica,sans-serif'); x.restore(); }
+  function name(x, t, X, Y, px, maxW, al, col){ x.textAlign = al; var p = fmNameFit(x, t, maxW, px, 16, NAME, 'bold'); fmNameDraw(x, t, X, Y, p, col || '#000'); }
+  async function fonts(){ try{ await Promise.all([D.fonts.load('bold 30px JameelNooriNastaleeqKasheeda', 'ا'), D.fonts.load('bold 30px UrduAll', 'ا')]); }catch(e){} }
+
+  var PW = 1654, PH = 2339, MG = 70; // A4، 200 نقطے فی انچ
+  function pages(){
+    var R = now.R, L = lab(), rows = R.rows, W0 = PW - MG * 2, HH = 235, TH = 92, RH = 60, FH = 50, strip = brandFooterStrip(W0), END = RH + 34 + strip.height;
+    var room = PH - MG * 2 - HH - TH - FH, cap = Math.floor(room / RH), lastCap = Math.floor((room - END) / RH), P = [], i = 0;
+    while(rows.length - i > lastCap){ var n = Math.min(cap, rows.length - i); if(rows.length - i - n < 1) n = Math.max(1, rows.length - i - 3); P.push(rows.slice(i, i + n)); i += n; }
+    P.push(rows.slice(i));
+    var C = [['نمبر', .055], ['گاہک', .255], ['سابقہ بقایا', .125], [L.b, .115], ['ٹوٹل', .125], ['وصولی', .11], ['کل بقایا', .115], ['بل کا بقایا', .1]], X = PW - MG;
+    C = C.map(function(c, k){ var w = k === 7 ? X - MG : Math.round(W0 * c[1]); X -= w; return { t: c[0], x: X, w: w }; });
+    var sr = 0;
+    return P.map(function(list, pi){
+      var c = cv(PW, PH), x = c.getContext('2d'), y = MG, mid = PW / 2;
+      name(x, shop(), mid, y + 70, 62, W0 - 40, 'center', '#0b4a2a');
+      if(phone()) num(x, phone(), mid, y + 122, 32, '#000');
+      txt(x, 'بقایا رپورٹ', PW - MG, y + 196, 46, 'right', '#000');
+      x.save(); txt(x, dayName(day), MG + 200, y + 194, 38, 'left', '#000'); x.restore(); num(x, bizFmt(day), MG, y + 194, 34, '#000', 0, 'left');
+      y += HH;
+      var rowsH = TH + list.length * RH + (pi === P.length - 1 ? RH : 0), top = y;
+      x.fillStyle = '#d7eadd'; x.fillRect(MG, y, W0, TH);
+      C.forEach(function(k){ txt(x, k.t, k.x + k.w / 2, y + 56, 31, 'center', '#000', k.w - 10); }); y += TH;
+      var put = function(r, no){
+        var mY = y + 40;
+        if(no) num(x, String(no), C[0].x + C[0].w / 2, mY, 26, '#000');
+        name(x, r.name, C[1].x + C[1].w - 12, mY - 1, 34, C[1].w - 24, 'right');
+        [r.open, r.bill, r.total, r.rec, r.left, r.due].forEach(function(v, k){ var g = C[k + 2]; num(x, Math.round(v) || k === 0 || k === 2 || k === 4 ? f(v) : '—', g.x + g.w / 2, mY, k === 4 ? 33 : 29, k === 5 ? '#a11212' : '#000', g.w - 12); });
+        y += RH;
+      };
+      list.forEach(function(r, k){ if(k % 2){ x.fillStyle = '#f3f6f4'; x.fillRect(MG, y, W0, RH); } put(r, ++sr); });
+      if(pi === P.length - 1){ x.fillStyle = '#d7eadd'; x.fillRect(MG, y, W0, RH); put({ name: 'ٹوٹل (' + rows.length + ' گاہک)', open: R.t.open, bill: R.t.bill, total: R.t.total, rec: R.t.rec, left: R.t.left, due: R.t.due }); }
+      x.strokeStyle = '#000'; x.lineWidth = 2; x.strokeRect(MG, top, W0, rowsH); x.beginPath();
+      C.slice(0, 7).forEach(function(k){ x.moveTo(k.x, top); x.lineTo(k.x, top + rowsH); });
+      for(var ly = top + TH; ly < top + rowsH - 1; ly += RH){ x.moveTo(MG, ly); x.lineTo(PW - MG, ly); } x.stroke();
+      if(pi === P.length - 1) x.drawImage(strip, MG, PH - MG - FH - strip.height);
+      txt(x, 'صفحہ ' + (pi + 1) + ' / ' + P.length, mid, PH - MG + 4, 28, 'center', '#000');
+      return c;
+    });
+  }
+  function slip(s){
+    var L = lab(), w = 1080, B = 48, IN = w - B * 2, hd = 250, RW = 104, y;
+    var rows = [['سابقہ بقایا', s.open, '#000'], [L.b + (s.cash ? ' + نقد دیا' : ''), s.bill, '#000'], ['ٹوٹل', s.total, '#000'], [L.r, s.rec, '#0b6b2a']];
+    var tail = []; if(s.due > 0.5) tail.push(['اس میں سے بل کا بقایا', s.due, '#a11212']); if(s.adv > 0.5) tail.push(['ایڈوانس جمع', s.adv, '#0b6b2a']);
+    var H = hd + 160 + rows.length * RW + 150 + tail.length * RW + 50, c = cv(w, H), x = c.getContext('2d');
+    x.fillStyle = '#0b4a2a'; x.fillRect(0, 0, w, hd);
+    name(x, shop(), w / 2, 92, 64, IN, 'center', '#fff'); if(phone()) num(x, phone(), w / 2, 150, 38, '#fff');
+    txt(x, dayName(day), w / 2 + 14, 216, 40, 'right', '#fff'); num(x, bizFmt(day), w / 2 - 14, 216, 36, '#fff', 0, 'right');
+    name(x, s.name, w / 2, hd + 98, 68, IN, 'center'); y = hd + 160;
+    var line = function(r){ x.strokeStyle = '#000'; x.lineWidth = 2; x.strokeRect(B, y, IN, RW); txt(x, r[0], w - B - 26, y + 66, 46, 'right', r[2], IN * .56); num(x, f(r[1]), B + 26, y + 70, 54, r[2], IN * .4, 'left'); y += RW; };
+    rows.forEach(line);
+    x.fillStyle = '#0b4a2a'; x.fillRect(B - 1, y, IN + 2, 150); txt(x, 'کل بقایا', w - B - 26, y + 94, 62, 'right', '#fff'); num(x, f(s.left), B + 26, y + 102, 78, '#fff', IN * .58, 'left'); y += 150;
+    tail.forEach(line);
+    return brandCv(c);
+  }
+
+  /* ---------- فائل ---------- */
+  function need(){ if(!W.jspdf) throw new Error('jspdf'); }
+  function clean(s){ return String(s).replace(/[\\\/:*?"<>|#%\s]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40); }
+  function blobOf(c){ return new Promise(function(y, n){ c.toBlob(function(b){ b ? y(b) : n(new Error('blob')); }, 'image/jpeg', .92); }); }
+  function make(kind){
+    if(file && file.k === kind) return file.p; // ابھی کی سکرین والی فائل تیار ہے یا بن رہی ہے
+    var s = now.s, d = day.split('-').reverse().join('-'), nm = s ? 'Hisab-' + clean(s.name) + '-' + d : 'Baqaya-Report-' + d, job = { k: kind, f: null };
+    job.p = fonts().then(async function(){
+      if(kind === 'img') return new File([await blobOf(slip(s))], nm + '.jpg', { type: 'image/jpeg' });
+      need(); var pdf = new W.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+      if(s){ var c = slip(s), w = 150, h = w * c.height / c.width; if(h > 273){ w = w * 273 / h; h = 273; } pdf.addImage(c.toDataURL('image/jpeg', .92), 'JPEG', (210 - w) / 2, 12, w, h); }
+      else pages().forEach(function(c, i){ if(i) pdf.addPage(); pdf.addImage(c.toDataURL('image/jpeg', .85), 'JPEG', 0, 0, 210, 297, undefined, 'FAST'); c.width = c.height = 0; });
+      return new File([pdf.output('blob')], nm + '.pdf', { type: 'application/pdf' });
+    });
+    job.p.then(function(x){ job.f = x; }, function(e){ if(file === job) file = null; console.error('fmBal691', e); });
+    file = job; return job.p;
+  }
+  function save(x){ var u = URL.createObjectURL(x), a = D.createElement('a'); a.href = u; a.download = x.name; D.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 60000); say('فائل محفوظ ہو گئی، اب واٹس ایپ میں لگا کر بھیج دیں'); }
+  var last = '';
+  function go(g){
+    var h = look(); if(h !== last){ last = h; paint(); } // اسی دوران دوسرے فون سے نیا حساب آ گیا ہو تو پہلے سکرین تازہ، پھر وہی بھیجیں
+    var kind = g === 'img' ? 'img' : 'pdf', at = seq; if(!(file && file.k === kind && file.f)) say('تیار ہو رہی ہے…');
+    var out = function(x){
+      if(at !== seq) return; say('');
+      if(g !== 'save' && navigator.canShare && navigator.canShare({ files: [x] })) return navigator.share({ files: [x] }).catch(function(e){ if(e && e.name === 'NotAllowedError') say('تیار ہے، ایک بار پھر دبائیں'); else if(!(e && e.name === 'AbortError')) save(x); });
+      save(x);
+    };
+    if(file && file.k === kind && file.f) return out(file.f); // تیار: فوراً، تاکہ فون شیئر کی اجازت دے
+    clearTimeout(paint.t);
+    return make(kind).then(out, function(e){ say(e && e.message === 'jspdf' ? 'PDF کے لیے ایک بار انٹرنیٹ چلا کر ایپ کھولیں' : 'فائل نہیں بنی، دوبارہ دبائیں'); });
+  }
+  function show(){ last = look(); paint(); $('fmBalBody').scrollTop = 0; }
+
+  W.fmBalDay = function(d){ day = d; show(); };
+  W.fmBalFind = function(v){ q = v; last = look(); paint(); };
+  W.closeBalReport = function(){ $('fmBalModal').classList.remove('show'); clearTimeout(paint.t); file = null; };
+  W.openBalReport = function(d, id){
+    if(AppState.currentRole === 'customer') return;
+    day = d || bizDateKey(); only = 'all'; q = ''; cid = id || null; say(''); $('fmBalQ').value = ''; $('fmBalModal').classList.add('show'); show();
+  };
+  $('fmBalModal').addEventListener('click', function(e){
+    var t = e.target.closest('[data-c],[data-g],[data-o],[data-x]'); if(!t) return;
+    if(t.dataset.x === 'close') closeBalReport(); else if(t.dataset.x === 'back'){ cid = null; show(); }
+    else if(t.dataset.o){ only = t.dataset.o; show(); } else if(t.dataset.g) go(t.dataset.g);
+    else if(t.dataset.c){ var c = customersData.find(function(x){ return String(x.customer_id) === t.dataset.c; }); if(c){ cid = c.customer_id; show(); } }
+  });
+  W.fmBal691 = { calc: calc, one: one, pages: pages, slip: function(){ return slip(now.s); }, make: make };
 })();
 </script>
 <script>
