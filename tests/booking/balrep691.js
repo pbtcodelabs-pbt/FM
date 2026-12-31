@@ -1,4 +1,4 @@
-// 📄 FM#691: «بقایا رپورٹ» — حساب ریکوری لسٹ جیسا، A4 PDF کے صفحے، ایک گاہک کی پرچی، ڈیٹا نہ بدلے (نقلی دکان)
+// 📄 FM#691: «ریکوری رپورٹ A4» — حساب ریکوری لسٹ جیسا، A4 PDF کے صفحے، ایک گاہک کی پرچی، ڈیٹا نہ بدلے (نقلی دکان)
 // JSPDF=<jspdf.umd.min.js کا پتہ> ہو تو اصل PDF بھی بنتی ہے؛ تصویریں OUT میں
 const { chromium, ok, init, phone } = require('./lib.js'); const FS = require('fs'), OUT = process.env.OUT || '/tmp', JS = process.env.JSPDF;
 (async () => {
@@ -15,14 +15,15 @@ const { chromium, ok, init, phone } = require('./lib.js'); const FS = require('f
     customersData[78].total_receivable = 0; customersData[78].wallet_balance = 700; persistAllData(); goTo('dailyRecovery'); });
   const before = await A.evaluate(() => JSON.stringify([customersData, invoicesData, recoveryListData, paymentsData]));
   await A.waitForTimeout(800); await A.screenshot({ path: OUT + '/br-0.png' });
-  ok(await A.evaluate(() => [...document.querySelectorAll('#drDayBar button')].filter(x => /بقایا رپورٹ/.test(x.textContent)).length === 1 && typeof printDailyRecoveryReport === 'undefined' && typeof shareDailyRecoveryImage === 'undefined'), 'ریکوری لسٹ: ایک سبز بٹن، پرانا PDF / شیئر ختم');
-  await A.click('#drDayBar button:has-text("بقایا رپورٹ")'); await A.waitForTimeout(1500); await A.screenshot({ path: OUT + '/br-1.png' });
+  ok(await A.evaluate(() => [...document.querySelectorAll('#drDayBar button')].filter(x => /ریکوری رپورٹ A4/.test(x.textContent)).length === 1 && typeof printDailyRecoveryReport === 'undefined' && typeof shareDailyRecoveryImage === 'undefined'), 'ریکوری لسٹ: ایک سبز بٹن، پرانا PDF / شیئر ختم');
+  await A.click('#drDayBar button:has-text("ریکوری رپورٹ A4")'); await A.waitForTimeout(1500); await A.screenshot({ path: OUT + '/br-1.png' });
   const R = await A.evaluate(() => { const r = fmBal691.calc(), a = r.rows.find(x => x.id === 1); return { n: r.rows.length, a: [a.open, a.bill, a.total, a.rec, a.left, a.due], t: r.t, same: r.rows.every(x => { const d = drCustomerDay(x.c, bizDateKey()); return d.openingBalance === x.open && d.finalBalance === x.left && d.todayGoods === x.bill && d.todayRecovery === x.rec; }), sum: customersData.reduce((s, c) => s + c.total_receivable, 0) }; });
   ok(R.n === 78, 'صرف بقایا یا آج والے گاہک: ' + R.n); ok(R.a.join() === '11000,5000,16000,8000,8000,7000', 'سابقہ 11,000 + آج 5,000 − وصولی 8,000 = 8,000، بل کا بقایا 7,000 — ' + R.a);
   ok(R.same && R.t.left === R.sum, 'ہر رقم ریکوری لسٹ جیسی، کل بقایا کھاتے کے برابر ' + R.t.left);
   const fit = () => A.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && [...document.querySelectorAll('#fmBalModal button,#fmBalModal b,#fmBalModal span')].every(e => { const r = e.getBoundingClientRect(); return !r.width || (r.left >= -1 && r.right <= innerWidth + 1 && e.scrollWidth <= e.clientWidth + 2) || getComputedStyle(e).display === 'inline'; }));
   for(const w of [360, 412, 1366]){ await A.setViewportSize({ width: w, height: 800 }); await A.waitForTimeout(200); ok(await fit(), w + ' پر کچھ کٹا یا باہر نہیں'); if(w > 1000) await A.screenshot({ path: OUT + '/br-pc.png' }); } await A.setViewportSize({ width: 360, height: 780 });
-  const P = await A.evaluate(() => fmBal691.pages().map(c => c.toDataURL('image/jpeg', .85))); P.forEach((d, i) => FS.writeFileSync(OUT + '/br-p' + (i + 1) + '.jpg', Buffer.from(d.split(',')[1], 'base64'))); ok(P.length >= 2 && P.length <= 4, 'A4 صفحے: ' + P.length);
+  const P = await A.evaluate(() => fmBal691.pages().map(c => c.toDataURL('image/jpeg', .85))); P.forEach((d, i) => FS.writeFileSync(OUT + '/br-p' + (i + 1) + '.jpg', Buffer.from(d.split(',')[1], 'base64'))); ok(P.length === 4, '78 گاہک، 20 فی صفحہ = 4 صفحے: ' + P.length);
+  ok(await A.evaluate(() => { const c = fmBal691.pages()[0], d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let dark = 0; for(let i = 0; i < d.length; i += 4){ if(d[i] !== d[i + 1] || d[i] !== d[i + 2]) return false; if(d[i] < 250) dark++; } return c.height > c.width && dark / (d.length / 4) < .12; }), 'پورٹریٹ، صرف کالا سفید، بھرا ہوا پس منظر نہیں');
   await A.click('#fmBalTools [data-o="today"]'); ok(await A.evaluate(() => document.querySelectorAll('#fmBalBody .hd').length === 30), '«آج والے»: 30'); await A.click('#fmBalTools [data-o="all"]');
   await A.fill('#fmBalQ', 'waseem'); ok(await A.evaluate(() => document.querySelectorAll('#fmBalBody .hd').length === 1), 'نام سے تلاش'); await A.fill('#fmBalQ', '');
   await A.click('#fmBalBody [data-c="3"]'); await A.waitForTimeout(300); await A.screenshot({ path: OUT + '/br-2.png' }); ok(await A.evaluate(() => /1,248,063/.test(document.querySelector('#fmBalBody .big').textContent)), 'نام دبایا: اسی گاہک کی پرچی'); ok(await fit(), 'پرچی میں کچھ کٹا نہیں');
