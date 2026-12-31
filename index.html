@@ -63878,39 +63878,62 @@ html body .pbtPw686:active{transform:scale(.92)}
   function name(x, t, X, Y, px, maxW, al, col){ x.textAlign = al; var p = fmNameFit(x, t, maxW, px, 16, NAME, 'bold'); fmNameDraw(x, t, X, Y, p, col || '#000'); }
   async function fonts(){ try{ await Promise.all([D.fonts.load('bold 30px JameelNooriNastaleeqKasheeda', 'ا'), D.fonts.load('bold 30px UrduAll', 'ا')]); }catch(e){} }
 
-  var PW = 1654, PH = 2339, MG = 70; // A4، 200 نقطے فی انچ
+  /* 🖨️ ریکوری والے کی فائل کا صفحہ (مالک کا ڈیزائن، FM#691): A4 پورٹریٹ، صرف کالا سفید، رنگ یا بھرا ہوا پس منظر کہیں نہیں،
+     ہر صفحے پر 20 گاہک؛ «آج کی ریکوری» اور «باقی بقایا» خالی، بال پوائنٹ سے لکھنے کے لیے۔ بائیں طرف فائل کے سوراخ کی جگہ۔ */
+  var PW = 1654, PH = 2339, SC = 1.5, L0 = 130, R0 = PW - 56, W0 = R0 - L0, PER = 20; // 200 نقطے فی انچ کا ناپ، SC سے 300
+  function rr(x, X, Y, w, h, r, lw){ x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); x.strokeStyle = '#000'; x.lineWidth = lw; x.stroke(); }
+  function ln(x, a, b, c, d, lw, dash){ x.beginPath(); x.setLineDash(dash || []); x.moveTo(a, b); x.lineTo(c, d); x.strokeStyle = '#000'; x.lineWidth = lw; x.stroke(); x.setLineDash([]); }
+  function nm(x, t, X, mid, px, maxW, al, rowH){ // نام: اردو نستعلیق، انگریزی / ہندسے Arial؛ لمبا نام باریک نہیں ہوتا، دو لائنوں میں آتا ہے
+    var ur = /[\u0600-\u06ff]/.test(t), F = function(p){ x.font = 'bold ' + p + 'px ' + NAME; }, fits = function(s, p){ F(p); return x.measureText(s).width <= maxW; }, p = px, L = [t], w = t.split(/\s+/), k, best = null;
+    x.save(); x.direction = ur ? 'rtl' : 'ltr'; x.textAlign = al; x.fillStyle = '#000';
+    while(p > px * .7 && !fits(t, p)) p--;
+    if(!fits(t, p) && w.length > 1){
+      for(p = Math.round(px * .74); p > 17 && !best; p--) for(k = w.length - 1; k > 0; k--){ var a = w.slice(0, k).join(' '), b = w.slice(k).join(' '); if(fits(a, p) && fits(b, p)){ best = [a, b]; p++; break; } }
+      if(best) L = best;
+    }
+    while(L.length === 1 && p > 14 && !fits(t, p)) p--;
+    F(p); x.strokeStyle = '#000'; x.lineWidth = p * .022; x.lineJoin = 'round'; var put = function(s, Y){ x.fillText(s, X, Y); if(ur) x.strokeText(s, X, Y); }; var up = ur ? .16 : .35, ink = function(a){ var m = x.measureText(a); return { u: m.actualBoundingBoxAscent, d: m.actualBoundingBoxDescent }; };
+    if(L.length === 2){ // دونوں لائنیں اپنے ڈبے کے اندر، لکیر کو نہ چھوئیں
+      var A = ink(L[0]), B = ink(L[1]), gap = 3; while(rowH && A.u + A.d + B.u + B.d + gap > rowH && p > 16){ p--; F(p); A = ink(L[0]); B = ink(L[1]); }
+      var y0 = mid - (A.u + A.d + B.u + B.d + gap) / 2; put(L[0], y0 + A.u); put(L[1], y0 + A.u + A.d + gap + B.u);
+    } else { var Y = mid + p * up, I = ink(t); if(rowH){ if(Y - I.u < mid - rowH / 2) Y = mid - rowH / 2 + I.u; if(Y + I.d > mid + rowH / 2) Y = mid + rowH / 2 - I.d; } put(t, Y); }
+    x.restore();
+  }
   function pages(){
-    var R = now.R, L = lab(), rows = R.rows, W0 = PW - MG * 2, HH = 235, TH = 92, RH = 60, FH = 50, strip = brandFooterStrip(W0), END = RH + 34 + strip.height;
-    var room = PH - MG * 2 - HH - TH - FH, cap = Math.floor(room / RH), lastCap = Math.floor((room - END) / RH), P = [], i = 0;
-    while(rows.length - i > lastCap){ var n = Math.min(cap, rows.length - i); if(rows.length - i - n < 1) n = Math.max(1, rows.length - i - 3); P.push(rows.slice(i, i + n)); i += n; }
-    P.push(rows.slice(i));
-    var C = [['نمبر', .055], ['گاہک', .255], ['سابقہ بقایا', .125], [L.b, .115], ['ٹوٹل', .125], ['وصولی', .11], ['کل بقایا', .115], ['بل کا بقایا', .1]], X = PW - MG;
-    C = C.map(function(c, k){ var w = k === 7 ? X - MG : Math.round(W0 * c[1]); X -= w; return { t: c[0], x: X, w: w }; });
-    var sr = 0;
+    var R = calc(), L = lab(), P = [], X = R0, HD = 204, TH = 84, RH = 82;
+    for(var i = 0; i < R.rows.length || !i; i += PER) P.push(R.rows.slice(i, i + PER));
+    var C = [['نمبر', 70], ['دکاندار کا نام', 364], ['سابقہ حساب', 196], [L.b, 170], ['ٹوٹل', 198], [L.r.replace('وصولی', 'ریکوری'), 235], ['باقی بقایا', 235]].map(function(c){ X -= c[1]; return { t: c[0], x: X, w: c[1], m: X + c[1] / 2 }; });
     return P.map(function(list, pi){
-      var c = cv(PW, PH), x = c.getContext('2d'), y = MG, mid = PW / 2;
-      name(x, shop(), mid, y + 70, 62, W0 - 40, 'center', '#0b4a2a');
-      if(phone()) num(x, phone(), mid, y + 122, 32, '#000');
-      txt(x, 'بقایا رپورٹ', PW - MG, y + 196, 46, 'right', '#000');
-      x.save(); txt(x, dayName(day), MG + 200, y + 194, 38, 'left', '#000'); x.restore(); num(x, bizFmt(day), MG, y + 194, 34, '#000', 0, 'left');
-      y += HH;
-      var rowsH = TH + list.length * RH + (pi === P.length - 1 ? RH : 0), top = y;
-      x.fillStyle = '#d7eadd'; x.fillRect(MG, y, W0, TH);
-      C.forEach(function(k){ txt(x, k.t, k.x + k.w / 2, y + 56, 31, 'center', '#000', k.w - 10); }); y += TH;
-      var put = function(r, no){
-        var mY = y + 40;
-        if(no) num(x, String(no), C[0].x + C[0].w / 2, mY, 26, '#000');
-        name(x, r.name, C[1].x + C[1].w - 12, mY - 1, 34, C[1].w - 24, 'right');
-        [r.open, r.bill, r.total, r.rec, r.left, r.due].forEach(function(v, k){ var g = C[k + 2]; num(x, Math.round(v) || k === 0 || k === 2 || k === 4 ? f(v) : '—', g.x + g.w / 2, mY, k === 4 ? 33 : 29, k === 5 ? '#a11212' : '#000', g.w - 12); });
-        y += RH;
-      };
-      list.forEach(function(r, k){ if(k % 2){ x.fillStyle = '#f3f6f4'; x.fillRect(MG, y, W0, RH); } put(r, ++sr); });
-      if(pi === P.length - 1){ x.fillStyle = '#d7eadd'; x.fillRect(MG, y, W0, RH); put({ name: 'ٹوٹل (' + rows.length + ' گاہک)', open: R.t.open, bill: R.t.bill, total: R.t.total, rec: R.t.rec, left: R.t.left, due: R.t.due }); }
-      x.strokeStyle = '#000'; x.lineWidth = 2; x.strokeRect(MG, top, W0, rowsH); x.beginPath();
-      C.slice(0, 7).forEach(function(k){ x.moveTo(k.x, top); x.lineTo(k.x, top + rowsH); });
-      for(var ly = top + TH; ly < top + rowsH - 1; ly += RH){ x.moveTo(MG, ly); x.lineTo(PW - MG, ly); } x.stroke();
-      if(pi === P.length - 1) x.drawImage(strip, MG, PH - MG - FH - strip.height);
-      txt(x, 'صفحہ ' + (pi + 1) + ' / ' + P.length, mid, PH - MG + 4, 28, 'center', '#000');
+      var c = cv(PW * SC, PH * SC), x = c.getContext('2d'), y = 48, end = pi === P.length - 1, k; x.scale(SC, SC);
+      /* سرخی */
+      rr(x, L0, y, W0, HD, 26, 3); rr(x, L0 + 7, y + 7, W0 - 14, HD - 14, 20, 1);
+      var mid = L0 + W0 / 2; nm(x, shop(), mid, y + 72, 66, 820, 'center'); if(phone()) num(x, phone(), mid, y + 176, 38, '#000');
+      txt(x, 'ریکوری رپورٹ', R0 - 34, y + 92, 42, 'right', '#000', 250); txt(x, 'صفحہ', R0 - 34, y + 172, 32, 'right', '#000'); num(x, (pi + 1) + ' / ' + P.length, R0 - 112, y + 174, 28, '#000', 0, 'right');
+      txt(x, dayName(day), L0 + 112, y + 92, 42, 'center', '#000'); num(x, bizFmt(day), L0 + 112, y + 174, 30, '#000');
+      y += HD + 14;
+      /* جدول */
+      var top = y, H = TH + RH * (PER + 1), base = top + TH;
+      C.forEach(function(g, j){ txt(x, g.t, g.m, top + 52, j === 0 ? 28 : j === 2 ? 34 : 37, 'center', '#000', g.w - 12); });
+      for(k = 0; k < PER; k++){
+        var r = list[k], m = base + RH * k + RH / 2;
+        num(x, String(pi * PER + k + 1), C[0].m, m + 9, 26, '#000'); if(!r) continue;
+        nm(x, r.name, C[1].x + C[1].w - 14, m, /[\u0600-\u06ff]/.test(r.name) ? 43 : 35, C[1].w - 26, 'right', RH - 12);
+        [r.open, r.bill, r.total].forEach(function(v, j){ var g = C[j + 2]; num(x, j === 1 && !Math.round(v) ? '—' : f(v), g.m, m + 12, j === 2 ? 36 : 32, '#000', g.w - 14); });
+        if(r.rec > 0.5){ var rx = C[5].x + C[5].w - 10; txt(x, 'مل چکے', rx, base + RH * k + 21, 21, 'right', '#000'); num(x, f(r.rec), rx - x.measureText('مل چکے').width - 12, base + RH * k + 24, 19, '#000', 0, 'right'); } // ایپ میں پہلے سے درج وصولی: دوبارہ نہ مانگی جائے
+      }
+      var tot = end ? R.t : list.reduce(function(a, r){ a.open += r.open; a.bill += r.bill; a.total += r.total; return a; }, { open: 0, bill: 0, total: 0 }), ty = base + RH * PER;
+      txt(x, end ? 'کل ٹوٹل' : 'اس صفحے کا ٹوٹل', C[1].x + C[1].w - 14, ty + 48, 38, 'right', '#000', C[1].w - 26);
+      [tot.open, tot.bill, tot.total].forEach(function(v, j){ var g = C[j + 2]; num(x, f(v), g.m, ty + 51, 34, '#000', g.w - 12); });
+      for(k = 1; k < PER; k++) ln(x, L0, base + RH * k, R0, base + RH * k, 1.3);
+      ln(x, L0, base, R0, base, 3); ln(x, L0, ty, R0, ty, 3);
+      C.slice(0, 6).forEach(function(g, j){ ln(x, g.x, top, g.x, j ? top + H : ty, 1.3); });
+      rr(x, L0, top, W0, H, 26, 3); y = top + H + 14;
+      /* نیچے: ریکوری والا + نوٹ */
+      var BH = PH - 72 - y; rr(x, L0, y, W0, BH, 26, 3);
+      txt(x, 'ریکوری والا:', R0 - 28, y + 48, 38, 'right', '#000'); ln(x, L0 + 770, y + 62, R0 - 176, y + 62, 1.5, [3, 6]);
+      txt(x, 'نوٹ:', L0 + 720, y + 48, 38, 'right', '#000'); ln(x, L0 + 28, y + 62, L0 + 625, y + 62, 1.5, [3, 6]);
+      [112, 162].forEach(function(d){ ln(x, L0 + 28, y + d, R0 - 28, y + d, 1.5, [3, 6]); });
+      x.save(); nm(x, shop(), mid - 10, PH - 40, 30, 600, 'left'); x.restore(); if(phone()) num(x, phone(), mid - 26, PH - 34, 26, '#000', 0, 'right');
       return c;
     });
   }
