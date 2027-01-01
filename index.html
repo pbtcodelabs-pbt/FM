@@ -10742,8 +10742,9 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#707'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🏷️ «آج کے ریٹ»: بل پہنچنے سے پہلے گاہک کو اس کے آج کے مال کی قیمت خرید بھیجیں، یا سب کے لیے ایک لسٹ۔ پرچون ریٹ والی پرانی لسٹ ختم۔';
+const APP_BUILD_VERSION = 'FM#708'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🏷️ «آج کے ریٹ» میں مزدوری کا الگ خانہ ختم؛ اب ہر مال کے سامنے ایک ہی ریٹ۔';
+const UPDATE_NOTE_707 = '🏷️ «آج کے ریٹ»: بل پہنچنے سے پہلے گاہک کو اس کے آج کے مال کی قیمت خرید بھیجیں، یا سب کے لیے ایک لسٹ۔ پرچون ریٹ والی پرانی لسٹ ختم۔';
 const UPDATE_NOTE_706 = '🗜️ گاہک، سٹاک، مال، پرانے بل اور پیمنٹ کے صفحوں پر لمبے بٹن ایک چھوٹی لائن میں، اصل فہرست اوپر۔ گاہک کو یاد دہانی والا 📢 بٹن ختم۔';
 const UPDATE_NOTE_705 = '📎 ریکوری رپورٹ کے دائیں طرف فائل میں لگانے کی پٹی: سوراخ کے دو نشان اور لائن، تاکہ نام نہ کٹے۔ خانے کا عنوان اب «کل کی کم وصولی»۔';
 const UPDATE_NOTE_704 = '🔴 گاہک کی پرچی میں اب «کل کی کم وصولی» کا لال ڈبہ، وہی رقم جو اس کے بل اور ریکوری رپورٹ میں ہے۔';
@@ -36354,21 +36355,21 @@ function drPriced(items){ const a = JSON.parse(JSON.stringify(items || [])); try
 function drLines(cid){ // ایک گاہک کا آج کا مال: بل، پھر جو آرڈر ابھی بل نہیں بنے
   const day = bizDateKey(), L = [], put = (it, billed) => {
     const q = Math.round(((Number(it.qty) || 0) - (Number(it.returnQty) || 0)) * 1000) / 1000; if(!(q > 0) || it.returned) return;
-    const s = splitItemNamePacking(it.name, it.label), rate = Number(it.unitPrice) || 0, lab = Number(it.laborPerUnit) || 0, n = s.baseName + (s.packing ? ' (' + s.packing + ')' : ''), o = L.find(x => x.n === n && x.rate === rate && x.lab === lab);
-    if(o) o.q = Math.round((o.q + q) * 1000) / 1000; else L.push({ n, q, rate, lab, billed });
+    const s = splitItemNamePacking(it.name, it.label), u = Number(it.unitPrice) || 0, rate = u > 0 ? u + (Number(it.laborPerUnit) || 0) : 0, n = s.baseName + (s.packing ? ' (' + s.packing + ')' : ''), o = L.find(x => x.n === n && x.rate === rate);
+    if(o) o.q = Math.round((o.q + q) * 1000) / 1000; else L.push({ n, q, rate, billed });
   };
   (invoicesData || []).forEach(v => { if(v && v.customer_id === cid && v.status !== 'voided' && v.status !== 'draft' && invDay(v) === day) (v.items || []).forEach(it => put(it, true)); });
   drOrders().forEach(o => { if(o.customer_id === cid) drPriced(o.items).forEach(it => put(it, false)); });
   return L;
 }
 function drAll(){ // سب کے لیے: آج جو جو مال گیا
-  const o = drOver(); return smDistCompute(bizDateKey()).rows.filter(r => r.oth > 0 || r.cells.some(q => q > 0)).map(r => { const it = drPriced([{ variant_id: r.vid, qty: 1 }])[0]; return { vid: r.vid, n: r.name + (r.pack ? ' (' + r.pack + ')' : ''), rate: o[r.vid] || Number(it.unitPrice) || 0, lab: o[r.vid] ? 0 : Number(it.laborPerUnit) || 0, mine: !!o[r.vid] }; });
+  const o = drOver(); return smDistCompute(bizDateKey()).rows.filter(r => r.oth > 0 || r.cells.some(q => q > 0)).map(r => { const it = drPriced([{ variant_id: r.vid, qty: 1 }])[0], u = Number(it.unitPrice) || 0; return { vid: r.vid, n: r.name + (r.pack ? ' (' + r.pack + ')' : ''), rate: o[r.vid] || (u > 0 ? u + (Number(it.laborPerUnit) || 0) : 0), mine: !!o[r.vid] }; });
 }
 function drCusts(){ const s = new Set(), day = bizDateKey(); (invoicesData || []).forEach(v => { if(v && v.status !== 'voided' && v.status !== 'draft' && invDay(v) === day) s.add(v.customer_id); }); drOrders().forEach(o => s.add(o.customer_id)); return (customersData || []).filter(c => s.has(c.customer_id) && drLines(c.customer_id).length).sort((a, b) => (Number(a.serial_no) || 1e9) - (Number(b.serial_no) || 1e9)); }
 function drCanvas(){
   const c = drCid != null ? customersData.find(x => x.customer_id === drCid) : null, L = c ? drLines(drCid) : drAll(); if(!L.length) return null;
-  const F = "'JameelNooriNastaleeqKasheeda','JameelNooriNastaleeq','Noto Nastaliq Urdu',serif", A = 'Arial,Helvetica,sans-serif', U = 'UrduAll,Arial,sans-serif', W = 1080, B = 40, IN = W - 2 * B, lab = L.some(r => r.lab > 0), f = n => Math.round(n * 100) / 100 === Math.round(n) ? Math.round(n).toLocaleString('en-US') : (Math.round(n * 100) / 100).toLocaleString('en-US');
-  const C = [['نمبر', 84]]; if(c) C.push(['تعداد', 140]); C.push(['ریٹ', lab ? 170 : 250]); if(lab) C.push(['مزدوری', 140], [c ? 'آپ کو پڑی' : 'کل قیمت', 180]);
+  const F = "'JameelNooriNastaleeqKasheeda','JameelNooriNastaleeq','Noto Nastaliq Urdu',serif", A = 'Arial,Helvetica,sans-serif', U = 'UrduAll,Arial,sans-serif', W = 1080, B = 40, IN = W - 2 * B, f = n => Math.round(n * 100) / 100 === Math.round(n) ? Math.round(n).toLocaleString('en-US') : (Math.round(n * 100) / 100).toLocaleString('en-US');
+  const C = [['نمبر', 84]]; if(c) C.push(['تعداد', 140]); C.push(['ریٹ', 250]); // FM#708 (صدام بھائی، عبدالحفیظ صاحب کا حکم): مزدوری کا الگ خانہ نہیں؛ ریٹ میں مزدوری شامل، یعنی جو گاہک دیتا ہے
   const nameW = IN - C.reduce((a, x) => a + x[1], 0); C.splice(1, 0, ['مال', nameW]); let X = W - B; const P = C.map(x => { X -= x[1]; return { t: x[0], x: X, w: x[1], m: X + x[1] / 2 }; });
   const HD = 236, NM = c ? 250 : 130, TH = 86, RH = 88, FT = 130, ad = window.fmBal691.ad(W), H = HD + NM + TH + RH * L.length + FT + ad.height + 10, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const x = cv.getContext('2d'); x.direction = 'rtl'; x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
@@ -36381,12 +36382,11 @@ function drCanvas(){
   x.fillStyle = DR_COL; x.fillRect(B, y, IN, TH); P.forEach((g, i) => t(g.t, i === 1 ? g.x + g.w - 18 : g.m, y + 56, 40, i === 1 ? 'right' : 'center', '#fff', g.w - 14)); y += TH;
   L.forEach((r, i) => {
     x.fillStyle = i % 2 ? '#f3f6f4' : '#fff'; x.fillRect(B, y, IN, RH); let k = 0; n(String(i + 1), P[k++].m, y + 56, 32, '#475569'); t(r.n, P[k].x + P[k].w - 18, y + 56, 46, 'right', '#000', P[k++].w - 30, U);
-    if(c) n(f(r.q), P[k++].m, y + 58, 40, '#000', 130); const q = P[k++]; if(r.rate > 0) n(f(r.rate), q.m, y + 60, lab ? 40 : 50, lab ? '#000' : '#0b6b2a', q.w - 16); else t('ریٹ باقی', q.m, y + 56, 34, 'center', '#b91c1c', q.w - 12);
-    if(lab){ n(r.lab > 0 ? f(r.lab) : '—', P[k].m, y + 58, 36, '#000', P[k++].w - 12); if(r.rate > 0) n(f(r.rate + r.lab), P[k].m, y + 60, 48, '#0b6b2a', P[k].w - 14); }
+    if(c) n(f(r.q), P[k++].m, y + 58, 40, '#000', 130); const q = P[k++]; if(r.rate > 0) n(f(r.rate), q.m, y + 60, 50, '#0b6b2a', q.w - 16); else t('ریٹ باقی', q.m, y + 56, 34, 'center', '#b91c1c', q.w - 12);
     y += RH;
   });
   const top = y - RH * L.length - TH; x.strokeStyle = '#000'; x.lineWidth = 2; x.strokeRect(B, top, IN, y - top); x.lineWidth = 1.5; x.beginPath(); P.slice(0, -1).forEach(g => { x.moveTo(g.x, top); x.lineTo(g.x, y); }); L.forEach((r, i) => { x.moveTo(B, top + TH + RH * i); x.lineTo(W - B, top + TH + RH * i); }); x.stroke();
-  t(c ? (L.every(r => r.billed) ? 'یہی ریٹ آپ کے آج کے بل میں ہیں' : 'یہ آج کے ریٹ ہیں، پکا بل بعد میں آپ کو مل جائے گا') : 'بل پہنچنے سے پہلے آج کے ریٹ دیکھ لیں', W / 2, y + 78, 42, 'center', '#000', IN); x.drawImage(ad, 0, H - ad.height - 4); return cv;
+  t(c ? (L.every(r => r.billed) ? 'آپ کے آج کے بل میں یہی قیمت بنتی ہے' : 'یہ آج کے ریٹ ہیں، پکا بل بعد میں آپ کو مل جائے گا') : 'بل پہنچنے سے پہلے آج کے ریٹ دیکھ لیں', W / 2, y + 78, 42, 'center', '#000', IN); x.drawImage(ad, 0, H - ad.height - 4); return cv;
 }
 function openDayRates(cid){
   if(AppState.currentRole === 'customer') return; let ov = document.getElementById('drOverlay');
