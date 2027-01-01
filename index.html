@@ -10790,8 +10790,9 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#702'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '✍️ ریکوری رپورٹ کے نیچے اب صاف لکھا ہے «ریکوری کرنے والے کا نام»، اور نام لکھنے کی جگہ بھی بڑی۔';
+const APP_BUILD_VERSION = 'FM#703'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '🔴 ریکوری رپورٹ کی «کم وصولی» اب ہر گاہک کے آخری بل کے لال ڈبے سے بالکل وہی رقم۔ گاہک منتخب کر کے بل کھولیں تو دونوں جگہ ایک ہی رقم۔';
+const UPDATE_NOTE_702 = '✍️ ریکوری رپورٹ کے نیچے اب صاف لکھا ہے «ریکوری کرنے والے کا نام»، اور نام لکھنے کی جگہ بھی بڑی۔';
 const UPDATE_NOTE_701 = '📅 ریکوری رپورٹ میں تاریخ کا الگ ڈبہ: اوپر موٹا «آج»، نیچے دن اور تاریخ۔';
 const UPDATE_NOTE_700 = '📄 ریکوری رپورٹ میں نیا الگ خانہ «پچھلی کم وصولی»: پچھلے دن گاہک نے کتنے کم دیے (وہی رقم جو بل کے لال ڈبے میں ہے)، تاکہ اسی وقت پوچھا جا سکے۔ کسی حساب میں شامل نہیں۔';
 const UPDATE_NOTE_699 = '🗜️ ہوم، بکنگ اور ریکوری کے بٹن چھوٹے، ایک دو لائنوں میں، تاکہ گاہک زیادہ نظر آئیں۔ «ریکوری رپورٹ» دبائیں: مکمل، یا گاہک منتخب کریں (نام اور بقایا کا چھوٹا ڈراپ ڈاؤن) اور اس کا وہی بل۔';
@@ -63819,8 +63820,10 @@ html body .pbtPw686:active{transform:scale(.92)}
     rows = customersData.map(function(c){ return { id: c.customer_id, n: c.name || '', p: c.phone || '', s: c.serial_no || '', b: Number(c.total_receivable) || 0, k: Number(c.serial_no) || 1e9 }; }).sort(function(a, b){ return (a.k - b.k) || a.n.localeCompare(b.n, 'ur'); });
     M.innerHTML = '<input type="search" placeholder="🔍 نام"><div></div>'; list(''); place(); M.style.minWidth = ''; M.querySelector('input').addEventListener('input', function(){ M.style.minWidth = M.offsetWidth + 'px'; list(this.value); });
   }
+  // گاہک کا آخری بل (اس دن تک): «گاہک منتخب کریں» بھی یہی کھولتا ہے اور ریکوری رپورٹ کی «کم وصولی» بھی اسی کا لال ڈبہ ہے (FM#703)
+  W.fmLastBill = function(id, upto){ var a = W.fmCustBills(id).filter(function(v){ return v.status !== 'draft' && (!upto || invDay(v) <= upto); }); return a[a.length - 1]; };
   async function open(id){
-    close(); var get = function(){ var a = W.fmCustBills(id).filter(function(v){ return v.status !== 'draft'; }); return a[a.length - 1]; }, v = get();
+    close(); var get = function(){ return W.fmLastBill(id); }, v = get();
     if(!v){ try{ await _archLoad(); }catch(e){} v = get(); } // پرانے بل کلاؤڈ کی الماری میں ہوں تو وہاں سے
     if(v) openInvoicePreview(v.invoice_id); else alert('اس گاہک کا ابھی کوئی بل نہیں بنا۔');
   }
@@ -63928,7 +63931,8 @@ html body .pbtPw686:active{transform:scale(.92)}
     var R = now.R || calc(), L = lab(), P = [], X = R0, HD = 204, TH = 84, RH = TOT ? 77 : 81;
     for(var i = 0; i < R.rows.length || !i; i += PER) P.push(R.rows.slice(i, i + PER));
     var C = [['نمبر', 70], ['دکاندار کا نام', 330], ['سابقہ حساب', 172], [L.b, 148], ['ٹوٹل', 172], [L.r.replace('وصولی', 'ریکوری'), 204], ['باقی بقایا', 204], ['', 168]].map(function(c){ X -= c[1]; return { t: c[0], x: X, w: c[1], m: X + c[1] / 2 }; });
-    var pd = new Date(day + 'T12:00:00'); pd.setDate(pd.getDate() - 1); pd = localDateKey(pd); // پچھلے دن کی کم وصولی = اسی دن کے بل والا لال ڈبہ (`rlRedBoxShort`)؛ صرف دکھانا، کسی رقم میں جمع تفریق نہیں
+    // کم وصولی = گاہک کے آخری بل کا لال ڈبہ، وہی رقم وہی حساب (`rlRedBoxShort`، بل بھی یہی بلاتا ہے)؛ صرف دکھانا، کسی رقم میں جمع تفریق نہیں
+    var red = function(c){ var v = fmLastBill(c.customer_id, day); return v ? { d: invDay(v), n: rlRedBoxShort(c, invDay(v)) || 0 } : { n: 0 }; };
     return { n: P.length, rows: P, base: 48 + HD + 14 + TH, rh: RH, draw: function(pi){
       var list = P[pi], c = cv(PW * SC, PH * SC), x = c.getContext('2d'), y = 48, end = pi === P.length - 1, k; x.scale(SC, SC);
       /* سرخی */
@@ -63941,14 +63945,14 @@ html body .pbtPw686:active{transform:scale(.92)}
       y += HD + 14;
       /* جدول */
       var top = y, H = TH + RH * (PER + (TOT ? 1 : 0)), base = top + TH;
-      txt(x, 'پچھلی کم وصولی', C[7].m + 4, top + 38, 29, 'center', '#000', C[7].w - 22); num(x, bizFmt(pd), C[7].m + 4, top + 73, 23, '#000', C[7].w - 22);
+      txt(x, 'کم وصولی', C[7].m + 4, top + 36, 33, 'center', '#000', C[7].w - 22); txt(x, 'بل والا لال ڈبہ', C[7].m + 4, top + 72, 25, 'center', '#000', C[7].w - 22);
       C.slice(0, 7).forEach(function(g, j){ txt(x, g.t, g.m, top + 52, j === 0 ? 28 : j === 2 ? 34 : 37, 'center', '#000', g.w - 12); });
       for(k = 0; k < PER; k++){
         var r = list[k], m = base + RH * k + RH / 2;
         if(!r) continue; num(x, String(pi * PER + k + 1), C[0].m, m + 9, 26, '#000'); // خالی لائن پر نمبر نہیں (FM#696)
         nm(x, r.name, C[1].x + C[1].w - 14, m, /[\u0600-\u06ff]/.test(r.name) ? 43 : 35, C[1].w - 26, 'right', RH - 12);
         [r.open, r.bill, r.total].forEach(function(v, j){ var g = C[j + 2]; num(x, j === 1 && !Math.round(v) ? '—' : f(v), g.m, m + 12, j === 2 ? 36 : 32, '#000', g.w - 14); });
-        var sh = rlRedBoxShort(r.c, pd) || 0; if(sh > 0) num(x, f(sh), C[7].m + 4, m + 12, 34, '#000', C[7].w - 22);
+        var sh = red(r.c), old = sh.d !== day; if(sh.n > 0){ num(x, f(sh.n), C[7].m + 4, m + (old ? 2 : 12), 34, '#000', C[7].w - 22); if(old) num(x, bizFmt(sh.d), C[7].m + 4, m + 30, 20, '#000', C[7].w - 22); } // آج کا بل نہ ہو تو اس بل کی تاریخ بھی
       }
       var ty = base + RH * PER;
       if(TOT){ var tot = end ? R.t : list.reduce(function(a, r){ a.open += r.open; a.bill += r.bill; a.total += r.total; return a; }, { open: 0, bill: 0, total: 0 });
