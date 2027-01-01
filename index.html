@@ -63924,7 +63924,8 @@ html body .pbtPw686:active{transform:scale(.92)}
   function book(){
     var R = now.R || calc(), L = lab(), P = [], X = R0, HD = 204, TH = 84, RH = TOT ? 77 : 81;
     for(var i = 0; i < R.rows.length || !i; i += PER) P.push(R.rows.slice(i, i + PER));
-    var C = [['نمبر', 70], ['دکاندار کا نام', 364], ['سابقہ حساب', 196], [L.b, 170], ['ٹوٹل', 198], [L.r.replace('وصولی', 'ریکوری'), 235], ['باقی بقایا', 235]].map(function(c){ X -= c[1]; return { t: c[0], x: X, w: c[1], m: X + c[1] / 2 }; });
+    var C = [['نمبر', 70], ['دکاندار کا نام', 330], ['سابقہ حساب', 172], [L.b, 148], ['ٹوٹل', 172], [L.r.replace('وصولی', 'ریکوری'), 204], ['باقی بقایا', 204], ['', 168]].map(function(c){ X -= c[1]; return { t: c[0], x: X, w: c[1], m: X + c[1] / 2 }; });
+    var pd = new Date(day + 'T12:00:00'); pd.setDate(pd.getDate() - 1); pd = localDateKey(pd); // پچھلے دن کی کم وصولی = اسی دن کے بل والا لال ڈبہ (`rlRedBoxShort`)؛ صرف دکھانا، کسی رقم میں جمع تفریق نہیں
     return { n: P.length, rows: P, base: 48 + HD + 14 + TH, rh: RH, draw: function(pi){
       var list = P[pi], c = cv(PW * SC, PH * SC), x = c.getContext('2d'), y = 48, end = pi === P.length - 1, k; x.scale(SC, SC);
       /* سرخی */
@@ -63935,12 +63936,14 @@ html body .pbtPw686:active{transform:scale(.92)}
       y += HD + 14;
       /* جدول */
       var top = y, H = TH + RH * (PER + (TOT ? 1 : 0)), base = top + TH;
-      C.forEach(function(g, j){ txt(x, g.t, g.m, top + 52, j === 0 ? 28 : j === 2 ? 34 : 37, 'center', '#000', g.w - 12); });
+      txt(x, 'پچھلی کم وصولی', C[7].m + 4, top + 38, 29, 'center', '#000', C[7].w - 22); num(x, bizFmt(pd), C[7].m + 4, top + 73, 23, '#000', C[7].w - 22);
+      C.slice(0, 7).forEach(function(g, j){ txt(x, g.t, g.m, top + 52, j === 0 ? 28 : j === 2 ? 34 : 37, 'center', '#000', g.w - 12); });
       for(k = 0; k < PER; k++){
         var r = list[k], m = base + RH * k + RH / 2;
         if(!r) continue; num(x, String(pi * PER + k + 1), C[0].m, m + 9, 26, '#000'); // خالی لائن پر نمبر نہیں (FM#696)
         nm(x, r.name, C[1].x + C[1].w - 14, m, /[\u0600-\u06ff]/.test(r.name) ? 43 : 35, C[1].w - 26, 'right', RH - 12);
         [r.open, r.bill, r.total].forEach(function(v, j){ var g = C[j + 2]; num(x, j === 1 && !Math.round(v) ? '—' : f(v), g.m, m + 12, j === 2 ? 36 : 32, '#000', g.w - 14); });
+        var sh = rlRedBoxShort(r.c, pd) || 0; if(sh > 0) num(x, f(sh), C[7].m + 4, m + 12, 34, '#000', C[7].w - 22);
       }
       var ty = base + RH * PER;
       if(TOT){ var tot = end ? R.t : list.reduce(function(a, r){ a.open += r.open; a.bill += r.bill; a.total += r.total; return a; }, { open: 0, bill: 0, total: 0 });
@@ -63948,7 +63951,7 @@ html body .pbtPw686:active{transform:scale(.92)}
       [tot.open, tot.bill, tot.total].forEach(function(v, j){ var g = C[j + 2]; num(x, f(v), g.m, ty + 51, 34, '#000', g.w - 12); }); ln(x, L0, ty, R0, ty, 3); }
       for(k = 1; k < PER; k++) ln(x, L0, base + RH * k, R0, base + RH * k, 1.3);
       ln(x, L0, base, R0, base, 3);
-      C.slice(0, 6).forEach(function(g, j){ ln(x, g.x, top, g.x, j ? top + H : ty, 1.3); });
+      C.slice(0, 6).forEach(function(g, j){ ln(x, g.x, top, g.x, j ? top + H : ty, 1.3); }); [0, 7].forEach(function(d){ ln(x, C[6].x + d - 7, top, C[6].x + d - 7, top + H, 2.5); }); // دوہری لکیر: یہ خانہ حساب سے الگ
       rr(x, L0, top, W0, H, 26, 3); y = top + H + 14;
       /* نیچے: ریکوری والا + نوٹ */
       var BH = 160; rr(x, L0, y, W0, BH, 26, 3);
