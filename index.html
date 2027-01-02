@@ -3640,6 +3640,7 @@ function __appHostKind(h, p){
     <!-- BILLING (Admin + Salesman دونوں کو نظر آتی ہے) — پورا صفحہ صرف پراڈکٹس کے لیے، باقی سب فلوٹنگ کارٹ بار میں -->
     <!-- ===================== 🏠 HOME SCREEN — اصل مین پیج، لاگ ان کے فوراً بعد یہی کھلتا ہے ===================== -->
     <div class="screen" id="screen-home">
+      <div id="fmLastDay" dir="rtl"></div><!-- 🔴 FM#713: پیکج کا آخری دن (lastDay) -->
 
       <!-- ---------- 🔓 PIN Lock بند ہو تو یاد دہانی — دوبارہ آن کرنا ایک ٹیپ کی دوری پر ---------- -->
       <div id="homePinLockOffBanner" class="admin-only" style="display:none; background:#fef3c7; color:#92400e; border-radius:12px; padding:10px 14px; margin-bottom:10px; align-items:center; justify-content:space-between; gap:8px;">
@@ -9562,8 +9563,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#712'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🧹 صفائی مکمل: گاہک کا ادھورا لاگ اِن والا حصہ بھی نکال دیا، ایپ اور ہلکی۔';
+const APP_BUILD_VERSION = 'FM#713'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '⏳ پیکج ختم ہونے سے پہلے وقت پر یاد دہانی: باقی دن، آخری تاریخ اور سب پیکج قیمت کے ساتھ ایک ہی جگہ، وہیں سے درخواست بھیجیں۔ باقی دن ضائع نہیں ہوتے، نئے پیکج میں جڑ جاتے ہیں۔';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -10605,41 +10606,11 @@ function renderSubscriptionBanner(){
 
   // ---------- روزانہ صرف ایک بار: ہلکا Toast یا (آخری 2 دن میں) زیادہ نمایاں پاپ اپ — صرف Free Trial کے دوران ----------
   if(AppState.settings.isOnFreeTrial) maybeShowTrialReminder(daysLeft);
-  else if(daysLeft <= 7) maybeShowPaidReminder(daysLeft); // #93
+  // پیکج والے کی یاد دہانی: remTick (FM#713)
 }
 
 // ---------- 🎁 روزانہ ایک بار Trial یاد دہانی — 2 دن یا کم بچے ہوں تو زیادہ نمایاں (بٹن والا) پاپ اپ،
 // ورنہ صرف ہلکا سا خود بخود غائب ہونے والا Toast (بغیر کسی بٹن کے، تنگ نہیں کرتا) ----------
-// ---------- ⚠️ ہیلپ ڈیسک #93 (مالک کا حکم): پیڈ سبسکرپشن کے 7 دن سے کم رہ جائیں تو روز ایک بار پاپ اپ (صرف مالک / ایڈمن) ---------- -->
-function maybeShowPaidReminder(daysLeft){
-  try{
-    const todayStr = new Date().toISOString().slice(0,10);
-    if(AppState.settings.paidReminderShownOn === todayStr) return;
-    AppState.settings.paidReminderShownOn = todayStr; persistAllData();
-    if(daysLeft <= 3){ /* FM#617 (ہیلپ ڈیسک #694): 3 دن یا کم رہ جائیں تو روزانہ ایک بار ہلکا سا چھوٹا پیغام (بڑے پاپ اپ کی جگہ) */
-      const tt = document.createElement('div'); tt.id = 'paidSoonToast'; tt.dir = 'rtl';
-      tt.style.cssText = "position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:2147483000;max-width:92%;background:#fff7ed;color:#9a3412;border:1.5px solid #fdba74;border-radius:12px;padding:7px 14px;font-size:14px;font-weight:800;line-height:1.9;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.18);font-family:'JameelNooriNastaleeqKasheeda','JameelNooriNastaleeq','Noto Nastaliq Urdu',serif;";
-      tt.textContent = (daysLeft <= 0 ? '⏳ آپ کے پیکج کا آج آخری دن ہے' : '⏳ آپ کا پیکج ' + daysLeft + ' دن باقی ہے') + ' — ابھی نئے پیکج پلان کے لیے درخواست بھیج دیں تاکہ آپ کا کام رکے نہیں اور ایپ چلنے میں کوئی رکاوٹ نہ آئے';
-      tt.onclick = () => { tt.remove(); try{ if(window.fmWantOpen) window.fmWantOpen(); }catch(e){} };
-      document.body.appendChild(tt); setTimeout(() => { try{ tt.remove(); }catch(e){} }, 7000);
-      return;
-    }
-    const ov = document.createElement('div');
-    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483500;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl';
-    const red = daysLeft <= 3;
-    ov.innerHTML = `<div style="background:#fff;border-radius:16px;max-width:380px;width:100%;padding:18px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35);border-top:6px solid ${red ? '#dc2626' : '#f59e0b'}">
-      <div style="font-size:40px">${red ? '⛔' : '⏳'}</div>
-      <div style="font-size:18px;font-weight:900;color:${red ? '#b91c1c' : '#b45309'};margin:6px 0">${daysLeft <= 0 ? 'آج آپ کی سبسکرپشن کا آخری دن ہے' : `آپ کی سبسکرپشن ${daysLeft} دن میں ختم ہو رہی ہے`}</div>
-      <div style="font-size:14px;color:#334155;line-height:1.9">ختم ہونے کی تاریخ: <b dir="ltr">${formatDateDMY(AppState.settings.subscriptionExpiry)}</b><br>کام نہ رکے، اس لیے ابھی تجدید کروا لیں۔</div>
-      <div style="display:flex;gap:8px;margin-top:14px">
-        <button id="prLater" style="flex:1;padding:11px;border:none;border-radius:10px;background:#e2e8f0;color:#334155;font-weight:900;font-size:14px;cursor:pointer">بعد میں</button>
-        <button id="prRenew" style="flex:1;padding:11px;border:none;border-radius:10px;background:#16a34a;color:#fff;font-weight:900;font-size:14px;cursor:pointer">📦 پیکج منگوائیں</button>
-      </div></div>`;
-    document.body.appendChild(ov);
-    ov.querySelector('#prLater').onclick = () => ov.remove();
-    ov.querySelector('#prRenew').onclick = () => { ov.remove(); try{ window.fmWantOpen(); }catch(e){} };
-  }catch(e){}
-}
 function maybeShowTrialReminder(daysLeft){
   const todayStr = new Date().toISOString().slice(0,10);
   if(AppState.settings.trialReminderShownOn === todayStr) return; // آج ایک بار دکھا چکے
@@ -54050,11 +54021,44 @@ window.openHelpDesk = openHelpDesk;
   const shown = id => { const e = document.getElementById(id); return !!e && getComputedStyle(e).display !== 'none'; };
   const homeFree = () => { const a = document.querySelector('.screen.active'); return !!ownerPhone() && AppState.currentRole === 'admin' && document.visibilityState === 'visible' && !!a && a.id === 'screen-home' && !['loginScreen', 'subscriptionGateScreen', 'ownerGate', 'fmDue', 'fmThx', 'fmIdCele', 'fmWantOv', 'fmDg618', 'pbtCg'].some(shown) && !document.querySelector('.modalOverlay.show'); };
   function dueTick(){ const m = me(), d = m.due; if(!d || d.paid || !late(d) || m.dueDay === today() || !homeFree()) return; m.dueDay = today(); save(m); fmDueShow(); }
+  /* 🔔 FM#713 (عبدالحفیظ صاحب کا حکم، 2 جنوری 2027 — نمونہ سبزی منڈی SM#428، سب ایپس میں ایک جیسی): نئے پیکج کی یاد دہانی۔ 7 دن پر اسی پیکج میں ایک بار، 3 دن یا کم پر روز ایک بار؛
+     ہیلپ ڈیسک سے بھیجیں (سرور `rem`) تو فوراً، کسی بھی دن۔ پوسٹر = وہی پیکج کا صفحہ (fmWantOpen) یاد دہانی کے سرے کے ساتھ */
+  function remTick(){
+    const m = me(), s = st(); if(!ownerPhone() || s.fmJoinedAsStaff) return;
+    if(m.rem){
+      if(!homeFree() && !(shown('subscriptionGateScreen') && document.visibilityState === 'visible' && !['fmWantOv', 'fmDue', 'fmThx', 'fmIdCele'].some(shown))) return;
+      const at = m.rem; m.remAt = at; delete m.rem; save(m); if(!m.want || !m.want.paid) fmWantOpen(true);
+      post('/aioid', { op: 'remseen', id: m.id, dev: m.dev, at }).catch(() => {}); return;
+    }
+    if(s.isOnFreeTrial || !isSubscriptionActive() || (m.want && m.want.paid) || devPermUnlocked() || !homeFree()) return;
+    const n = daysLeftInSubscription(), k = String(s.subscriptionExpiry || ''), d = today(); if(n > 7) return;
+    if(n > 3){ if(s.paidReminder7For === k) return; s.paidReminder7For = k; } else { if(s.paidReminderShownOn === d) return; s.paidReminderShownOn = d; }
+    persistAllData(); fmWantOpen(true);
+  }
+  function remHead(){
+    const s = st(), on = isSubscriptionActive(), n = on ? daysLeftInSubscription() : -1, tr = !!s.isOnFreeTrial, nm = String(s.ownerName || '').trim();
+    return '<div style="font-size:20px;font-weight:900;color:#065f46">' + (nm ? 'محترم ' + E(nm) + (/صاحب|جناب|حاجی|حافظ|قاری|مولانا|مفتی/.test(nm) ? '' : ' صاحب') : 'محترم صارف') + '</div>' + (s.businessName ? '<div style="font-size:16px;font-weight:800">' + E(s.businessName) + '</div>' : '')
+      + '<div style="display:inline-block;margin:4px 0;padding:2px 16px;border-radius:999px;font-size:18px;font-weight:900;' + (n <= 3 ? 'background:#fee2e2;color:#b91c1c' : 'background:#fef3c7;color:#92400e') + '">آپ کا ' + (tr ? 'مفت ٹرائل ' : 'پیکج ') + (n < 0 ? 'ختم ہو چکا ہے' : n === 0 ? 'آج ختم ہو رہا ہے' : n === 1 ? 'کل ختم ہو رہا ہے' : '<bdi class="en">' + n + '</bdi> دن میں ختم ہو رہا ہے') + '</div>'
+      + (s.subscriptionExpiry ? '<div style="font-size:15px">آخری تاریخ: <b class="en">' + formatDateDMY(s.subscriptionExpiry) + '</b></div>' : '')
+      + '<div style="font-size:16px">آپ کا کام نہ رکے، اس لیے نیچے سے اپنا پیکج چنیں اور درخواست بھیج دیں۔</div>'
+      + (n > 0 && !tr ? '<div style="margin:4px 0 8px;padding:4px 10px;border-radius:12px;background:#ecfdf5;border:1.5px solid #10b981;color:#065f46;font-size:16px;font-weight:800">🎁 بے فکر رہیں: آپ کے باقی دن ضائع نہیں ہوں گے، نئے پیکج میں جمع ہو جائیں گے۔</div>' : '');
+  }
+  /* 🔴 آخری دن ہوم پر پکی لال پٹی، بند نہیں ہوتی؛ نیا پیکج لگتے ہی خود غائب۔ ٹرائل کی اپنی یاد دہانی ہے */
+  function lastDay(){
+    const el = document.getElementById('fmLastDay'); if(!el) return; const s = st(), m = me();
+    const on = !!ownerPhone() && AppState.currentRole === 'admin' && !s.fmJoinedAsStaff && !s.isOnFreeTrial && !devPermUnlocked() && isSubscriptionActive() && daysLeftInSubscription() === 0;
+    const k = !on ? '' : m.want && m.want.paid ? 'paid' : 'on'; if((el.dataset.k || '') === k) return; el.dataset.k = k;
+    el.innerHTML = !k ? '' : '<div style="margin:0 2px 10px;padding:8px 12px 10px;border-radius:14px;background:linear-gradient(145deg,#dc2626,#7f1d1d);border:2px solid #fecaca;color:#fff;text-align:center;line-height:2;' + K + '">'
+      + '<div style="font-size:20px;font-weight:900">⚠️ آج آپ کی سبسکرپشن کا آخری دن ہے</div>'
+      + '<div style="font-size:16px;font-weight:700">' + (k === 'paid' ? 'آپ کی درخواست اور رقم کی اطلاع پہنچ چکی ہے، منظوری ہوتے ہی نیا پیکج خود لگ جائے گا۔' : 'آج ہی سبسکرپشن لے لیں، ورنہ کل آپ کی ایپ کام کرنا بند کر دے گی۔') + '</div>'
+      + '<div style="font-size:15px">🔒 آپ کا سارا ڈیٹا محفوظ رہے گا، مگر سبسکرپشن لینے تک ایپ بند رہے گی۔</div>'
+      + '<button type="button" onclick="fmWantOpen()" style="width:100%;margin-top:6px;padding:7px;border:none;border-radius:11px;background:#fff;color:#b91c1c;font-size:18px;font-weight:900;cursor:pointer;line-height:1.9;' + K + '">' + (k === 'paid' ? '📦 درخواست دیکھیں' : '📦 ابھی پیکج لیں') + '</button></div>';
+  }
   function celebrate(expStr, days, life, pay){
     try{
       /* مالک نے «پیسے مل گئے» دبایا تو رقم کی تصدیق، «میری طرف سے» دبایا تو تحفہ */
       const note = pay && pay.gift ? '🎁 یہ پیکج آپ کے لیے تحفہ ہے — کوئی رقم نہیں بھیجنی' : pay && pay.p > 0 ? '💰 آپ کی رقم مل گئی: ' + rs(pay.p) + ' — شکریہ' : '';
-      const o0 = document.getElementById('fmIdCele'); if(o0) o0.remove();
+      ['fmIdCele', 'fmWantOv'].forEach(i => { const e = document.getElementById(i); if(e) e.remove(); });
       const o = document.createElement('div'); o.id = 'fmIdCele';
       o.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:rgba(5,46,22,.82);display:flex;align-items:center;justify-content:center;padding:18px';
       o.innerHTML = '<div dir="rtl" style="background:#fff;border-radius:22px;max-width:380px;width:100%;padding:22px 18px 18px;text-align:center;box-shadow:0 14px 44px rgba(0,0,0,.5);' + K + '">'
@@ -54096,6 +54100,7 @@ window.openHelpDesk = openHelpDesk;
         try{ persistAllData(); setupLoginScreen(); renderSubscriptionBanner(); }catch(e){}
       }
       if(r && r.ok) takeDue(r);
+      if(r && r.rem && r.rem.at !== me().remAt){ const m2 = me(); if(r.paidAt > r.rem.at) m2.remAt = r.rem.at; else m2.rem = r.rem.at; save(m2); }   /* بعد میں پیکج لگ چکا ہو تو نہیں */
       await syncWant();
     }catch(e){}
     try{ if(s.fmIdExp) fmPushShopLicense(); }catch(e){}   /* FM#579: پہلے سے لگا FM ID پیکج بھی آئینے میں (کل والا پیکج) */
@@ -54104,7 +54109,7 @@ window.openHelpDesk = openHelpDesk;
   /* 📩 FM0212WE567 → FM#654: پیکج منگوانے کا یہی ایک صفحہ — پیکج (صرف مالک / +1 / +2 / +3 ملازم) اور مدت چنیں → رقم (ایپ کی اپنی پلان قیمت × فون) →
      «✅ یہ پیکج منگوائیں» → سرور (/aioid op want، اسی FM ID پر) → اسی جگہ اکاؤنٹ نمبر + اختیاری «پیسے بھیج دیے» → مالک ہیلپ ڈیسک سے چالو کرے تو یہ فون خود چالو + 🎉۔
      صرف مالک (ایڈمن) کا فون۔ کوئی واٹس ایپ / کوڈ نہیں۔ */
-  window.fmWantOpen = function(){
+  window.fmWantOpen = function(rem){   /* rem === true: یاد دہانی کا پوسٹر (FM#713) */
     try{
       if(st().fmJoinedAsStaff || (!ownerPhone() && !me().id)){ alert('پیکج صرف مالک کے فون سے منگوایا جاتا ہے — ملازم کا فون دکان کے پیکج سے خود چلتا ہے۔'); return; }
       const PS = [['p1', 'صرف مالک', 1], ['p1p1', 'مالک + 1 ملازم', 2], ['p1p2', 'مالک + 2 ملازم', 3], ['p1p3', 'مالک + 3 ملازم', 4]];
@@ -54118,20 +54123,21 @@ window.openHelpDesk = openHelpDesk;
       const sent = () => { const w = me().want, k = w && /^fm-(p1(?:p[1-3])?)-(1m|3m|6m|1y)$/.exec(w.pkg || ''); return k ? { p: k[1], m: k[2], amt: w.amt || amtOf(k[1], k[2]) } : null; };
       const o0 = document.getElementById('fmWantOv'); if(o0) o0.remove();
       const o = document.createElement('div'); o.id = 'fmWantOv'; o.className = 'fmPayOv'; o.dir = 'rtl';
-      const X = '<button type="button" class="lk" data-x="1">✖ بند کریں</button>';
+      const rm = rem === true, X = '<button type="button" class="lk" data-x="1">' + (rm ? 'بعد میں' : '✖ بند کریں') + '</button>';
+      const RH = rm ? '<div class="h" style="width:calc(100% + 24px);max-width:none;margin:-10px -12px 6px;padding:8px 12px;border-radius:13px 13px 0 0;background:linear-gradient(135deg,#047857,#053b2f);color:#fff">🔔 نئے پیکج کی یاد دہانی</div>' + remHead() : '';
       const draw = msg => {
         const w = choose ? null : sent(), on = (q, f) => { const b = o.querySelector(q); if(b) b.onclick = f; };
         if(w){
           o.innerHTML = '<div class="fmWantIn">' + payBox(PS.find(x => x[0] === w.p)[1] + ' — ' + MS.find(x => x[0] === w.m)[1], w.amt, form, msg) + '</div>';
-          o.querySelector('.fmPayB').insertAdjacentHTML('beforeend', X); wireAcc(o);
+          o.querySelector('.fmPayB').insertAdjacentHTML('beforeend', X); if(rm) o.querySelector('.fmPayB').insertAdjacentHTML('afterbegin', RH); wireAcc(o);
           on('[data-py=other]', () => { choose = true; sp = w.p; sm = w.m; draw(); });
           on('[data-py=open]', () => { form = true; draw(); });
           on('[data-py=send]', async () => { const r = await sendPaid(o, false); if(r === 'ok' || r === 'gone') form = false; draw(err(r)); });
         } else {
-          o.innerHTML = '<div class="fmWantIn"><div class="fmPayB"><div class="h">📦 پیکج منگوائیں</div>'
+          o.innerHTML = '<div class="fmWantIn"><div class="fmPayB">' + (rm ? RH : '<div class="h">📦 پیکج منگوائیں</div>')
             + '<div style="font-size:13px">🆔 FM ID: <b class="en">' + E(me().id || '—') + '</b></div>'
             + '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin-top:4px">' + PS.map(p => '<button type="button" data-wp="' + p[0] + '" style="' + chip(sp === p[0]) + '">' + p[1] + '</button>').join('') + '</div>'
-            + '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:5px">' + MS.map(x => '<button type="button" data-wm="' + x[0] + '" style="' + chip(sm === x[0]) + '">' + x[1] + '</button>').join('') + '</div>'
+            + '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:5px">' + MS.map(x => '<button type="button" data-wm="' + x[0] + '" style="' + chip(sm === x[0]) + '">' + x[1] + '<br><b class="en" style="font-size:13px">' + amtOf(sp, x[0]).toLocaleString('en-US') + '</b></button>').join('') + '</div>'
             + '<div style="margin-top:8px;font-weight:900;font-size:19px;color:#047857">💰 رقم: ' + rs(amtOf(sp, sm)) + '</div>'
             + '<button type="button" id="fmWantGo" class="ok">✅ یہ پیکج منگوائیں</button>'
             + '<div class="n" style="font-size:14px">' + (msg || 'درخواست بھیجتے ہی رقم بھیجنے کا اکاؤنٹ نمبر یہیں آ جائے گا۔ منظوری ہوتے ہی یہ فون خود چالو ہو جائے گا، کوئی کوڈ نہیں۔') + '</div>' + X + '</div></div>';
@@ -54153,7 +54159,7 @@ window.openHelpDesk = openHelpDesk;
   try{ const r1 = window.renderSubscriptionBanner; if(typeof r1 === 'function') window.renderSubscriptionBanner = renderSubscriptionBanner = function(){ const x = r1.apply(this, arguments); paint(); return x; }; }catch(e){}
   setTimeout(() => { reg(); check(true); paint(); }, 4000);
   setInterval(() => { reg(); check(false); paint(); }, 30e3);
-  setInterval(() => { thxTick(); dueTick(); }, 3e3);
+  setInterval(() => { thxTick(); dueTick(); remTick(); lastDay(); }, 3e3);
   document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible'){ reg(); check(false); } });
   window.addEventListener('online', () => { reg(); check(true); });
 })();
