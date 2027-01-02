@@ -10742,8 +10742,9 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#708'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '🏷️ «آج کے ریٹ» میں مزدوری کا الگ خانہ ختم؛ اب ہر مال کے سامنے ایک ہی ریٹ۔';
+const APP_BUILD_VERSION = 'FM#709'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '⏱️ ایپ اب خود نوٹ کرتی ہے کہ کون سا صفحہ 2 سیکنڈ سے دیر میں کھلا، تاکہ سست صفحے ٹھیک کیے جا سکیں۔';
+const UPDATE_NOTE_708 = '🏷️ «آج کے ریٹ» میں مزدوری کا الگ خانہ ختم؛ اب ہر مال کے سامنے ایک ہی ریٹ۔';
 const UPDATE_NOTE_707 = '🏷️ «آج کے ریٹ»: بل پہنچنے سے پہلے گاہک کو اس کے آج کے مال کی قیمت خرید بھیجیں، یا سب کے لیے ایک لسٹ۔ پرچون ریٹ والی پرانی لسٹ ختم۔';
 const UPDATE_NOTE_706 = '🗜️ گاہک، سٹاک، مال، پرانے بل اور پیمنٹ کے صفحوں پر لمبے بٹن ایک چھوٹی لائن میں، اصل فہرست اوپر۔ گاہک کو یاد دہانی والا 📢 بٹن ختم۔';
 const UPDATE_NOTE_705 = '📎 ریکوری رپورٹ کے دائیں طرف فائل میں لگانے کی پٹی: سوراخ کے دو نشان اور لائن، تاکہ نام نہ کٹے۔ خانے کا عنوان اب «کل کی کم وصولی»۔';
@@ -60614,7 +60615,7 @@ function chEditAll(variantId, chalanNo){
     if(cloudCache[dk] && !reload) list = cloudCache[dk];
     else { ls.innerHTML = '<div class="em">⏳ کلاؤڈ سے سب فونوں کا ریکارڈ آ رہا ہے…</div>'; list = await cloudDay(dk); if(list) cloudCache[dk] = list; }
     var seen = {}, all = [];
-    (list || []).concat(jget(L_K, []).map(function(s){ try{ return JSON.parse(s); }catch(x){ return null; } })).forEach(function(e){ if(e && e.i && !seen[e.i] && dayKey(e.t) === dk){ seen[e.i] = 1; all.push(e); } });
+    (list || []).concat(jget(L_K, []).map(function(s){ try{ return JSON.parse(s); }catch(x){ return null; } })).forEach(function(e){ if(e && e.i && !e.sl && !seen[e.i] && dayKey(e.t) === dk){ seen[e.i] = 1; all.push(e); } });
     var q = F.q.trim().toLowerCase();
     all = all.filter(function(e){ return (!F.o || e.o === F.o) && (!F.k || (F.k === '!' ? e.w : e.k === F.k)) && (!q || txt(e).toLowerCase().indexOf(q) >= 0); }).sort(function(a, b){ return b.t - a.t; });
     if(!all.length){ ls.innerHTML = '<div class="em">' + (list ? 'اس دن کی کوئی لائن نہیں' : '📴 کلاؤڈ نہیں ملا — صرف اس فون کا ریکارڈ') + '</div>'; return; }
@@ -60652,9 +60653,79 @@ function chEditAll(variantId, chalanNo){
   (function(){ var f = W.renderBookingDetails; if(typeof f !== 'function') return; W.renderBookingDetails = function(vid){ var r = f.apply(this, arguments); try{ kBtn(D.getElementById('bookingDetailsBody'), vid); }catch(e){} return r; }; W.renderBookingDetails.__rec621 = 1; })();
   (function(){ var f = W.billStockOutPrompt; if(typeof f !== 'function') return; W.billStockOutPrompt = function(vid){ var r = f.apply(this, arguments); try{ var m = D.getElementById('billStockOutModal'); kBtn(m && m.querySelector('.modalBox'), vid); }catch(e){} return r; }; W.billStockOutPrompt.__rec621 = 1; })();
 
-  W.fmRec621 = { snap: snap, flush: flush, story: storyLines, txt: txt, dev: DEV, run: function(){ run([]); }, last: function(){ return last; }, diff: diff };
+  /* ⏱️ FM#709: رفتار کی لائن — صرف کلاؤڈ کی قطار میں، فون کی 📼 شیٹ میں نہیں؛ ایک فون سے دن میں زیادہ سے زیادہ 80 */
+  function slow(n, x, sl){ var k = 'fmSpd709', c = jget(k, null), dk = dayKey(); if(!c || c.d !== dk) c = { d: dk, n: 0 }; if(c.n >= 80) return; c.n++; jset(k, c);
+    var e = line('رفتار', '', n, x, { sl: sl }); pend.splice(pend.indexOf(e), 1); var q = jget(Q_K, []); q.push(JSON.stringify(strip(e))); jset(Q_K, q); }
+  W.fmRec621 = { slow: slow, snap: snap, flush: flush, story: storyLines, txt: txt, dev: DEV, run: function(){ run([]); }, last: function(){ return last; }, diff: diff };
   /* پہلی تصویر: بڑی الماری کا ڈیٹا آنے کے بعد */
   setTimeout(function(){ if(!last){ sched = 1; run([]); } }, 1500);
+})();
+</script>
+<script type="text/fm-boot" id="fmSpd709js">
+/* ⏱️ FM#709 (عبدالحفیظ صاحب کا حکم، 2 جنوری 2027): رفتار کا نگران — ٹچ سے صفحہ نظر آنے تک 2 سیکنڈ سے زیادہ لگیں تو بلیک باکس میں ایک لائن۔
+   صرف دیکھتا اور لکھتا ہے: کوئی حساب، سرور کی درخواست یا صفحہ نہیں بدلتا، سکرین پر کچھ نہیں دکھاتا؛ فون کی 📼 شیٹ میں بھی نہیں (`fmRec621.slow`)۔
+   وجہ: net = سرور کا انتظار، busy = فون پہلے سے کسی کام میں پھنسا تھا، work = اسی بٹن کا بھاری کام (فنکشن کا نام ساتھ)، ui = سکرین نے دیر کی، open = ایپ کھلنا۔
+   گنتی میں نہیں: تصدیق / پن والی کھڑکی پر بندے کا اپنا وقت، اور جب ایپ پیچھے چلی گئی ہو۔ پڑھنا: `help/tools/bbox.py`۔ */
+(function(){
+  'use strict';
+  var W = window, D = document, P = W.performance, R = W.fmRec621, LIM = 2000;
+  if(!R || !R.slow || !P || !P.now) return;
+  var LT = [], FN = [], NT = [], DL = [], hid = D.hidden ? P.now() : -1, tap = null, ph = '';
+  function now(){ return P.now(); }
+  function cut(a){ if(a.length > 80) a.splice(0, 40); }
+  function obs(type, f){ try{ if((PerformanceObserver.supportedEntryTypes || []).indexOf(type) < 0) return; new PerformanceObserver(function(l){ l.getEntries().forEach(f); }).observe({ type: type, buffered: true }); }catch(e){} }
+  obs('longtask', function(e){ LT.push([e.startTime, e.startTime + e.duration]); cut(LT); });
+  obs('long-animation-frame', function(e){ (e.scripts || []).forEach(function(s){ if(s.duration >= 200){ FN.push([s.startTime, s.startTime + s.duration, s.sourceFunctionName || s.invoker || '']); cut(FN); } }); });
+  obs('resource', function(e){ if(e.initiatorType === 'fetch' || e.initiatorType === 'xmlhttprequest'){ NT.push([e.startTime, e.responseEnd || e.startTime + e.duration]); cut(NT); } });
+  D.addEventListener('visibilitychange', function(){ hid = now(); });
+  ['alert', 'confirm', 'prompt', 'print'].forEach(function(k){ var f = W[k]; if(typeof f === 'function') W[k] = function(){ var a = now(); try{ return f.apply(W, arguments); }finally{ DL.push([a, now()]); cut(DL); } }; }); // صرف وقت؛ جواب وہی
+  try{ navigator.userAgentData.getHighEntropyValues(['model']).then(function(v){ ph = v.model || ''; }, function(){}); }catch(e){}
+  function over(A, a, b){ var s = 0; A.forEach(function(x){ s += Math.max(0, Math.min(b, x[1]) - Math.max(a, x[0])); }); return s; }
+  function one(t, n){ return String(t || '').replace(/\s+/g, ' ').trim().slice(0, n || 40); }
+  function root(){ var e = D.elementFromPoint(innerWidth / 2, innerHeight / 2); return e && (e.closest('.screen, .modalOverlay') || e.closest('body > *')); }
+  function name(r){ // صفحے کا نام: مینیو والا، ورنہ اس کے اپنے عنوان سے
+    if(!r) return ''; var id = r.id || ''; if(/^screen-/.test(id)){ var s = typeof currentScreenName === 'string' ? currentScreenName : id.slice(7), n = D.querySelector('.navItem[data-screen="' + s + '"]'); return n ? one(n.textContent.replace(/[\d⠿]/g, '')) : s; }
+    if(id === 'ownerGate') return 'پاس ورڈ والا صفحہ';
+    var h = r.querySelector('h1, h2, h3, b, .modalTitle'); return (h && one(h.textContent, 30)) || id || 'کھڑکی'; }
+  function busyTxt(r){ var t = r ? r.textContent : ''; return t.length < 20000 && /لوڈ ہو رہ|تیار ہو رہی|الماری کھل رہی|(ریکارڈ|بیک اپ) آ رہا|⏳ (Loading|Connecting|Downloading)/.test(t); }
+  function label(t){ var b = t && t.closest && t.closest('button, a, select, label, summary, [onclick], [data-g], [data-x], .navItem'); return b ? one((b.tagName === 'SELECT' ? '' : b.textContent) || b.getAttribute('aria-label') || b.id) : ''; }
+  function call(t){ var b = t && t.closest && t.closest('[onclick]'), m = b && /([A-Za-z_$][\w$]*)\s*\(/.exec(b.getAttribute('onclick')); return m ? m[1] : ''; }
+  function phone(){ var m = /Android [\d.]+; ([^;)]+)/.exec(navigator.userAgent), c = navigator.hardwareConcurrency, g = navigator.deviceMemory; return one((ph || (m && m[1] !== 'K' ? m[1] : '') || (/Android/.test(navigator.userAgent) ? 'اینڈرائیڈ' : 'کمپیوٹر')) + (g ? ' ' + g + 'GB' : '') + (c ? ' ' + c + 'core' : '')); }
+  function net(){ var c = navigator.connection || {}; return navigator.onLine === false ? 'بند' : (c.effectiveType || 'چالو'); }
+  function sec(ms){ return Math.round(ms / 100) / 10; }
+  function put(pg, btn, ms, why, txt, fn){
+    var up = Math.round(now() / 1000);
+    R.slow(pg, '⏱️ ' + sec(ms) + ' سیکنڈ' + (btn ? ' — بٹن «' + btn + '»' : '') + ' — ' + txt + (fn ? ' (' + fn + ')' : '') + ' · ' + (why === 'open' || up < 30 ? 'ایپ کھلتے وقت' : 'چلتے ہوئے') + ' · نیٹ ' + net() + ' · ' + phone() + ' · ' + APP_BUILD_VERSION,
+      { pg: pg, b: btn, ms: Math.round(ms), y: why, fn: fn || '', up: up, nt: net(), ph: phone(), v: APP_BUILD_VERSION });
+  }
+  function judge(T, t1, srv, stuck){ // تھوڑا رک کر، تاکہ براؤزر کی اپنی پیمائش آ جائے
+    var ms = t1 - T.t0 - over(DL, T.t0, t1); if(ms <= LIM || hid >= T.t0) return;
+    setTimeout(function(){
+      var hv = over(LT, T.t0, t1) - over(DL, T.t0, t1), nt = 0, f = null, r = root();
+      NT.forEach(function(x){ if(x[0] >= T.t0 - 50 && x[0] < t1) nt = Math.max(nt, Math.min(t1, x[1]) - x[0]); });
+      FN.forEach(function(x){ var d = over([x], T.t0, t1) - over(DL, Math.max(x[0], T.t0), Math.min(x[1], t1)); if(d > 200 && (!f || d > f[0])) f = [d, x[2]]; });
+      var fn = f ? one((T.fn && T.fn !== f[1] ? T.fn + ' ← ' : '') + f[1], 60) + ' ' + sec(f[0]) + 's' : T.fn, w = srv || (nt > ms / 2 && hv < ms / 2) ? 'net' : T.ts - T.t0 > ms / 2 ? 'busy' : hv > ms / 2 ? 'work' : 'ui';
+      put(T.to || name(r), T.nm, ms, w, (stuck ? 'تب تک نہیں کھلا، ' : '') + { net: 'سرور کا انتظار' + (nt ? ' ' + sec(nt) + ' سیکنڈ' : ''), busy: 'فون پہلے سے کسی کام میں پھنسا تھا', work: 'فون پر بھاری کام', ui: 'سکرین نے دیر کی' }[w], w === 'net' ? '' : fn);
+    }, 500);
+  }
+  function watch(T){ // فوراً نہ کھلا ہو: سرور کے انتظار والا صفحہ
+    var ld = busyTxt(T.r1), ch = T.r1 !== T.r0; if(ch && !ld) return; if(ld) T.to = name(T.r1);
+    var iv = setInterval(function(){
+      var t = now(), r = root(); if(hid >= T.t0) return clearInterval(iv);
+      if(ld){ if(tap !== T || t - T.t0 > 30000){ clearInterval(iv); return judge(T, t, 0, 1); } if(r !== T.r1 || !busyTxt(r)){ clearInterval(iv); judge(T, t, 0); } return; }
+      if(tap !== T || t - T.t0 > 15000) return clearInterval(iv);
+      if(r !== T.r0){ clearInterval(iv); T.to = name(r); setTimeout(function(){ if(NT.some(function(x){ return x[0] >= T.t0 - 50 && x[0] < T.t0 + 1500 && x[1] > t - 1000 && x[1] <= t + 50; })) judge(T, t, 1); }, 300); } // خود کھلنے والی کھڑکی (سرور سے تعلق نہیں) شمار نہیں
+    }, 250);
+  }
+  function start(e, nm, fn){
+    try{ var t = now(), T = tap = { t0: e.timeStamp > 0 && e.timeStamp <= t ? e.timeStamp : t, ts: t, nm: nm, fn: fn || '', r0: root() };
+      requestAnimationFrame(function(){ setTimeout(function(){ try{ var t1 = now(); T.r1 = root(); if(t1 - T.t0 - over(DL, T.t0, t1) > LIM) judge(T, t1, 0); else if(tap === T) watch(T); }catch(x){} }, 0); }); }catch(x){}
+  }
+  W.addEventListener('click', function(e){ if(e.isTrusted) start(e, label(e.target), call(e.target)); }, true);
+  W.addEventListener('popstate', function(e){ start(e, '◀ واپس'); }, true);
+  requestAnimationFrame(function(){ setTimeout(function(){ // ایپ کھلنا: دبانے سے پہلا صفحہ نظر آنے تک
+    try{ var t = now(), n = P.getEntriesByType('navigation')[0] || {}, a = n.responseEnd || 0, b = Math.max(a, n.domInteractive || 0); if(t <= LIM || hid >= 0) return;
+      setTimeout(function(){ put(name(root()) || 'پہلا صفحہ', '', t, 'open', 'ایپ کھلی: فائل آئی ' + sec(a) + '، کوڈ پڑھا ' + sec(b - a) + '، ریکارڈ اور تیاری ' + sec(t - b)); }, 500); }catch(x){} }, 0); });
 })();
 </script>
 <script type="text/fm-boot">window.PBTLO_CFG = {logo:'icons/icon-192.png', name:'Fruit Mandi', wrap:[[window,'logout']], btns:'button[onclick="logout()"]'};</script>
