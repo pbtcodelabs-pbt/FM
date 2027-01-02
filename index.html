@@ -9563,8 +9563,8 @@ function getDeveloperContact(){
 // 🆕 FM0611FR514: پہلے سے موجود سبزی کی قیمتیں نئے پراڈکٹ فارم سے بدلیں تو بھی چالانوں کا ریٹ نیا
 // 🆕 FM0611FR514: آرڈرز/کارٹ میں پرانا ریٹ جم جاتا تھا — اب ہاتھ سے نہ لگا ہوا ریٹ ہمیشہ سبزی کے تازہ ریٹ (یا چالان کے تازہ ریٹ) سے خودکار لگتا ہے
 // 🆕 FM0611FR514: بیوپاری کے لین دین میں ادائیگی/وصولی پر ✏️ بدلیں اور 🗑️ حذف (صرف ایڈمن، تنبیہ + PIN) — بقایا، والٹ، کیش، کھاتہ خود درست
-const APP_BUILD_VERSION = 'FM#713'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
-const UPDATE_NOTE = '⏳ پیکج ختم ہونے سے پہلے وقت پر یاد دہانی: باقی دن، آخری تاریخ اور سب پیکج قیمت کے ساتھ ایک ہی جگہ، وہیں سے درخواست بھیجیں۔ باقی دن ضائع نہیں ہوتے، نئے پیکج میں جڑ جاتے ہیں۔';
+const APP_BUILD_VERSION = 'FM#714'; // 🔢 آخر میں #نمبر = اب تک کے کل ورژن (ہر نئے ورژن پر ایک بڑھے گا)
+const UPDATE_NOTE = '📋 منظوری کے لیے بھیجا گیا بل اب ایپ بند کر کے دوبارہ کھولنے پر بھی اپنی جگہ رہتا ہے، اور منظوری والی فہرست سے دو پرانے نمونے کے بل ہٹا دیے گئے ہیں۔';
 
 // ---------- ⏱️ صدام کی ہدایت (4 ستمبر): جب بھی نیا ورژن لوڈ ہو، اوپر چلنے والی مووِنگ پٹی (marquee) کے
 // اندر یہ بتانا ہے کہ تازہ ترین ورژن کتنے منٹ پہلے لوڈ ہوا — یہ نیچے والے "اپڈیٹ دستیاب ہے" ڈبے سے بالکل
@@ -13878,15 +13878,11 @@ function deleteBillingCartDraft(){
 }
 
 // ---------- Bills Awaiting Approval (سیلزمین کے بھیجے ہوئے بل جو ایڈمن کی منظوری کے منتظر ہیں) ----------
-let pendingBillsData = [
-  {pending_id:1, salesman_name:'Aslam Bhai', customer_id:1, customer_name:'Muhammad Usman', sale_mode:'retail', payment_method:'cash',
-   items:[{variant_id:1, name:'Lipton Tea 1kg', qty:2, unitPrice:850}, {variant_id:3, name:'Lipton Tea 250g', qty:5, unitPrice:240}],
-   status:'pending', admin_note:'', submitted_at: new Date(Date.now()-25*60000).toISOString(), acknowledged:false},
-  {pending_id:2, salesman_name:'Aslam Bhai', customer_id:null, customer_name:'Walk-in Customer', sale_mode:'retail', payment_method:'cash',
-   items:[{variant_id:2, name:'Lipton Tea 500g', qty:3, unitPrice:450}],
-   status:'pending', admin_note:'', submitted_at: new Date(Date.now()-8*60000).toISOString(), acknowledged:false},
-];
-let nextPendingId = 3;
+// 🔴 FM#714: یہ فہرست پہلے ہر بار دو نمونے کے بلوں سے شروع ہوتی تھی اور فون کی محفوظ نقل پڑھی ہی نہیں جاتی تھی — ایپ دوبارہ کھلتے ہی
+//   ملاپ سمجھتا کہ بل اسی فون سے حذف ہوئے، اور منشی کا منتظر بل سرور سے بھی مٹ جاتا۔ اب محفوظ نقل سے شروع؛ نمونے ہر جگہ سے باہر
+const _pbIsDemo = p => !!p && p.salesman_name === 'Aslam Bhai' && !!(p.items || []).length && p.items.every(i => /^Lipton Tea /.test((i && i.name) || ''));
+let pendingBillsData = (a => Array.isArray(a) ? a.filter(p => p && !_pbIsDemo(p)) : [])(loadFromStorage('pendingBills', []));
+let nextPendingId = Number(loadFromStorage('nextPendingId', 3)) || 3;
 
 /* =====================================================================
    BARCODE SCANNER (کیمرہ سے لائیو بارکوڈ اسکین — BarcodeDetector API)
@@ -21212,7 +21208,7 @@ function svBucket(kind, iso){
 }
 function svSources(){
   const out = [];
-  try{ (pendingBillsData || []).forEach(p => { if(!p || p.type === 'payment') return; if(p.salesman_name === 'Aslam Bhai' && p.pending_id <= 2) return; out.push(['bill', p]); }); }catch(e){}
+  try{ (pendingBillsData || []).forEach(p => { if(!p || p.type === 'payment') return; out.push(['bill', p]); }); }catch(e){}
   try{ (advanceOrdersData || []).forEach(o => { if(o) out.push(['order', o]); }); }catch(e){}
   try{ (recoveryListData || []).forEach(r => { if(r) out.push(['recovery', r]); }); }catch(e){}
   return out;
@@ -34705,7 +34701,7 @@ async function fmMasterResetAll(){
     (productsData || []).forEach(p => (p.variants || []).forEach(v => { v.stock = 0; v.chalans = []; v.reserved = 0; v.purchase = 0; v.salesCount = 0; if(v.batches) v.batches = []; }));
     try{ fmDelMark('inv', (invoicesData || []).map(x => x && x.invoice_id)); fmDelMark('pay', (paymentsData || []).map(x => x && x.payment_id)); }catch(e){} // 🛡️ FM1211TH522
     invoicesData = [];
-    pendingBillsData = [];
+    pendingBillsData = []; saveToStorage('pendingBills', []);
     try{ (advanceOrdersData || []).forEach(o => _advRememberDeleted(o.id)); }catch(e){}
     advanceOrdersData = [];
     try{
@@ -41948,7 +41944,7 @@ const PB_MAX_BYTES = 900000;
 function _pbAgeDays(p){ const t = Date.parse((p && (p.approved_at || p.rejected_at || p.submitted_at)) || ''); return isNaN(t) ? 999 : (Date.now() - t) / 86400000; }
 function _pbPrune(list, hard){
   let out = (list || []).filter(p => {
-    if(!p) return false;
+    if(!p || _pbIsDemo(p)) return false;
     const st = p.status || 'pending';
     if(st === 'approved') return _pbAgeDays(p) < 3;
     if(st === 'rejected') return _pbAgeDays(p) < 7;
@@ -55243,7 +55239,7 @@ function chEditAll(variantId, chalanNo){
     Object.keys(A.o).forEach(function(id){ if(!B.o[id]){ var a = A.o[id]; L.push(line('bk', 'o' + id, a.c, '🗑️ بکنگ حذف — ' + qtxt(a.q, A) + tag, XF(X, A.R.o[id]))); } });
     /* وصولی / ادائیگی */
     Object.keys(B.p).forEach(function(id){
-      var b = B.p[id], a = A.p[id], kind = b.pt === 'supplier' || b.dir === 'out' ? '💸 بیوپاری کو ادائیگی' : '💵 گاہک سے وصولی';
+      var b = B.p[id], a = A.p[id], kind = b.pt === 'supplier' && b.dir === 'in' ? '📥 بیوپاری سے نقد ادھار' : b.pt === 'supplier' || b.dir === 'out' ? '💸 بیوپاری کو ادائیگی' : '💵 گاہک سے وصولی';
       if(!a){ L.push(line('py', 'p' + id, b.n, '🆕 ' + kind + ' Rs ' + b.a + tag, XF(X, B.R.p[id]))); return; }
       if(a.a !== b.a || a.del !== b.del) L.push(line('py', 'p' + id, b.n, (b.del && !a.del ? '🗑️ ' + kind + ' حذف' : '✏️ ' + kind + ' بدلی') + ' Rs ' + a.a + ' → ' + b.a + tag, XF(Object.assign({ b: a.a, a: b.a }, X), B.R.p[id])));
     });
